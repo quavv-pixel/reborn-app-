@@ -4,6 +4,25 @@ import { useState } from 'react';
 import { BtnPrimary, Panel, ProgressBar, dimText, glassCard } from './ui.jsx';
 import { CHALLENGES } from '../lib/progress.js';
 
+function ChallengeList({ currentId, onPick, onCancel, switching }) {
+  return (
+    <div className="space-y-2" data-testid="challenge-list">
+      {CHALLENGES.filter(c => c.id !== currentId).map(c => (
+        <div key={c.id} className="p-3" style={{ background: 'var(--field)', borderRadius: 12 }}>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold">{c.emoji} {c.name}</span>
+            <span className="text-xs" style={dimText}>{c.days} days</span>
+          </div>
+          <p className="text-xs mt-0.5 mb-2" style={dimText}>{c.blurb}</p>
+          <p className="text-xs mb-2">{c.habits.map(h => h[0]).join(' · ')}</p>
+          <BtnPrimary onClick={() => onPick(c)} style={{ padding: '6px 14px' }}>{switching ? 'Switch to' : 'Start'} {c.name}</BtnPrimary>
+        </div>
+      ))}
+      <button className="text-xs" style={dimText} onClick={onCancel}>{switching ? 'Keep my current challenge' : 'Not now'}</button>
+    </div>
+  );
+}
+
 export default function ChallengeCard({ progress, startChallenge, endChallenge, compact, onOpen }) {
   const [picking, setPicking] = useState(false);
 
@@ -38,11 +57,24 @@ export default function ChallengeCard({ progress, startChallenge, endChallenge, 
             : `Today: ${progress.doneToday} of ${progress.totalToday} done · ${progress.perfect} full days so far`}
         </p>
         <p className="text-xs mt-1" style={dimText}>Its habits are in your list below. Rest days count as kept.</p>
-        <button className="text-xs mt-3" style={dimText} onClick={() => {
-          if (!window.confirm(progress.finished ? 'Close this challenge?' : `End ${progress.name}? Your progress is kept in your habit history.`)) return;
-          const removeHabits = window.confirm('Also remove the habits this challenge added? (Cancel keeps them.)');
-          endChallenge(removeHabits);
-        }}>{progress.finished ? 'Close challenge' : 'End challenge'}</button>
+        {picking ? (
+          <div className="mt-3">
+            <p className="text-sm font-semibold mb-2">Switch to…</p>
+            <ChallengeList switching currentId={progress.id} onCancel={() => setPicking(false)} onPick={c => {
+              if (!window.confirm(`Switch from ${progress.name} to ${c.name}? ${c.name} starts at day 1. Habits ${progress.name} added go; habits you made yourself stay.`)) return;
+              startChallenge(c.id); setPicking(false);
+            }} />
+          </div>
+        ) : (
+          <div className="flex gap-4 mt-3">
+            <button className="text-xs font-semibold" style={{ color: 'var(--accent)' }} onClick={() => setPicking(true)}>Switch challenge</button>
+            <button className="text-xs" style={dimText} onClick={() => {
+              if (!window.confirm(progress.finished ? 'Close this challenge?' : `End ${progress.name}? Your progress is kept in your habit history.`)) return;
+              const removeHabits = window.confirm('Also remove the habits this challenge added? (Cancel keeps them.)');
+              endChallenge(removeHabits);
+            }}>{progress.finished ? 'Close challenge' : 'End challenge'}</button>
+          </div>
+        )}
       </Panel>
     );
   }
@@ -52,20 +84,7 @@ export default function ChallengeCard({ progress, startChallenge, endChallenge, 
       {!picking ? (
         <BtnPrimary onClick={() => setPicking(true)} style={{ width: '100%' }}>Start a challenge</BtnPrimary>
       ) : (
-        <div className="space-y-2" data-testid="challenge-list">
-          {CHALLENGES.map(c => (
-            <div key={c.id} className="p-3" style={{ background: 'var(--field)', borderRadius: 12 }}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold">{c.emoji} {c.name}</span>
-                <span className="text-xs" style={dimText}>{c.days} days</span>
-              </div>
-              <p className="text-xs mt-0.5 mb-2" style={dimText}>{c.blurb}</p>
-              <p className="text-xs mb-2">{c.habits.map(h => h[0]).join(' · ')}</p>
-              <BtnPrimary onClick={() => { startChallenge(c.id); setPicking(false); }} style={{ padding: '6px 14px' }}>Start {c.name}</BtnPrimary>
-            </div>
-          ))}
-          <button className="text-xs" style={dimText} onClick={() => setPicking(false)}>Not now</button>
-        </div>
+        <ChallengeList onCancel={() => setPicking(false)} onPick={c => { startChallenge(c.id); setPicking(false); }} />
       )}
     </Panel>
   );

@@ -8,6 +8,7 @@ import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
 import { Bell, Download, Plus, Trash2 } from 'lucide-react';
 import { bestStreak, currentStreak } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
+import GoalRuns from '../components/GoalRuns.jsx';
 
 // "18:30" -> "6:30 PM" (the phone's own clock style).
 function fmtTime(hhmm) {
@@ -32,7 +33,7 @@ function TimeField({ value, onChange, label }) {
   );
 }
 
-export default function RoutineTab({ challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
@@ -40,6 +41,7 @@ export default function RoutineTab({ challenge, skipHabit, toggleRestDay, startC
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         <ChallengeCard progress={challenge} startChallenge={startChallenge} endChallenge={endChallenge} />
+        <GoalRuns runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} />
         <Panel
           title="Habits & reminders"
           right={timed.length > 0 && (

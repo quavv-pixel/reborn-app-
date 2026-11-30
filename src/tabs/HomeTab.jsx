@@ -3,9 +3,10 @@ import { Meter, NavCard, Panel, dimText, glassCard } from '../components/ui.jsx'
 import { HERO_WAVE_PATH, fmtDate, fmtMoney, greeting } from '../lib/utils.js';
 import { Dumbbell, ListChecks, Share2, Wallet } from 'lucide-react';
 import ChallengeCard from '../components/ChallengeCard.jsx';
+import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
 
-export default function HomeTab({ challenge, week, shareProgress, goal, gym, habitsToday, heroWaveDuration, isAllEmpty, profile, quote, routine, setTab, today, todayIdx, workoutsThisWeek }) {
+export default function HomeTab({ runs, challenge, week, shareProgress, goal, gym, habitsToday, heroWaveDuration, isAllEmpty, profile, quote, routine, setTab, today, todayIdx, workoutsThisWeek }) {
   return (
     <div>
       <InstallPrompt />
@@ -38,6 +39,7 @@ export default function HomeTab({ challenge, week, shareProgress, goal, gym, hab
       </div>
 
       <ChallengeCard compact progress={challenge} onOpen={() => setTab('routine')} />
+      <GoalRuns compact runs={runs} onOpen={() => setTab('routine')} />
 
       <Panel title="Your week" right={
         <button onClick={shareProgress} className="flex items-center gap-1 text-xs px-2.5 py-1.5"

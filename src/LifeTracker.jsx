@@ -9,7 +9,7 @@ import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
-import { CHALLENGES, challengeProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
+import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header } from './components/ui.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
@@ -459,6 +459,7 @@ export default function LifeTracker() {
       if (!r.skips) r.skips = {};
       if (!r.restDays) r.restDays = [];
       if (r.challenge === undefined) r.challenge = null;
+      if (!r.runs) r.runs = [];
       if (!r.habits || r.habits.length === 0) r.habits = DEFAULT_HABITS;
       if (!r.moodLog) r.moodLog = {};
       if (!b.weeklyPlan) b.weeklyPlan = DEFAULT_WEEKLY_PLAN;
@@ -607,19 +608,49 @@ export default function LifeTracker() {
     updateRoutine({ ...routine, restDays: on ? routine.restDays.filter(d => d !== date) : [...routine.restDays, date] });
     if (!on) celebrate('😴 Rest day. Your streaks are safe.');
   }
+  // Starting a challenge while another runs switches to it: the old one's own
+  // habits go (unless the new challenge uses the same habit), yours stay.
   function startChallenge(templateId) {
     const t = CHALLENGES.find(c => c.id === templateId);
     if (!t) return;
-    const habits = [...routine.habits];
+    const old = routine.challenge;
+    const wanted = new Set(t.habits.map(([name]) => name.toLowerCase()));
+    const drop = new Set(((old && old.createdIds) || []).filter(id => {
+      const h = routine.habits.find(x => x.id === id);
+      return h && !wanted.has(h.name.trim().toLowerCase());
+    }));
+    const keptCreated = new Set(((old && old.createdIds) || []).filter(id => !drop.has(id)));
+    const habits = routine.habits.filter(h => !drop.has(h.id));
     const habitIds = [], createdIds = [];
     for (const [name, category] of t.habits) {
       const existing = habits.find(h => h.name.trim().toLowerCase() === name.toLowerCase());
-      if (existing) { habitIds.push(existing.id); continue; }
+      if (existing) { habitIds.push(existing.id); if (keptCreated.has(existing.id)) createdIds.push(existing.id); continue; }
       const h = { id: uid(), name, category };
       habits.push(h); habitIds.push(h.id); createdIds.push(h.id);
     }
     updateRoutine(withSchedule({ ...routine, habits, challenge: { id: t.id, name: t.name, emoji: t.emoji, days: t.days, start: todayStr(), habitIds, createdIds } }));
     celebrate(`${t.emoji} ${t.name} starts today. Day 1 of ${t.days}!`);
+  }
+  // ---- goal runs ("Save $10,000 in 90 days") ----
+  function startRun({ kind, name, target, unit, days }) {
+    const run = { id: uid(), kind, name, target, unit: unit || '', days, start: todayStr(), log: [] };
+    updateRoutine({ ...routine, runs: [...(routine.runs || []), run] });
+    celebrate(`🏁 ${name}: day 1 of ${days}. Let's go!`);
+  }
+  function addToRun(id, amount) {
+    const run = (routine.runs || []).find(r => r.id === id);
+    if (!run || !(amount > 0)) return;
+    const before = goalRunProgress(run, { budget, gym }, todayStr());
+    if (run.kind === 'money') {
+      // Money runs count Budget savings, so the money goes there.
+      addToSavings(String(amount));
+    } else {
+      updateRoutine({ ...routine, runs: routine.runs.map(r => r.id === id ? { ...r, log: [...(r.log || []), { date: todayStr(), amount }] } : r) });
+    }
+    if (!before.reached && before.value + amount >= before.target) celebrate(`🎉 You hit your goal: ${run.name}!`);
+  }
+  function endRun(id) {
+    updateRoutine({ ...routine, runs: (routine.runs || []).filter(r => r.id !== id) });
   }
   function endChallenge(removeHabits) {
     const ch = routine.challenge;
@@ -845,6 +876,7 @@ export default function LifeTracker() {
 
   const quote = getDailyQuote(today);
   const challenge = challengeProgress(routine, today);
+  const runs = (routine.runs || []).map(r => goalRunProgress(r, { budget, gym }, today));
   const week = weekSummary({ routine, gym, budget }, today);
   // Share your progress (text) with a friend or to social media.
   async function shareProgress() {
@@ -890,7 +922,7 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} heroWaveDuration={heroWaveDuration} isAllEmpty={isAllEmpty} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} workoutsThisWeek={workoutsThisWeek} />
+          <HomeTab runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} heroWaveDuration={heroWaveDuration} isAllEmpty={isAllEmpty} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} workoutsThisWeek={workoutsThisWeek} />
         )}
 
         {tab === 'gym' && (
@@ -898,7 +930,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'routine' && (
-          <RoutineTab challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
+          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
         )}
 
         {tab === 'budget' && (

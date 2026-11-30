@@ -151,3 +151,45 @@ export function lastWorkoutDay(workouts, today = localDateStr(new Date())) {
   const date = past.map(w => w.date).sort().pop();
   return { date, sets: past.filter(w => w.date === date).slice().reverse() };
 }
+
+// ---- goal runs: "hit $10,000 in 90 days" -----------------------------------
+// A run is a target to reach by a date. It counts itself from what you already
+// log, so nothing is entered twice:
+//   money  -> money added to Budget savings since the run started
+//   gym    -> days you logged a workout since the run started
+//   custom -> the amounts you add to the run itself ("books read", "miles run")
+export const RUN_KINDS = [
+  { id: 'money', emoji: '💰', label: 'Save money', unit: '$', hint: 'Counts money you add to savings.' },
+  { id: 'gym', emoji: '🏋️', label: 'Hit the gym', unit: 'workouts', hint: 'Counts each day you log a workout.' },
+  { id: 'custom', emoji: '🎯', label: 'Anything', unit: '', hint: 'You add to it yourself: miles, books, pounds lost…' },
+];
+
+export function goalRunProgress(run, { budget, gym }, today = localDateStr(new Date())) {
+  const end = addDays(run.start, run.days); // first day after the run
+  const inRun = d => d >= run.start && d < end && d <= today;
+  let value = 0;
+  if (run.kind === 'money') {
+    value = ((budget && budget.goal && budget.goal.history) || [])
+      .filter(e => inRun(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  } else if (run.kind === 'gym') {
+    value = new Set(((gym && gym.workouts) || []).filter(w => inRun(w.date)).map(w => w.date)).size;
+  } else {
+    value = (run.log || []).filter(e => inRun(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  }
+  const target = Math.max(Number(run.target) || 0, 0);
+  const dayNum = Math.floor((dateOf(today) - dateOf(run.start)) / DAY) + 1;
+  const day = Math.min(Math.max(dayNum, 1), run.days);
+  const daysLeft = Math.max(run.days - day, 0); // full days after today
+  const left = Math.max(target - value, 0);
+  const reached = target > 0 && value >= target;
+  // Where you'd be if you went at an even pace, counting today as done.
+  const expected = target * (day / run.days);
+  const perDay = left / Math.max(daysLeft + 1, 1);
+  return {
+    ...run, value, target, day, daysLeft, left, reached,
+    pct: target ? Math.min(100, Math.round((value / target) * 100)) : 0,
+    onTrack: reached || value >= expected,
+    perDay, perWeek: perDay * 7,
+    over: dayNum > run.days,
+  };
+}

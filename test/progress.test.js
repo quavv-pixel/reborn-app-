@@ -3,7 +3,7 @@
 import assert from 'assert';
 import {
   currentStreak, bestStreak, CHALLENGES, challengeProgress, weekSummary,
-  nextTarget, isPersonalRecord, lastWorkoutDay,
+  nextTarget, isPersonalRecord, lastWorkoutDay, goalRunProgress,
 } from '../src/lib/progress.js';
 
 let passed = 0, failed = 0;
@@ -109,6 +109,38 @@ test('repeat last workout picks the most recent earlier day, in logged order', (
   assert.strictEqual(d.date, '2026-11-25');
   assert.deepStrictEqual(d.sets.map(s => s.exercise), ['Squat', 'Bench Press']);
   assert.strictEqual(lastWorkoutDay([], TODAY), null);
+});
+
+console.log('\ngoal runs');
+const RUN = { id: 'r', kind: 'money', name: 'Save $10,000', target: 10000, days: 90, start: '2026-11-17', log: [] };
+const BUD = { goal: { history: [
+  { date: '2026-11-10', amount: 999 },   // before the run: not counted
+  { date: '2026-11-17', amount: 500 },
+  { date: '2026-11-26', amount: 500 },
+] } };
+test('money run counts savings added since it started', () => {
+  const p = goalRunProgress(RUN, { budget: BUD, gym: { workouts: [] } }, TODAY);
+  assert.strictEqual(p.value, 1000); assert.strictEqual(p.day, 10); assert.strictEqual(p.pct, 10);
+});
+test('money run: $1,000 by day 10 of 90 is a bit behind ($1,111 expected)', () => {
+  const p = goalRunProgress(RUN, { budget: BUD, gym: { workouts: [] } }, TODAY);
+  assert.strictEqual(p.onTrack, false);               // 10/90 of 10k = 1,111
+  assert.strictEqual(p.left, 9000);
+  assert.strictEqual(Math.round(p.perDay), 111);      // 9,000 over the 81 days incl. today
+});
+test('gym run counts distinct workout days in the run', () => {
+  const gym = { workouts: [{ date: '2026-11-18' }, { date: '2026-11-18' }, { date: '2026-11-20' }, { date: '2026-11-01' }] };
+  const p = goalRunProgress({ ...RUN, kind: 'gym', target: 60 }, { budget: {}, gym }, TODAY);
+  assert.strictEqual(p.value, 2);
+});
+test('custom run sums its own log and reports reached', () => {
+  const run = { ...RUN, kind: 'custom', target: 10, unit: 'miles', log: [{ date: '2026-11-20', amount: 6 }, { date: '2026-11-25', amount: 5 }] };
+  const p = goalRunProgress(run, { budget: {}, gym: { workouts: [] } }, TODAY);
+  assert.strictEqual(p.value, 11); assert.strictEqual(p.reached, true); assert.strictEqual(p.pct, 100);
+});
+test('a finished run stops counting and says time is up', () => {
+  const p = goalRunProgress({ ...RUN, start: '2026-08-01' }, { budget: { goal: { history: [{ date: '2026-11-26', amount: 50 }] } }, gym: { workouts: [] } }, TODAY);
+  assert.strictEqual(p.over, true); assert.strictEqual(p.value, 0); assert.strictEqual(p.day, 90);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

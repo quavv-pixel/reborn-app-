@@ -1,0 +1,67 @@
+// Budget math, kept separate from the screen so it can be tested:
+// which plan line is "savings", what's paid this week, how fast you're
+// saving and when you'll reach the goal.
+import { localDateStr } from './utils.js';
+import { weekStart } from './gymStats.js';
+
+const DAY = 86400000;
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+const addDays = (s, n) => localDateStr(new Date(new Date(s + 'T00:00:00').getTime() + n * DAY));
+
+export { weekStart };
+
+// A plan line counts as savings if it says "saving" or names your goal.
+export function isSavingsLine(line, goalName) {
+  const c = (line.category || '').toLowerCase();
+  const g = (goalName || '').trim().toLowerCase();
+  return c.includes('saving') || (g.length > 0 && c.includes(g));
+}
+
+// Plan ticks are for THIS week only: a line ticked last week shows unticked
+// again on Monday without anyone having to clear it.
+export function paidThisWeek(line, today) {
+  return line.doneWeek === weekStart(today);
+}
+
+// "Mon Dec 7 – Sun Dec 13"
+export function weekRange(today) {
+  const start = weekStart(today), end = addDays(start, 6);
+  const f = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${f(start)} – ${f(end)}`;
+}
+
+// Money put into savings in each of the last `weeks` weeks, oldest first.
+export function savingsByWeek(history, today, weeks = 8) {
+  const first = addDays(weekStart(today), -7 * (weeks - 1));
+  const out = Array.from({ length: weeks }, (_, i) => ({ week: addDays(first, 7 * i), total: 0 }));
+  for (const e of history || []) {
+    if (!e || !e.date || e.date < first) continue;
+    const i = Math.floor((new Date(weekStart(e.date) + 'T00:00:00') - new Date(first + 'T00:00:00')) / (7 * DAY) + 0.5);
+    if (i >= 0 && i < weeks) out[i].total += num(e.amount);
+  }
+  return out;
+}
+
+// How fast you're saving per week and when you'll get there.
+// Uses the plan's savings line if you have one; otherwise your real average
+// over the last 4 weeks.
+export function savingsPace({ goal, weeklyPlan }, today) {
+  const saved = num(goal.saved), target = num(goal.target);
+  const left = Math.max(0, target - saved);
+  const planned = (weeklyPlan || []).filter(l => isSavingsLine(l, goal.name)).reduce((a, l) => a + num(l.amount), 0);
+  const recent = savingsByWeek(goal.history, today, 4).reduce((a, w) => a + w.total, 0) / 4;
+  const perWeek = planned > 0 ? planned : recent;
+  const source = planned > 0 ? 'plan' : recent > 0 ? 'average' : 'none';
+  if (left === 0) return { perWeek, source, left, weeksLeft: 0, eta: today, done: target > 0 };
+  if (perWeek <= 0) return { perWeek: 0, source, left, weeksLeft: null, eta: null, done: false };
+  const weeksLeft = Math.ceil(left / perWeek);
+  return { perWeek, source, left, weeksLeft, eta: addDays(today, weeksLeft * 7), done: false };
+}
+
+// Where each week's income goes, for the stacked bar: plan lines plus
+// whatever is left over (or how far over you are).
+export function weekBreakdown(income, weeklyPlan) {
+  const inc = Math.max(0, num(income));
+  const spent = (weeklyPlan || []).reduce((a, l) => a + Math.max(0, num(l.amount)), 0);
+  return { income: inc, planned: spent, left: inc - spent };
+}

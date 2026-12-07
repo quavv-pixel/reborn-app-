@@ -207,11 +207,45 @@ try {
   check('no bills card any more', !(await page.getByText('Bills this month').isVisible()));
   await page.getByPlaceholder('Amount to add').fill('500');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  check('adding to savings works', await page.getByText('$500', { exact: true }).isVisible());
-  await page.getByLabel('Fix the saved amount').click();
+  check('adding to savings works', (await page.getByTestId('saved-amount').innerText()) === '$500');
+  const savedAmt = () => page.getByTestId('saved-amount').innerText();
+  await page.getByRole('button', { name: 'Add $25 to savings' }).click();
+  check('quick-add +$25 works', (await savedAmt()) === '$525');
+  await page.getByRole('button', { name: /^Undo \$25/ }).click();
+  check('a deposit can be undone from Recent', (await savedAmt()) === '$500');
+
+  console.log('\n--- Budget: this week ---');
+  await page.getByLabel('Weekly income').fill('800');
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  for (const [c, a] of [['Rent', '300'], ['Savings', '100']]) {
+    await page.getByLabel('New line name').fill(c);
+    await page.getByLabel('New line amount').fill(a);
+    await page.getByLabel('New line amount').press('Enter');
+  }
+  const week = () => page.getByTestId('week-card').innerText();
+  check('left over = income minus the plan', /Left over\s*\$400/.test(await week()));
+  check('the savings line shows the goal pace', /Per week\s*\$100/.test(await page.getByTestId('savings-card').innerText()));
+  await page.getByLabel('Paid this week: Savings').click();
+  check('ticking the savings line adds it to the goal', (await savedAmt()) === '$600');
+  check('...and shows it in Recent as coming from your week', /from your week/.test(await page.getByTestId('recent-deposits').innerText()));
+  await page.getByLabel('Paid this week: Savings').click();
+  check('unticking takes it back out', (await savedAmt()) === '$500');
+  await page.getByLabel('Paid this week: Rent').click();
+  check('paid count goes up', /Paid\s*1 of 2/.test(await week()));
+  await page.getByRole('button', { name: 'Edit plan' }).click();
+  await page.getByRole('button', { name: 'Delete Rent' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  check('a plan line can be deleted', !(await week()).includes('Rent'));
+
+  console.log('\n--- Budget: edit the goal ---');
+  await page.getByRole('button', { name: 'Edit goal' }).click();
+  await page.getByLabel("What you're saving for").fill('Car');
+  await page.getByLabel('Goal amount').fill('2000');
   await page.getByLabel('Correct saved amount').fill('50');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  check('a wrong saved amount can be fixed', await page.getByText('$50', { exact: true }).isVisible());
+  check('the goal name, amount and a fixed saved total all save together',
+    (await page.getByTestId('goal-name').innerText()) === 'Car' && (await savedAmt()) === '$50'
+    && /of \$2,000/.test(await page.getByTestId('savings-card').innerText()));
 
   console.log('\n--- Notes: save a note ---');
   await nav(page, 'Notes');
@@ -231,7 +265,7 @@ try {
   check('habit count survived the reload', (await habitCount(page)) === '0/1');
   check('reminder time survived the reload', await (async () => { await nav(page, 'Routine'); return (await page.getByLabel('Reminder time for Drink water').inputValue()) === '09:15'; })());
   await nav(page, 'Budget');
-  check('fixed savings amount survived the reload', await page.getByText('$50', { exact: true }).isVisible());
+  check('fixed savings amount survived the reload', (await page.getByTestId('saved-amount').innerText()) === '$50');
 
   console.log('\n--- Profile lock ---');
   await page.getByTitle('Switch profile').click();

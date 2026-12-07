@@ -112,7 +112,9 @@ try {
   const chips = await page.getByTestId('exercise-chips').getByRole('button').allInnerTexts();
   check('the Exercises card shows the same leg exercises as buttons', chips.length === 14 && chips.includes('Hip Thrust'));
   check('both rows of muscle chips light up together',
-    (await page.getByRole('button', { name: 'Legs', exact: true }).evaluateAll(bs => bs.map(b => b.getAttribute('aria-pressed')))).every(v => v === 'true'));
+    (await page.getByRole('button', { name: 'Legs', exact: true }).evaluateAll(bs => bs
+      .filter(b => !b.closest('[data-testid="gym-book"]')) // the Gym book has its own, separate filter
+      .map(b => b.getAttribute('aria-pressed')))).every(v => v === 'true'));
   await page.getByTestId('exercise-chips').getByRole('button', { name: 'Hip Thrust' }).click();
   check('tapping an exercise button picks it in the form', (await exerciseSelect.inputValue()) === 'Hip Thrust');
   await tag('Core').click();

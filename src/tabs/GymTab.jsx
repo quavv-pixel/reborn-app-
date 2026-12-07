@@ -4,8 +4,16 @@ import { ALL_EXERCISES, EXERCISES_BY_MUSCLE, MONO, MUSCLE_GROUPS, RADIUS_SM, get
 import { fmtDate } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
 import { Trash2 } from 'lucide-react';
+import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
+import { findInBook } from '../lib/gymBook.js';
 
-export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, splitStripRef, todayIdx, updateSplitDay, workoutsByDate }) {
+export default function GymTab({ logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, splitStripRef, todayIdx, updateSplitDay, workoutsByDate }) {
+  const { catalog } = useGymBook();
+  const guide = findInBook(catalog, gExercise);
+  // The Exercise dropdown lists REBORN's own names; an exercise picked from the
+  // Gym book may not be among them, so it's added to the list on its own.
+  const dropdownNames = gMuscle && EXERCISES_BY_MUSCLE[gMuscle] ? EXERCISES_BY_MUSCLE[gMuscle] : ALL_EXERCISES;
+  const fromBook = gExercise && !dropdownNames.includes(gExercise);
   return (
         <div className="md:grid md:grid-cols-2 md:gap-2 md:items-start">
           <div>
@@ -52,7 +60,12 @@ export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDat
               </Panel>
             )}
 
-            <Panel title="History">
+            <Panel title="History" right={
+              <a href={`${import.meta.env.BASE_URL}gym-progress/`} className="text-xs px-2.5 py-1.5" data-testid="open-gym-progress"
+                style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
+                📈 Gym Progress
+              </a>
+            }>
               {workoutsByDate.length === 0 ? (
                 <p className="text-sm" style={dimText}>No lifts logged yet. Add your first one on the right.</p>
               ) : (
@@ -123,6 +136,7 @@ export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDat
               })()}
             </Panel>
 
+            <div id="log-a-set" />
             <Panel title="Log a set" right={lastDay && (
               <button onClick={repeatLastWorkout} className="text-xs px-2.5 py-1.5"
                 style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}
@@ -150,6 +164,7 @@ export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDat
                   <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Exercise{gMuscle ? ` · ${gMuscle}` : ''}</label>
                   <select className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gExercise} onChange={e => handleExerciseChange(e.target.value)}>
                     <option value="" disabled>Select an exercise…</option>
+                    {fromBook && <option value={gExercise}>{gExercise} (Gym book)</option>}
                     {gMuscle && EXERCISES_BY_MUSCLE[gMuscle] ? (
                       // A muscle is picked: only its exercises.
                       EXERCISES_BY_MUSCLE[gMuscle].map(name => <option key={name} value={name}>{name}</option>)
@@ -186,6 +201,15 @@ export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDat
                   <input type="date" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gDate} onChange={e => setGDate(e.target.value)} />
                 </div>
               </div>
+              {guide && (
+                <div className="flex items-center gap-3 mb-2 px-2 py-2" data-testid="log-guide" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
+                  <ExerciseFigure slug={guide.slug} size={64} animate label={`How to do ${guide.name}`} />
+                  <div className="text-xs" style={dimText}>
+                    <div className="font-semibold" style={{ color: 'var(--text)' }}>How to: {guide.name}</div>
+                    {guide.muscle}{guide.also && guide.also.length ? ` · ${guide.also.join(', ')}` : ''} · {guide.equipment}
+                  </div>
+                </div>
+              )}
               {(() => {
                 const t = gExercise && nextTarget(gym.workouts, gExercise);
                 if (!t) return null;
@@ -199,6 +223,10 @@ export default function GymTab({ repeatLastWorkout, lastDay, deleteWorkout, gDat
               })()}
               <BtnPrimary onClick={handleAddWorkout}>Add lift</BtnPrimary>
               <p className="text-xs mt-2" style={dimText}>Your last numbers fill in automatically. Beat your best and you'll see a 🏆.</p>
+            </Panel>
+
+            <Panel title="Gym book" hint="Every exercise, illustrated. Tap one to see how it's done, then log it.">
+              <GymBook onPick={logFromBook} workouts={gym.workouts} />
             </Panel>
           </div>
           </div>

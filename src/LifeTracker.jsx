@@ -5,11 +5,12 @@ import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { defaultTargetDate, fmtDate, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
-import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, muscleForExercise } from './lib/constants.js';
+import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
 import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
+import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header } from './components/ui.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
@@ -389,6 +390,17 @@ export default function LifeTracker() {
   function handleExerciseChange(name) {
     fillExercise(name);
     if (!gMuscle || !(EXERCISES_BY_MUSCLE[gMuscle] || []).includes(name)) setGMuscle(muscleForExercise(name));
+  }
+  // "Log this exercise" in the Gym book. Uses REBORN's own spelling when the
+  // exercise is already in its list (so history and bests stay together),
+  // tags it with the book's muscle group, and scrolls up to "Log a set".
+  function logFromBook(entry) {
+    const own = ALL_EXERCISES.find(n => findInBook([entry], n));
+    const name = own || entry.name;
+    fillExercise(name);
+    setGMuscle(muscleForExercise(name) || entry.group || '');
+    const el = document.getElementById('log-a-set');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   // Selects an exercise and fills sets/reps/weight from your last log of it.
   function fillExercise(name) {
@@ -926,7 +938,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
         )}
 
         {tab === 'routine' && (

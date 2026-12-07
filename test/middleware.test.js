@@ -168,12 +168,12 @@ await test('lockout limit is 5 strikes / 15 min window', () => {
 
 console.log('\nisStaticAsset (perf bypass)');
 await test('vite assets and file extensions bypass', () => {
-  for (const p of ['/assets/index-abc.js', '/assets/index.css', '/icon-192.png', '/sw.js', '/manifest.json', '/font.woff2']) {
+  for (const p of ['/assets/index-abc.js', '/assets/index.css', '/icon-192.png', '/sw.js', '/manifest.json', '/font.woff2', '/gym-progress/manifest.json', '/workout-guide/squat/frame-1.svg']) {
     assert.strictEqual(isStaticAsset(p), true, p);
   }
 });
 await test('pages do NOT bypass', () => {
-  for (const p of ['/', '/code', '/anything']) {
+  for (const p of ['/', '/code', '/anything', '/gym-progress/', '/gym-progress/index.html']) {
     assert.strictEqual(isStaticAsset(p), false, p);
   }
 });

@@ -30,6 +30,28 @@ See [SETUP_GUIDE.md](SETUP_GUIDE.md) before deploying. It lists the required
 password-gate variables, optional Supabase/Stripe/Sentry setup, and checks to
 run before making the app public.
 
+## Gym book and Gym Progress
+
+- **Gym book** (Gym tab): 302 exercises, each drawn in three frames that loop
+  to show the movement. Search by name, filter by muscle group or equipment,
+  tap one to see it, then **Log this exercise** to fill in "Log a set". The
+  exercise you're logging also shows a small "how to" drawing. The drawings
+  live in `public/workout-guide/` and are re-imported with
+  `node scripts/import-workout-guide.mjs <path to packages/workout-guide>`.
+  They're CC BY-SA 4.0 (Workout Guide by Bryl Lim, from Everkinetic poses);
+  the licence and attribution files sit next to them and the credit is shown
+  in the app — keep both if you change anything.
+- **Gym Progress** (`/gym-progress/`, also the 📈 button on the Gym tab): a
+  separate app, installable to the home screen on its own, that shows
+  everything from the Gym tab — sessions, week streak, weekly volume, a
+  16-week consistency map, muscle balance, strength-over-time charts per
+  exercise (top weight, estimated 1-rep max, volume, reps), every personal
+  record, and CSV/JSON export. It's on the same site, so it reads the same
+  data: a lift logged in REBORN appears there within seconds, with no setup.
+  With accounts turned on it also pulls from the cloud, so it's current on
+  any device you're signed in on. It asks for the profile's REBORN password
+  when the profile has one. It only reads — logging stays in REBORN.
+
 ## Deploy it (about 20–30 minutes, all free)
 
 **1. Get a GitHub account** (skip if you have one): github.com → Sign up.

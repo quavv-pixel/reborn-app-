@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
@@ -15,4 +16,14 @@ export default defineConfig({
   // as Supabase's "Connect" screen shows them. Both prefixes mean "public by
   // design" — never use either for a secret key.
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
+  // Two pages from one build: REBORN itself, and the Gym Progress app at
+  // /gym-progress/. Same site, so both read the same on-device data.
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        progress: resolve(__dirname, 'gym-progress/index.html'),
+      },
+    },
+  },
 });

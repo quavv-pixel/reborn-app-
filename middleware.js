@@ -214,7 +214,8 @@ export function isPublicPage(pathname) {
 export function isStaticAsset(pathname) {
   if (pathname.startsWith('/assets/')) return true;
   return /\.(js|mjs|css|map|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf)$/i.test(pathname)
-    || pathname === '/manifest.json' || pathname === '/sw.js';
+    || pathname === '/manifest.json' || pathname === '/sw.js'
+    || pathname === '/gym-progress/manifest.json';
 }
 
 function lockedResponse(fails, nowMs) {

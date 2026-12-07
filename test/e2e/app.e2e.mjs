@@ -123,6 +123,21 @@ try {
   await page.getByRole('button', { name: 'Close my build' }).click();
   check('Back closes it and you are still on Gym', (await page.getByTestId('build-screen').count()) === 0 && await page.getByTestId('picked-exercise').isVisible());
 
+  console.log('\n--- Gym: sideways swipes never move the page ---');
+  const chipsRow = page.getByTestId('exercise-chips');
+  await chipsRow.hover();
+  await page.mouse.wheel(600, 0);
+  await page.waitForTimeout(300);
+  const sideways = await page.evaluate(() => ({
+    page: document.querySelector('.app-scroll').scrollLeft + window.scrollX + document.documentElement.scrollLeft,
+    row: document.querySelector('[data-testid="exercise-chips"]').scrollLeft,
+    lockX: getComputedStyle(document.querySelector('.app-scroll')).overflowX,
+    rowStops: getComputedStyle(document.querySelector('[data-testid="exercise-chips"]')).overscrollBehaviorX,
+  }));
+  check('swiping the exercise chips scrolls the chips', sideways.row > 0);
+  check('...but the page itself stays put', sideways.page === 0 && sideways.lockX === 'hidden');
+  check('swiping past the end of the chips does not drag the page', sideways.rowStops === 'contain');
+
   console.log('\n--- Gym: muscle group picks the exercises ---');
   await tag('Legs').click();
   const legs = await page.getByTestId('exercise-chips').getByRole('button').allInnerTexts();

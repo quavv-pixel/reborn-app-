@@ -131,7 +131,7 @@ export default function BuildScreen({ build, profile, onClose }) {
         <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#b9f227' }}>MY BUILD</span>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="max-w-md mx-auto px-4 py-4 space-y-4">
           {/* Player card */}
           <section className="p-4" style={{ background: 'linear-gradient(160deg, #18181b, #0f0f11)', border: '1px solid #27272a', borderRadius: 20 }}>

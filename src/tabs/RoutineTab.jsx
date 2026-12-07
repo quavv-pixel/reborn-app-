@@ -153,7 +153,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
           {routine.habits.length === 0 ? (
             <p className="text-sm" style={dimText}>Your week shows up here once you add habits.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ overscrollBehaviorX: 'contain' }}>
               <table className="w-full text-xs">
                 <thead>
                   <tr>

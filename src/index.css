@@ -86,10 +86,19 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: 0.8; }
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;            /* the page only ever moves up and down */
   overscroll-behavior: contain;
+  overscroll-behavior-x: none;
   -webkit-overflow-scrolling: touch;
+}
+/* While the app frame is on screen, the page behind it can't rubber-band
+   sideways on iPhone either. */
+html:has(.app-shell), html:has(.app-shell) body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Swipeable chip rows without a visible scrollbar. */
-.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+/* Swiping past the end of a row stops there instead of dragging the page. */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

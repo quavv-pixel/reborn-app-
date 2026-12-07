@@ -79,6 +79,9 @@ try {
   check('home shows 0 habits for a brand-new profile (no seeded data)',
     (await habitCount(page)) === '0/0');
 
+  const ovrPill = () => page.getByTestId('ovr-pill');
+  check('the OVR badge sits next to the profile button', /OVR\s*40/.test(await ovrPill().innerText()));
+
   console.log('\n--- Every tab renders ---');
   for (const t of ['Gym', 'Routine', 'Budget', 'Notes', 'Home']) {
     await nav(page, t);
@@ -106,6 +109,17 @@ try {
   check('beating your best shows a personal-record message', await page.getByText(/New personal record/).isVisible());
   check('no "repeat last workout" before there is an earlier workout day', (await page.getByRole('button', { name: /Repeat last workout/ }).count()) === 0);
   check('the record shows under Recent records', /Bench Press: 225 → 235 lb/.test(await page.getByText(/Bench Press: 225/).innerText()));
+
+  console.log('\n--- Real-Life Build ---');
+  await ovrPill().click();
+  await page.getByTestId('build-screen').waitFor({ timeout: 5000 });
+  const str = Number((await page.getByTestId('stat-STR').innerText()).match(/Strength\s*(\d+)/)?.[1]);
+  check('tapping OVR opens the Build screen', await page.getByTestId('build-screen').isVisible());
+  check('lifting raised Strength above the 40 start', str > 40);
+  check('a 235 lb lift earns Gold Plate Club', /GOLD[\s\S]*Plate Club/.test(await page.getByTestId('badge-plate-club').innerText()));
+  check('the header OVR matches the card', (await ovrPill().getAttribute('aria-label')).endsWith(await page.getByTestId('build-ovr').innerText()));
+  await page.getByRole('button', { name: 'Close my build' }).click();
+  check('Back closes it and you are still on Gym', (await page.getByTestId('build-screen').count()) === 0 && await page.getByTestId('picked-exercise').isVisible());
 
   console.log('\n--- Gym: muscle group picks the exercises ---');
   await tag('Legs').click();

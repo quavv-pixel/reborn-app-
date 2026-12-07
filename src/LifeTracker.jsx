@@ -1,6 +1,7 @@
 // The app shell: owns all state + storage, then hands each tab what it needs.
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { playerBuild } from './lib/build.js';
 import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
@@ -16,6 +17,7 @@ import { BottomNav, Header } from './components/ui.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
+const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
@@ -277,6 +279,7 @@ export default function LifeTracker() {
 
   // Cheer-up toast shown for 5s after logging today's vibe.
   const [cheer, setCheer] = useState(null);
+  const [showBuild, setShowBuild] = useState(false);
   const cheerTimer = useRef(null);
   useEffect(() => () => { if (cheerTimer.current) clearTimeout(cheerTimer.current); }, []);
 
@@ -817,6 +820,28 @@ export default function LifeTracker() {
 
 
 
+  // Real-Life Build: read-only rating made from what you already log.
+  const build = profile && !loading ? playerBuild({ routine, gym, budget, notes: notesData.notes }, todayStr()) : null;
+  const buildOvr = build ? build.ovr : null, buildLevel = build ? build.level : null;
+  // Cheer when your OVR or level goes up since you last had the app open.
+  // The last seen numbers live on this device only, per profile.
+  useEffect(() => {
+    if (!profile || buildOvr == null) return;
+    const key = `device:build-seen:${profile}`;
+    let cancelled = false;
+    loadKey(key, null).then(seen => {
+      if (cancelled) return;
+      // Don't cover a toast that's already up (e.g. a new personal record).
+      if (cheerTimer.current && document.querySelector('[data-cheer]')) { /* skip */ }
+      else if (seen && buildLevel > seen.level) celebrate(`⬆️ Level up! You're now level ${buildLevel}.`);
+      else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your OVR went up to ${buildOvr}!`);
+      if (!seen || seen.ovr !== buildOvr || seen.level !== buildLevel) {
+        window.storage.set(key, JSON.stringify({ ovr: buildOvr, level: buildLevel })).catch(() => {});
+      }
+    });
+    return () => { cancelled = true; };
+  }, [profile, buildOvr, buildLevel]);
+
   if (!profile) {
     return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
   }
@@ -925,14 +950,19 @@ export default function LifeTracker() {
           100% { opacity: 0; }
         }
       `}</style>
+      {showBuild && (
+        <Suspense fallback={null}>
+          <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} />
+        </Suspense>
+      )}
       {cheer && (
         <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', pointerEvents: 'none' }}>
-          <div className="px-5 py-3 text-sm text-center" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.12)', color: 'var(--text)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
+          <div data-cheer className="px-5 py-3 text-sm text-center" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.12)', color: 'var(--text)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
             {cheer}
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} />
+      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8">

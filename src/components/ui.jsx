@@ -143,7 +143,7 @@ const NAV_ITEMS = [
   { id: 'notes', label: 'Notes', Icon: StickyNote },
 ];
 
-export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed }) {
+export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild }) {
   return (
     <header className="flex-shrink-0 z-10 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between">
@@ -155,6 +155,16 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
             style={{ background: notifsEnabled ? 'var(--accent-soft)' : 'transparent', color: notifsEnabled ? 'var(--accent)' : 'var(--dim)' }}>
             {notifsEnabled ? <Bell size={16} /> : <BellOff size={16} />}
           </button>
+          {onOpenBuild && ovr != null && (
+            <button onClick={onOpenBuild} data-testid="ovr-pill"
+              aria-label={`Your build, OVR ${ovr}`} title="Your build"
+              className="text-sm px-2.5 py-1.5 font-bold flex items-center gap-1"
+              style={{ background: '#0b0b0d', border: '1px solid #b9f227', color: '#b9f227', borderRadius: 999, lineHeight: 1 }}>
+              <span className="text-[10px]" style={{ letterSpacing: 1 }}>OVR</span>{ovr}
+              {ovrChange > 0 && <span className="text-[10px]" aria-hidden="true">▲</span>}
+              {ovrChange < 0 && <span className="text-[10px]" style={{ color: '#f87171' }} aria-hidden="true">▼</span>}
+            </button>
+          )}
           <button onClick={onSwitchProfile} title="Switch profile"
             className="text-sm px-3 py-1.5 font-medium"
             style={{ background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 999 }}>

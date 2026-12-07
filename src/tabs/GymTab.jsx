@@ -6,7 +6,7 @@
 //                   charts live on the Gym Progress page)
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
 import { useState } from 'react';
-import { BtnPrimary, Panel, dimText, inputStyle } from '../components/ui.jsx';
+import { Panel, dimText, inputStyle } from '../components/ui.jsx';
 import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType } from '../lib/constants.js';
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
@@ -20,7 +20,7 @@ const setLine = w => `${w.sets || 1}×${w.reps || '–'}${parseFloat(w.weight) ?
 
 function Chip({ on, onClick, children, label, strong }) {
   return (
-    <button onClick={onClick} aria-pressed={on} aria-label={label} className="text-xs px-3 py-1.5"
+    <button onClick={onClick} aria-pressed={on} aria-label={label} className="text-xs px-3 py-1.5 whitespace-nowrap flex-shrink-0"
       style={{
         borderRadius: 999,
         border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
@@ -109,52 +109,47 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
 
         {/* 2. Log a set */}
         <div id="log-a-set" />
-        <Panel title="Log a set">
-          <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Muscle groups">
+        <Panel title="Log a set" right={
+          <label className="relative text-xs px-2.5 py-1" style={{ color: gDate !== today ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
+            {gDate !== today ? fmtDate(gDate) : 'Today'} ▾
+            <input type="date" value={gDate} max={today} onChange={e => e.target.value && setGDate(e.target.value)} aria-label="Date"
+              style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%' }} />
+          </label>
+        }>
+          {/* One swipeable row of muscles, one of exercises: little screen space. */}
+          <div className="flex gap-1.5 mb-2 overflow-x-auto no-scrollbar -mx-1 px-1" role="group" aria-label="Muscle groups">
             {MUSCLE_GROUPS.map(mg => <Chip key={mg} on={gMuscle === mg} onClick={() => selectMuscle(mg)}>{mg}</Chip>)}
           </div>
-          <p className="text-[11px] mb-1.5" style={dimText}>{gMuscle ? `${gMuscle} exercises` : `${plan ? `Today's plan: ${plan}` : 'Pick a muscle group'}${favorites.length ? ' + ⭐ your saved exercises' : ''}`}</p>
-          <div className="flex flex-wrap gap-1.5 mb-3" data-testid="exercise-chips">
+          <div className="flex gap-1.5 mb-2 overflow-x-auto no-scrollbar -mx-1 px-1" data-testid="exercise-chips">
             {choices.map(name => <Chip key={name} strong on={gExercise === name} onClick={() => handleExerciseChange(name)}>{favorites.includes(name) ? '⭐ ' : ''}{name}</Chip>)}
-            <button onClick={openBook} className="text-xs px-3 py-1.5" style={{ color: 'var(--accent)' }}>📖 More in the Gym book</button>
+            <button onClick={openBook} className="text-xs px-3 py-1.5 whitespace-nowrap flex-shrink-0" style={{ color: 'var(--accent)' }}>📖 More</button>
           </div>
 
           {gExercise ? (
-            <div className="flex items-center gap-3 mb-3 p-2" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }} data-testid={guide ? 'log-guide' : undefined}>
-              {guide && <ExerciseFigure slug={guide.slug} size={64} animate label={`How to do ${guide.name}`} />}
-              <div className="min-w-0">
-                <div className="text-sm font-semibold" data-testid="picked-exercise">{gExercise}</div>
-                {target ? (
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--accent)' }} data-testid="beat-last-time">
+            <div className="flex items-center gap-2 mb-2" data-testid={guide ? 'log-guide' : undefined}>
+              {guide && <ExerciseFigure slug={guide.slug} size={40} animate label={`How to do ${guide.name}`} />}
+              <div className="min-w-0 text-xs leading-snug">
+                <span className="text-sm font-semibold" data-testid="picked-exercise">{gExercise}</span>
+                {target && (
+                  <span className="block" style={{ color: 'var(--accent)' }} data-testid="beat-last-time">
                     Last time: {target.last.weight ? `${target.last.weight} lb × ${target.last.reps || '–'}` : `${target.last.reps || '–'} reps`}.
                     {' '}Beat it: try {target.suggestion.weight ? `${target.suggestion.weight} lb × ${target.suggestion.reps}` : `${target.suggestion.reps} reps`} 💪
-                  </p>
-                ) : guide ? (
-                  <p className="text-xs mt-0.5" style={dimText}>{guide.muscle} · {guide.equipment}</p>
-                ) : null}
+                  </span>
+                )}
               </div>
             </div>
           ) : null}
 
-          <div className="grid grid-cols-3 gap-2 mb-2">
-            {[['Weight (lb)', gWeight, setGWeight, '135'], ['Reps', gReps, setGReps, '10'], ['Sets', gSets, setGSets, '3']].map(([label, value, set, ph]) => (
-              <label key={label}>
-                <span className="text-[11px] block mb-1" style={dimText}>{label}</span>
-                <input type="number" inputMode="decimal" className="w-full text-base px-3 py-2 focus:outline-none" style={{ ...inputStyle, borderRadius: RADIUS_SM }}
+          <div className="flex gap-2 items-end">
+            {[['lb', gWeight, setGWeight, '135'], ['reps', gReps, setGReps, '10'], ['sets', gSets, setGSets, '3']].map(([label, value, set, ph]) => (
+              <label key={label} className="flex-1 min-w-0">
+                <span className="text-[10px] block mb-0.5" style={dimText}>{label}</span>
+                <input type="number" inputMode="decimal" className="w-full text-base px-2 py-2 text-center focus:outline-none" style={{ ...inputStyle, borderRadius: RADIUS_SM }}
                   value={value} onChange={e => set(e.target.value)} placeholder={ph} />
               </label>
             ))}
-          </div>
-          {gDate !== today && (
-            <p className="text-xs mb-2" style={{ color: 'var(--accent)' }}>Logging for {fmtDate(gDate)} · <button className="underline" onClick={() => setGDate(today)}>back to today</button></p>
-          )}
-          <div className="flex items-center gap-3">
-            <BtnPrimary onClick={handleAddWorkout} style={{ flex: 1, opacity: gExercise ? 1 : 0.5 }}>Add lift</BtnPrimary>
-            <label className="relative text-xs" style={dimText}>
-              Other day
-              <input type="date" value={gDate} max={today} onChange={e => e.target.value && setGDate(e.target.value)} aria-label="Date"
-                style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%' }} />
-            </label>
+            <button onClick={handleAddWorkout} aria-label="Add lift" className="text-sm font-semibold px-4 py-2 flex-shrink-0"
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise ? 1 : 0.5 }}>Add</button>
           </div>
         </Panel>
       </div>

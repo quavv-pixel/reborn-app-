@@ -88,11 +88,16 @@ try {
 
   console.log('\n--- Gym: log a lift ---');
   await nav(page, 'Gym');
-  const exerciseSelect = page.locator('select').first();
-  const firstExercise = await exerciseSelect.locator('option').nth(1).getAttribute('value');
-  await exerciseSelect.selectOption(firstExercise);
+  const picked = () => page.getByTestId('picked-exercise').innerText().catch(() => '');
+  const chip = name => page.getByTestId('exercise-chips').getByRole('button', { name, exact: true });
+  const tag = name => page.getByRole('group', { name: 'Muscle groups', exact: true }).getByRole('button', { name, exact: true });
+  check('Gym opens on a simple Today card with this week at a glance', await page.getByText('weeks in a row').isVisible());
+  await tag('Chest').click();
+  await chip('Bench Press').click();
+  check('tapping a muscle then an exercise picks it', (await picked()) === 'Bench Press');
   await page.getByPlaceholder('135').fill('225');
   await page.getByRole('button', { name: 'Add lift' }).click();
+  check("the set shows under Today", (await page.getByTestId('today-sets').innerText()).includes('Bench Press'));
   check('the lift appears under Personal bests', await page.getByText('225 lb').first().isVisible());
   check('"beat last time" hint suggests +5 lb', /Last time: 225 lb .* try 230 lb/.test(await page.getByTestId('beat-last-time').innerText()));
   await page.getByPlaceholder('135').fill('235');
@@ -100,35 +105,25 @@ try {
   await page.getByText(/New personal record/).waitFor({ timeout: 3000 }).catch(() => {});
   check('beating your best shows a personal-record message', await page.getByText(/New personal record/).isVisible());
   check('no "repeat last workout" before there is an earlier workout day', (await page.getByRole('button', { name: /Repeat last workout/ }).count()) === 0);
+  check('the record shows under Recent records', /Bench Press: 225 → 235 lb/.test(await page.getByText(/Bench Press: 225/).innerText()));
 
   console.log('\n--- Gym: muscle group picks the exercises ---');
-  // The muscle chips appear twice (Exercises card + Log a set); they share one selection.
-  const tag = name => page.getByRole('button', { name, exact: true }).first();
-  const optionValues = () => exerciseSelect.locator('option:not([disabled])').evaluateAll(os => os.map(o => o.value));
   await tag('Legs').click();
-  const legs = await optionValues();
-  check('tapping Legs shows only leg exercises', legs.length === 14 && legs.includes('Squat') && !legs.includes('Bench Press'));
-  check('...and picks the first one for you', (await exerciseSelect.inputValue()) === 'Squat');
-  const chips = await page.getByTestId('exercise-chips').getByRole('button').allInnerTexts();
-  check('the Exercises card shows the same leg exercises as buttons', chips.length === 14 && chips.includes('Hip Thrust'));
-  check('both rows of muscle chips light up together',
-    (await page.getByRole('button', { name: 'Legs', exact: true }).evaluateAll(bs => bs
-      .filter(b => !b.closest('[data-testid="gym-book"]')) // the Gym book has its own, separate filter
-      .map(b => b.getAttribute('aria-pressed')))).every(v => v === 'true'));
-  await page.getByTestId('exercise-chips').getByRole('button', { name: 'Hip Thrust' }).click();
-  check('tapping an exercise button picks it in the form', (await exerciseSelect.inputValue()) === 'Hip Thrust');
+  const legs = await page.getByTestId('exercise-chips').getByRole('button').allInnerTexts();
+  check('tapping Legs shows only leg exercises', legs.includes('Squat') && legs.includes('Hip Thrust') && !legs.includes('Bench Press'));
+  check('...and picks the first one for you', (await picked()) === 'Squat');
+  await chip('Hip Thrust').click();
+  check('tapping an exercise picks it', (await picked()) === 'Hip Thrust');
   await tag('Core').click();
-  check('tapping Core switches to core exercises', (await exerciseSelect.inputValue()) === 'Plank');
-  await exerciseSelect.selectOption('Russian Twist');
-  check('you can still choose another exercise from that group', (await exerciseSelect.inputValue()) === 'Russian Twist');
+  check('tapping Core switches to core exercises', (await picked()) === 'Plank');
   await tag('Core').click();
-  check('tapping the same tag again shows every exercise', (await optionValues()).length > 60);
-  await exerciseSelect.selectOption('Lat Pulldown');
-  check('choosing an exercise first fills in its muscle tag', (await tag('Back').getAttribute('aria-pressed')) === 'true');
+  check('tapping the same muscle again goes back to today\'s plan', (await tag('Core').getAttribute('aria-pressed')) === 'false');
   await tag('Chest').click();
-  check('your last numbers fill in for the picked exercise',
-    (await exerciseSelect.inputValue()) === firstExercise || (await page.getByPlaceholder('135').inputValue()) === '');
+  await chip('Bench Press').click();
+  check('your last numbers fill in for the picked exercise', (await page.getByPlaceholder('135').inputValue()) === '235');
   await tag('Chest').click();
+  await page.getByRole('button', { name: 'See all workouts' }).click();
+  check('"See all workouts" lists your history', (await page.getByTestId('history').innerText()).includes('Bench Press'));
 
   console.log('\n--- Routine: add + tick a habit ---');
   await nav(page, 'Routine');

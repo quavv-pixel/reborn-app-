@@ -40,7 +40,7 @@ try {
   check('illustration frames are served', frame.ok && (await frame.text()).startsWith('<svg'));
   await shot(page, '1-book-detail');
   await page.getByRole('button', { name: 'Log this exercise' }).click();
-  const selected = await page.locator('select').filter({ has: page.locator('option', { hasText: 'Select an exercise' }) }).inputValue();
+  const selected = await page.getByTestId('picked-exercise').innerText();
   check('"Log this exercise" fills in Log a set', selected === 'Romanian Deadlift');
   check('Log a set shows how to do it', await page.getByTestId('log-guide').isVisible());
 
@@ -48,20 +48,19 @@ try {
   await page.getByLabel('Search the Gym book').fill('Nordic');
   await page.locator('[data-slug="nordic-hamstring-curl"]').click();
   await page.getByRole('button', { name: 'Log this exercise' }).click();
-  const sel2 = await page.locator('select').filter({ has: page.locator('option', { hasText: 'Select an exercise' }) }).inputValue();
+  const sel2 = await page.getByTestId('picked-exercise').innerText();
   check('book-only exercise is selectable', sel2 === 'Nordic Hamstring Curl');
   await page.getByPlaceholder('135').fill('0');
   await page.getByRole('button', { name: 'Add lift' }).click();
 
   // Two bench sessions so there's a record and a trend.
-  const sel = page.locator('select').filter({ has: page.locator('option', { hasText: 'Select an exercise' }) });
   const logLift = async (date, weight) => {
-    await sel.selectOption('Bench Press');
+    await page.getByTestId('exercise-chips').getByRole('button', { name: 'Bench Press', exact: true }).click();
     await page.getByPlaceholder('135').fill(String(weight));
     await page.locator('input[type="date"]').fill(date);
     await page.getByRole('button', { name: 'Add lift' }).click();
   };
-  await page.getByRole('button', { name: 'Chest', exact: true }).first().click();
+  await page.getByRole('group', { name: 'Muscle groups', exact: true }).getByRole('button', { name: 'Chest', exact: true }).click();
   await logLift('2026-11-30', 165);
   await logLift('2026-12-04', 175);
   await page.waitForTimeout(900);

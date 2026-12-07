@@ -136,5 +136,14 @@ test('CSV export is oldest first with a header', () => {
   assert.strictEqual(lines.length, 7);
 });
 
+test('records on the same day count in the order you lifted them (newest-first storage)', () => {
+  const t = recordTimeline([
+    { date: '2026-12-01', exercise: 'Bench Press', weight: '235' },
+    { date: '2026-12-01', exercise: 'Bench Press', weight: '225' },
+  ]);
+  assert.strictEqual(t.length, 1);
+  assert.strictEqual(t[0].previous, 225); assert.strictEqual(t[0].weight, 235);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

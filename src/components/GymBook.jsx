@@ -49,7 +49,7 @@ export function ExerciseFigure({ slug, size = 160, animate = false, frame = 1, l
 
 const PAGE = 24;
 
-export default function GymBook({ onPick, workouts = [] }) {
+export default function GymBook({ onPick, workouts = [], favorites = [], onToggleFavorite }) {
   const { catalog, error } = useGymBook();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
@@ -61,7 +61,13 @@ export default function GymBook({ onPick, workouts = [] }) {
     () => [...new Set((catalog || []).map(e => e.equipment))].sort(),
     [catalog],
   );
-  const results = useMemo(() => searchBook(catalog, { query, group, equipment }), [catalog, query, group, equipment]);
+  // "⭐ Mine": exercises you saved or have logged before.
+  const mineSet = useMemo(() => new Set([...favorites, ...workouts.map(w => w.exercise)].map(normName)), [favorites, workouts]);
+  const isFav = e => favorites.some(f => normName(f) === normName(e.name));
+  const results = useMemo(() => {
+    const list = searchBook(catalog, { query, group: group === 'mine' ? '' : group, equipment });
+    return group === 'mine' ? list.filter(e => mineSet.has(normName(e.name))) : list;
+  }, [catalog, query, group, equipment, mineSet]);
   useEffect(() => { setShown(PAGE); }, [query, group, equipment]);
 
   if (error) return <p className="text-sm" style={dimText}>The Gym book couldn't load. Check your connection and reopen the tab.</p>;
@@ -80,7 +86,15 @@ export default function GymBook({ onPick, workouts = [] }) {
             {[1, 2, 3].map(n => <ExerciseFigure key={n} slug={current.slug} size={56} frame={n} label={`${current.name} step ${n}`} />)}
           </div>
         </div>
-        <h3 className="text-lg font-semibold">{current.name}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-lg font-semibold">{current.name}</h3>
+          {onToggleFavorite && (
+            <button onClick={() => onToggleFavorite(current.name)} aria-pressed={isFav(current)} className="text-xs px-3 py-1.5 whitespace-nowrap"
+              style={{ borderRadius: 999, border: '1px solid var(--accent)', background: isFav(current) ? 'var(--accent)' : 'transparent', color: isFav(current) ? 'var(--on-accent)' : 'var(--accent)' }}>
+              {isFav(current) ? '⭐ Saved' : '☆ Save'}
+            </button>
+          )}
+        </div>
         <div className="flex flex-wrap gap-1.5 my-2">
           <Tag accent>{current.muscle}</Tag>
           {(current.also || []).map(m => <Tag key={m}>{m}</Tag>)}
@@ -108,14 +122,14 @@ export default function GymBook({ onPick, workouts = [] }) {
         placeholder={`Search ${catalog.length} exercises…`} aria-label="Search the Gym book"
         className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={inputStyle} />
       <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Gym book muscle groups">
-        {['', ...MUSCLE_GROUPS].map(mg => (
+        {['', 'mine', ...MUSCLE_GROUPS].map(mg => (
           <button key={mg || 'all'} onClick={() => setGroup(mg)} aria-pressed={group === mg}
             className="text-xs px-2.5 py-1"
             style={{
               border: `1px solid ${group === mg ? 'var(--accent)' : 'var(--border)'}`,
               background: group === mg ? 'var(--accent-soft)' : 'transparent',
               color: group === mg ? 'var(--accent)' : 'var(--dim)',
-            }}>{mg || 'All'}</button>
+            }}>{mg === 'mine' ? '⭐ Mine' : mg || 'All'}</button>
         ))}
       </div>
       <select value={equipment} onChange={e => setEquipment(e.target.value)} aria-label="Equipment"
@@ -125,7 +139,7 @@ export default function GymBook({ onPick, workouts = [] }) {
       </select>
       <p className="text-xs mb-2" style={{ fontFamily: MONO, ...dimText }}>{results.length} exercise{results.length === 1 ? '' : 's'}</p>
       {results.length === 0 ? (
-        <p className="text-sm" style={dimText}>Nothing matches. Try fewer words or another muscle group.</p>
+        <p className="text-sm" style={dimText}>{group === 'mine' ? 'Nothing saved yet. Open an exercise and tap ☆ Save.' : 'Nothing matches. Try fewer words or another muscle group.'}</p>
       ) : (
         <div className="grid grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto">
           {results.slice(0, shown).map(e => (
@@ -133,7 +147,7 @@ export default function GymBook({ onPick, workouts = [] }) {
               className="flex flex-col items-center p-2 text-center"
               style={{ background: 'var(--field)', border: '1px solid var(--border)', borderRadius: RADIUS_SM }}>
               <ExerciseFigure slug={e.slug} size={72} label={e.name} />
-              <span className="text-xs mt-1 leading-tight">{e.name}</span>
+              <span className="text-xs mt-1 leading-tight">{isFav(e) ? '⭐ ' : ''}{e.name}</span>
               <span className="text-[10px] mt-0.5" style={dimText}>{e.muscle}</span>
             </button>
           ))}

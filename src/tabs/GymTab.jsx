@@ -1,234 +1,241 @@
-// The Gym tab. Pure view: every value and handler it needs arrives as a prop from LifeTracker.jsx, which owns all state.
+// The Gym tab, kept simple: four cards.
+//   1. Today      — what day it is in your split, this week at a glance, today's sets
+//   2. Log a set  — tap a muscle, tap an exercise, enter weight × reps, done
+//   3. Gym book   — every exercise, illustrated
+//   4. Progress   — the last 8 weeks, your bests and recent records (the full
+//                   charts live on the Gym Progress page)
+// Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
+import { useState } from 'react';
 import { BtnPrimary, Panel, dimText, inputStyle } from '../components/ui.jsx';
-import { ALL_EXERCISES, EXERCISES_BY_MUSCLE, MONO, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType } from '../lib/constants.js';
-import { fmtDate } from '../lib/utils.js';
+import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType } from '../lib/constants.js';
+import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
+import { overview, recordTimeline, weeklySeries } from '../lib/gymStats.js';
 import { Trash2 } from 'lucide-react';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
 import { findInBook } from '../lib/gymBook.js';
 
-export default function GymTab({ logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, splitStripRef, todayIdx, updateSplitDay, workoutsByDate }) {
-  const { catalog } = useGymBook();
-  const guide = findInBook(catalog, gExercise);
-  // The Exercise dropdown lists REBORN's own names; an exercise picked from the
-  // Gym book may not be among them, so it's added to the list on its own.
-  const dropdownNames = gMuscle && EXERCISES_BY_MUSCLE[gMuscle] ? EXERCISES_BY_MUSCLE[gMuscle] : ALL_EXERCISES;
-  const fromBook = gExercise && !dropdownNames.includes(gExercise);
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const setLine = w => `${w.sets || 1}×${w.reps || '–'}${parseFloat(w.weight) ? ` @ ${w.weight} lb` : ''}`;
+
+function Chip({ on, onClick, children, label, strong }) {
   return (
-        <div className="md:grid md:grid-cols-2 md:gap-2 md:items-start">
-          <div>
-            <Panel title="Weekly split">
-              {/* Horizontal day-selector strip — today gets an accent ring
-                  and dot, matching the Mon-Sun day cards in the gaming
-                  profile reference. Each card still holds the same editable
-                  type input the old list rows had. */}
-              <div ref={splitStripRef} className="flex gap-2 overflow-x-auto pb-1">
-                {gym.split.map((s, i) => (
-                  <div
-                    key={s.day}
-                    className="flex-shrink-0 flex flex-col items-center gap-1.5 p-2.5"
-                    style={{
-                      width: 76,
-                      border: `1px solid ${i === todayIdx ? 'var(--accent)' : 'var(--border)'}`,
-                      background: i === todayIdx ? 'var(--field)' : 'var(--panel)',
-                      borderRadius: RADIUS_SM,
-                    }}
-                  >
-                    <span className="text-xs uppercase tracking-wide" style={{ fontFamily: MONO, color: i === todayIdx ? 'var(--accent)' : 'var(--dim)' }}>{s.day}</span>
-                    <span className="w-1.5 h-1.5" style={{ borderRadius: '50%', background: i === todayIdx ? 'var(--accent)' : 'var(--border)' }} />
-                    <input
-                      className="w-full bg-transparent text-xs text-center focus:outline-none"
-                      style={{ color: 'var(--text)' }}
-                      value={s.type}
-                      onChange={e => updateSplitDay(i, e.target.value)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </Panel>
+    <button onClick={onClick} aria-pressed={on} aria-label={label} className="text-xs px-3 py-1.5"
+      style={{
+        borderRadius: 999,
+        border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
+        background: on ? (strong ? 'var(--accent)' : 'var(--accent-soft)') : 'transparent',
+        color: on ? (strong ? 'var(--on-accent)' : 'var(--accent)') : 'var(--text)',
+      }}>{children}</button>
+  );
+}
 
-            {personalBests.length > 0 && (
-              <Panel title="Personal bests">
-                <div className="space-y-1">
-                  {personalBests.map(([ex, wt]) => (
-                    <div key={ex} className="flex justify-between text-sm">
-                      <span>{ex}</span>
-                      <span style={{ fontFamily: MONO, color: 'var(--accent)' }}>{wt} lb</span>
-                    </div>
-                  ))}
-                </div>
-              </Panel>
-            )}
+function Stat({ value, label }) {
+  return (
+    <div className="flex-1 text-center py-2" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
+      <div className="text-lg font-bold leading-tight">{value}</div>
+      <div className="text-[11px]" style={dimText}>{label}</div>
+    </div>
+  );
+}
 
-            <Panel title="History" right={
-              <a href={`${import.meta.env.BASE_URL}gym-progress/`} className="text-xs px-2.5 py-1.5" data-testid="open-gym-progress"
-                style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
-                📈 Gym Progress
-              </a>
-            }>
-              {workoutsByDate.length === 0 ? (
-                <p className="text-sm" style={dimText}>No lifts logged yet. Add your first one on the right.</p>
-              ) : (
-                <div className="space-y-3 max-h-72 overflow-y-auto">
-                  {workoutsByDate.map(([date, list]) => (
-                    <div key={date}>
-                      <div className="text-xs uppercase tracking-widest mb-1" style={{ fontFamily: MONO, ...dimText }}>{fmtDate(date)}</div>
-                      <div className="space-y-1">
-                        {list.map(w => (
-                          <div key={w.id} className="flex items-center justify-between px-2 py-1.5" style={{ background: 'var(--field)', border: '1px solid var(--border)', borderRadius: RADIUS_SM }}>
-                            <div className="text-sm">
-                              {w.muscle && <span className="text-[10px] mr-1 px-1.5 py-0.5" style={{ fontFamily: MONO, border: '1px solid var(--accent)', color: 'var(--accent)' }}>{w.muscle}</span>}
-                              {w.exercise} <span style={dimText}>— {w.sets || '–'}×{w.reps || '–'} @ {w.weight || '–'}lb</span>
-                            </div>
-                            <button onClick={() => deleteWorkout(w.id)} style={dimText}>
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
+  const { catalog } = useGymBook();
+  const [editWeek, setEditWeek] = useState(false);
+  const [showAllRecords, setShowAllRecords] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const today = todayStr();
+  const guide = findInBook(catalog, gExercise);
+  const plan = gym.split[todayIdx] ? gym.split[todayIdx].type : '';
+  const stats = overview(gym.workouts, today);
+  const weeks = weeklySeries(gym.workouts, today, 8);
+  const maxWeek = Math.max(1, ...weeks.map(w => w.sessions));
+  const records = recordTimeline(gym.workouts);
+  const todaySets = gym.workouts.filter(w => w.date === today);
+
+  // Exercises to tap: the picked muscle's list, or today's plan plus your ⭐ saved ones.
+  const favorites = gym.favorites || [];
+  const choices = gMuscle && EXERCISES_BY_MUSCLE[gMuscle]
+    ? EXERCISES_BY_MUSCLE[gMuscle]
+    : [...new Set([...getExercisesForType(plan), ...favorites])];
+  const target = gExercise && nextTarget(gym.workouts, gExercise);
+  const openBook = () => {
+    const el = document.getElementById('gym-book');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
+      <div>
+        {/* 1. Today */}
+        <Panel title={`${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`}
+          right={<button className="text-xs" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Edit my week'}</button>}>
+          {editWeek && (
+            <div className="grid grid-cols-7 gap-1 mb-3" data-testid="week-editor">
+              {gym.split.map((s, i) => (
+                <label key={s.day} className="flex flex-col items-center gap-1 p-1"
+                  style={{ border: `1px solid ${i === todayIdx ? 'var(--accent)' : 'var(--border)'}`, borderRadius: RADIUS_SM }}>
+                  <span className="text-[10px] uppercase" style={{ color: i === todayIdx ? 'var(--accent)' : 'var(--dim)' }}>{s.day}</span>
+                  <input className="w-full bg-transparent text-[11px] text-center focus:outline-none" value={s.type}
+                    onChange={e => updateSplitDay(i, e.target.value)} aria-label={`${s.day} workout`} />
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2 mb-3">
+            <Stat value={stats.thisWeek} label="this week" />
+            <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row" />
+            <Stat value={records.length} label="records" />
+          </div>
+          {todaySets.length ? (
+            <div className="space-y-1" data-testid="today-sets">
+              {todaySets.map(w => (
+                <div key={w.id} className="flex items-center justify-between text-sm px-3 py-1.5" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
+                  <span>{w.exercise} <span style={dimText}>{setLine(w)}</span></span>
+                  <button onClick={() => deleteWorkout(w.id)} style={dimText} aria-label={`Delete ${w.exercise}`}><Trash2 size={14} /></button>
                 </div>
-              )}
-            </Panel>
+              ))}
+            </div>
+          ) : lastDay ? (
+            <button onClick={repeatLastWorkout} className="w-full text-sm py-2.5"
+              style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: RADIUS_SM }}
+              title={`Logs the ${lastDay.sets.length} sets from ${fmtDate(lastDay.date)} again, for today`}>
+              ↻ Repeat last workout ({fmtDate(lastDay.date)}, {lastDay.sets.length} sets)
+            </button>
+          ) : (
+            <p className="text-sm" style={dimText}>Nothing logged yet today. Log your first set below.</p>
+          )}
+        </Panel>
+
+        {/* 2. Log a set */}
+        <div id="log-a-set" />
+        <Panel title="Log a set">
+          <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Muscle groups">
+            {MUSCLE_GROUPS.map(mg => <Chip key={mg} on={gMuscle === mg} onClick={() => selectMuscle(mg)}>{mg}</Chip>)}
+          </div>
+          <p className="text-[11px] mb-1.5" style={dimText}>{gMuscle ? `${gMuscle} exercises` : `${plan ? `Today's plan: ${plan}` : 'Pick a muscle group'}${favorites.length ? ' + ⭐ your saved exercises' : ''}`}</p>
+          <div className="flex flex-wrap gap-1.5 mb-3" data-testid="exercise-chips">
+            {choices.map(name => <Chip key={name} strong on={gExercise === name} onClick={() => handleExerciseChange(name)}>{favorites.includes(name) ? '⭐ ' : ''}{name}</Chip>)}
+            <button onClick={openBook} className="text-xs px-3 py-1.5" style={{ color: 'var(--accent)' }}>📖 More in the Gym book</button>
           </div>
 
-          <div>
-            {/* Exercises card: every muscle group as a chip. Tap one to see its
-                exercises; with none picked it shows today's planned exercises.
-                Shares the same selection as "Log a set" below. */}
-            <Panel title={gMuscle ? `${gMuscle} exercises` : `Exercises for today — ${gym.split[todayIdx] ? gym.split[todayIdx].type : '—'} day`}>
-              <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Muscle groups">
-                {MUSCLE_GROUPS.map(mg => (
-                  <button key={mg} onClick={() => selectMuscle(mg)} aria-pressed={gMuscle === mg}
-                    className="text-xs px-3 py-1.5"
-                    style={{
-                      border: `1px solid ${gMuscle === mg ? 'var(--accent)' : 'var(--border)'}`,
-                      background: gMuscle === mg ? 'var(--accent-soft)' : 'transparent',
-                      color: gMuscle === mg ? 'var(--accent)' : 'var(--dim)',
-                    }}>{mg}</button>
+          {gExercise ? (
+            <div className="flex items-center gap-3 mb-3 p-2" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }} data-testid={guide ? 'log-guide' : undefined}>
+              {guide && <ExerciseFigure slug={guide.slug} size={64} animate label={`How to do ${guide.name}`} />}
+              <div className="min-w-0">
+                <div className="text-sm font-semibold" data-testid="picked-exercise">{gExercise}</div>
+                {target ? (
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--accent)' }} data-testid="beat-last-time">
+                    Last time: {target.last.weight ? `${target.last.weight} lb × ${target.last.reps || '–'}` : `${target.last.reps || '–'} reps`}.
+                    {' '}Beat it: try {target.suggestion.weight ? `${target.suggestion.weight} lb × ${target.suggestion.reps}` : `${target.suggestion.reps} reps`} 💪
+                  </p>
+                ) : guide ? (
+                  <p className="text-xs mt-0.5" style={dimText}>{guide.muscle} · {guide.equipment}</p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-3 gap-2 mb-2">
+            {[['Weight (lb)', gWeight, setGWeight, '135'], ['Reps', gReps, setGReps, '10'], ['Sets', gSets, setGSets, '3']].map(([label, value, set, ph]) => (
+              <label key={label}>
+                <span className="text-[11px] block mb-1" style={dimText}>{label}</span>
+                <input type="number" inputMode="decimal" className="w-full text-base px-3 py-2 focus:outline-none" style={{ ...inputStyle, borderRadius: RADIUS_SM }}
+                  value={value} onChange={e => set(e.target.value)} placeholder={ph} />
+              </label>
+            ))}
+          </div>
+          {gDate !== today && (
+            <p className="text-xs mb-2" style={{ color: 'var(--accent)' }}>Logging for {fmtDate(gDate)} · <button className="underline" onClick={() => setGDate(today)}>back to today</button></p>
+          )}
+          <div className="flex items-center gap-3">
+            <BtnPrimary onClick={handleAddWorkout} style={{ flex: 1, opacity: gExercise ? 1 : 0.5 }}>Add lift</BtnPrimary>
+            <label className="relative text-xs" style={dimText}>
+              Other day
+              <input type="date" value={gDate} max={today} onChange={e => e.target.value && setGDate(e.target.value)} aria-label="Date"
+                style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%' }} />
+            </label>
+          </div>
+        </Panel>
+      </div>
+
+      <div>
+        {/* 3. Gym book */}
+        <div id="gym-book" />
+        <Panel title="📖 Gym book" hint="Every exercise, illustrated. Tap one to see how it's done, then log it.">
+          <GymBook onPick={logFromBook} workouts={gym.workouts} favorites={favorites} onToggleFavorite={toggleFavorite} />
+        </Panel>
+
+        {/* 4. Progress */}
+        <Panel title="Progress" right={
+          <a href={`${import.meta.env.BASE_URL}gym-progress/`} className="text-xs px-2.5 py-1.5" data-testid="open-gym-progress"
+            style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>📈 All charts</a>
+        }>
+          {gym.workouts.length === 0 ? (
+            <p className="text-sm" style={dimText}>Log a few workouts and your progress shows up here.</p>
+          ) : (
+            <>
+              <p className="text-[11px] mb-1" style={dimText}>Workouts per week · last 8 weeks</p>
+              <div className="flex items-end gap-1.5 h-16 mb-1" data-testid="weeks-chart">
+                {weeks.map(w => (
+                  <div key={w.week} className="flex-1" title={`Week of ${fmtDate(w.week)}: ${w.sessions}`}
+                    style={{ height: `${Math.max(6, (w.sessions / maxWeek) * 100)}%`, background: w.sessions ? 'var(--accent)' : 'var(--border)', borderRadius: 4, opacity: w.sessions ? 1 : 0.6 }} />
                 ))}
               </div>
-              {(() => {
-                const list = gMuscle && EXERCISES_BY_MUSCLE[gMuscle]
-                  ? EXERCISES_BY_MUSCLE[gMuscle]
-                  : getExercisesForType(gym.split[todayIdx] ? gym.split[todayIdx].type : '');
-                if (!list.length) {
-                  return <p className="text-sm" style={dimText}>Rest day — nothing planned. Tap a muscle group above to pick exercises anyway.</p>;
-                }
-                return (
-                  <div className="flex flex-wrap gap-1.5" data-testid="exercise-chips">
-                    {list.map(name => (
-                      <button
-                        key={name}
-                        onClick={() => handleExerciseChange(name)}
-                        aria-pressed={gExercise === name}
-                        className="text-xs px-2.5 py-1.5"
-                        style={{
-                          border: `1px solid ${gExercise === name ? 'var(--accent)' : 'var(--border)'}`,
-                          background: gExercise === name ? 'var(--accent)' : 'var(--field)',
-                          color: gExercise === name ? 'var(--on-accent)' : 'var(--text)',
-                        }}
-                      >{name}</button>
+              <div className="flex justify-between text-[10px] mb-3" style={dimText}><span>8 weeks ago</span><span>this week</span></div>
+
+              {personalBests.length > 0 && (
+                <>
+                  <p className="text-xs font-semibold mb-1">Personal bests</p>
+                  <div className="space-y-1 mb-3">
+                    {personalBests.map(([ex, wt]) => (
+                      <div key={ex} className="flex justify-between text-sm">
+                        <span>{ex}</span><span style={{ color: 'var(--accent)' }}>{wt} lb</span>
+                      </div>
                     ))}
                   </div>
-                );
-              })()}
-            </Panel>
+                </>
+              )}
 
-            <div id="log-a-set" />
-            <Panel title="Log a set" right={lastDay && (
-              <button onClick={repeatLastWorkout} className="text-xs px-2.5 py-1.5"
-                style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}
-                title={`Logs the ${lastDay.sets.length} sets from ${fmtDate(lastDay.date)} again, for today`}>
-                ↻ Repeat last workout
-              </button>
-            )}>
-              <div className="mb-2">
-                <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Muscle group — tap to see its exercises</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {MUSCLE_GROUPS.map(mg => (
-                    <button key={mg} onClick={() => selectMuscle(mg)} aria-pressed={gMuscle === mg}
-                      className="text-xs px-3 py-1.5"
-                      style={{
-                        fontFamily: MONO,
-                        border: `1px solid ${gMuscle === mg ? 'var(--accent)' : 'var(--border)'}`,
-                        background: gMuscle === mg ? 'var(--accent)' : 'transparent',
-                        color: gMuscle === mg ? 'var(--on-accent)' : 'var(--dim)',
-                      }}>{mg}</button>
+              {records.length > 0 && (
+                <>
+                  <p className="text-xs font-semibold mb-1">Recent records 🏆</p>
+                  <div className="space-y-1">
+                    {records.slice(0, showAllRecords ? 20 : 3).map((r, i) => (
+                      <div key={i} className="flex justify-between text-xs">
+                        <span>{r.exercise}: {r.previous} → <b>{r.weight} lb</b></span><span style={dimText}>{fmtDate(r.date)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {records.length > 3 && (
+                    <button className="text-xs mt-1" style={{ color: 'var(--accent)' }} onClick={() => setShowAllRecords(v => !v)}>
+                      {showAllRecords ? 'Show less' : `Show all ${records.length}`}
+                    </button>
+                  )}
+                </>
+              )}
+
+              <button className="w-full text-xs mt-3 py-2" style={{ border: '1px solid var(--border)', color: 'var(--accent)', borderRadius: RADIUS_SM }}
+                onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide workouts' : 'See all workouts'}</button>
+              {showHistory && (
+                <div className="space-y-3 mt-3 max-h-80 overflow-y-auto" data-testid="history">
+                  {workoutsByDate.map(([date, list]) => (
+                    <div key={date}>
+                      <div className="text-[11px] uppercase tracking-wide mb-1" style={dimText}>{fmtDate(date)}</div>
+                      {list.map(w => (
+                        <div key={w.id} className="flex items-center justify-between text-sm py-1">
+                          <span>{w.exercise} <span style={dimText}>{setLine(w)}</span></span>
+                          <button onClick={() => deleteWorkout(w.id)} style={dimText} aria-label={`Delete ${w.exercise}`}><Trash2 size={14} /></button>
+                        </div>
+                      ))}
+                    </div>
                   ))}
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 mb-2">
-                <div className="col-span-2">
-                  <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Exercise{gMuscle ? ` · ${gMuscle}` : ''}</label>
-                  <select className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gExercise} onChange={e => handleExerciseChange(e.target.value)}>
-                    <option value="" disabled>Select an exercise…</option>
-                    {fromBook && <option value={gExercise}>{gExercise} (Gym book)</option>}
-                    {gMuscle && EXERCISES_BY_MUSCLE[gMuscle] ? (
-                      // A muscle is picked: only its exercises.
-                      EXERCISES_BY_MUSCLE[gMuscle].map(name => <option key={name} value={name}>{name}</option>)
-                    ) : (
-                      <>
-                        {getExercisesForType(gym.split[todayIdx] ? gym.split[todayIdx].type : '').map(name => (
-                          <option key={name} value={name}>{name}</option>
-                        ))}
-                        {ALL_EXERCISES.filter(name => !getExercisesForType(gym.split[todayIdx] ? gym.split[todayIdx].type : '').includes(name)).length > 0 && (
-                          <optgroup label="Other days">
-                            {ALL_EXERCISES.filter(name => !getExercisesForType(gym.split[todayIdx] ? gym.split[todayIdx].type : '').includes(name)).map(name => (
-                              <option key={name} value={name}>{name}</option>
-                            ))}
-                          </optgroup>
-                        )}
-                      </>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Sets</label>
-                  <input type="number" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gSets} onChange={e => setGSets(e.target.value)} placeholder="3" />
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Reps</label>
-                  <input type="number" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gReps} onChange={e => setGReps(e.target.value)} placeholder="10" />
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Weight (lb)</label>
-                  <input type="number" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gWeight} onChange={e => setGWeight(e.target.value)} placeholder="135" />
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-widest mb-1 block" style={dimText}>Date</label>
-                  <input type="date" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} value={gDate} onChange={e => setGDate(e.target.value)} />
-                </div>
-              </div>
-              {guide && (
-                <div className="flex items-center gap-3 mb-2 px-2 py-2" data-testid="log-guide" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
-                  <ExerciseFigure slug={guide.slug} size={64} animate label={`How to do ${guide.name}`} />
-                  <div className="text-xs" style={dimText}>
-                    <div className="font-semibold" style={{ color: 'var(--text)' }}>How to: {guide.name}</div>
-                    {guide.muscle}{guide.also && guide.also.length ? ` · ${guide.also.join(', ')}` : ''} · {guide.equipment}
-                  </div>
-                </div>
               )}
-              {(() => {
-                const t = gExercise && nextTarget(gym.workouts, gExercise);
-                if (!t) return null;
-                const s = t.suggestion;
-                return (
-                  <p className="text-xs mb-2 px-3 py-2" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 10 }} data-testid="beat-last-time">
-                    Last time: {t.last.weight ? `${t.last.weight} lb × ${t.last.reps || '–'}` : `${t.last.reps || '–'} reps`}.
-                    {' '}Beat it: try {s.weight ? `${s.weight} lb × ${s.reps}` : `${s.reps} reps`} 💪
-                  </p>
-                );
-              })()}
-              <BtnPrimary onClick={handleAddWorkout}>Add lift</BtnPrimary>
-              <p className="text-xs mt-2" style={dimText}>Your last numbers fill in automatically. Beat your best and you'll see a 🏆.</p>
-            </Panel>
-
-            <Panel title="Gym book" hint="Every exercise, illustrated. Tap one to see how it's done, then log it.">
-              <GymBook onPick={logFromBook} workouts={gym.workouts} />
-            </Panel>
-          </div>
-          </div>
+            </>
+          )}
+        </Panel>
+      </div>
+    </div>
   );
 }

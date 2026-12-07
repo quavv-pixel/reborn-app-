@@ -89,3 +89,7 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: 0.8; }
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Swipeable chip rows without a visible scrollbar. */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

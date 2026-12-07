@@ -2,10 +2,11 @@
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { playerBuild } from './lib/build.js';
+import { isSavingsLine, paidThisWeek, weekStart } from './lib/money.js';
 import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
-import { defaultTargetDate, fmtDate, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
+import { defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { parseTimeLabel } from './lib/ics.js';
@@ -489,6 +490,8 @@ export default function LifeTracker() {
       if (b.goal.debtWeeklyPayment === undefined) b.goal.debtWeeklyPayment = 0;
       if (b.goal.debtStartDate === undefined) b.goal.debtStartDate = todayStr();
       if (b.goal.weeklySavingsAmount === undefined) b.goal.weeklySavingsAmount = 0;
+      // Every savings deposit gets an id so a single one can be undone.
+      b.goal.history = (b.goal.history || []).map(e => (e.id ? e : { ...e, id: uid() }));
       // One-time seed only, not ongoing sync: if an existing weekly-plan line
       // already looks like savings (e.g. the default "Car savings" line),
       // use its amount as a starting point for the projection field below so
@@ -719,9 +722,44 @@ export default function LifeTracker() {
   function deletePlanLine(id) {
     updateBudget({ ...budget, weeklyPlan: budget.weeklyPlan.filter(p => p.id !== id) });
   }
+  // Tick a plan line as paid THIS week (ticks reset every Monday). Ticking
+  // the savings line also puts that money into your savings goal, and
+  // unticking takes it back out, so the two never disagree.
   function togglePlanDone(id) {
-    const weeklyPlan = budget.weeklyPlan.map(p => (p.id === id ? { ...p, done: !p.done } : p));
-    updateBudget({ ...budget, weeklyPlan });
+    const today = todayStr();
+    const line = budget.weeklyPlan.find(p => p.id === id);
+    if (!line) return;
+    const wasPaid = paidThisWeek(line, today);
+    let goalNext = budget.goal;
+    let linkId = line.goalEntryId || null;
+    if (isSavingsLine(line, budget.goal.name)) {
+      const history = budget.goal.history || [];
+      if (!wasPaid && Number(line.amount) > 0) {
+        linkId = uid();
+        goalNext = { ...budget.goal, saved: (Number(budget.goal.saved) || 0) + Number(line.amount),
+          history: [...history, { id: linkId, date: today, amount: Number(line.amount), from: 'plan' }] };
+        celebrate(`💰 ${fmtMoney(line.amount)} added to ${budget.goal.name || 'savings'}`);
+      } else if (wasPaid && linkId) {
+        const entry = history.find(e => e.id === linkId);
+        if (entry) goalNext = { ...budget.goal, saved: Math.max(0, (Number(budget.goal.saved) || 0) - Number(entry.amount)),
+          history: history.filter(e => e.id !== linkId) };
+        linkId = null;
+      }
+    }
+    const weeklyPlan = budget.weeklyPlan.map(p => (p.id === id
+      ? { ...p, done: !wasPaid, doneWeek: wasPaid ? null : weekStart(today), goalEntryId: linkId }
+      : p));
+    updateBudget({ ...budget, weeklyPlan, goal: goalNext });
+  }
+  // Undo one savings deposit (the "×" next to it in Recent).
+  function removeSavingsEntry(entryId) {
+    const history = budget.goal.history || [];
+    const entry = history.find(e => e.id === entryId);
+    if (!entry) return;
+    const weeklyPlan = budget.weeklyPlan.map(p => (p.goalEntryId === entryId ? { ...p, done: false, doneWeek: null, goalEntryId: null } : p));
+    updateBudget({ ...budget, weeklyPlan, goal: { ...budget.goal,
+      saved: Math.max(0, (Number(budget.goal.saved) || 0) - (Number(entry.amount) || 0)),
+      history: history.filter(e => e.id !== entryId) } });
   }
   // Deliberately independent from the weekly plan below — the goal's target
   // pace and someone's actual weekly plan don't have to match (they might be
@@ -784,6 +822,10 @@ export default function LifeTracker() {
   function updateGoal(field, value) {
     updateBudget({ ...budget, goal: { ...budget.goal, [field]: value } });
   }
+  // Several goal fields in one save (the Edit goal form).
+  function updateGoalFields(fields) {
+    updateBudget({ ...budget, goal: { ...budget.goal, ...fields } });
+  }
   // Adds to the running total instead of requiring you to work out and
   // retype the whole new "Saved so far" number by hand each time. Follows
   // the same debt-first rule as logWeeklyPlan: an outstanding debt gets paid
@@ -794,7 +836,7 @@ export default function LifeTracker() {
   function addToSavings(amountStr) {
     const amount = Number(amountStr);
     if (!Number.isFinite(amount) || amount <= 0) return;
-    const history = [...(budget.goal.history || []), { date: todayStr(), amount }];
+    const history = [...(budget.goal.history || []), { id: uid(), date: todayStr(), amount }];
     updateBudget({ ...budget, goal: { ...budget.goal, saved: (Number(budget.goal.saved) || 0) + amount, history } });
     setAddSavingsAmount('');
   }
@@ -982,7 +1024,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'budget' && (
-          <BudgetTab addPlanLine={addPlanLine} addSavingsAmount={addSavingsAmount} addToSavings={addToSavings} budget={budget} deletePlanLine={deletePlanLine} goal={goal} planAmount={planAmount} planCategory={planCategory} setAddSavingsAmount={setAddSavingsAmount} setPlanAmount={setPlanAmount} setPlanCategory={setPlanCategory} setWeeklyIncome={setWeeklyIncome} togglePlanDone={togglePlanDone} updateGoal={updateGoal} updatePlanAmount={updatePlanAmount} updatePlanCategory={updatePlanCategory} weeklyPlanTotal={weeklyPlanTotal} />
+          <BudgetTab updateGoalFields={updateGoalFields} removeSavingsEntry={removeSavingsEntry} today={today} addPlanLine={addPlanLine} addSavingsAmount={addSavingsAmount} addToSavings={addToSavings} budget={budget} deletePlanLine={deletePlanLine} goal={goal} planAmount={planAmount} planCategory={planCategory} setAddSavingsAmount={setAddSavingsAmount} setPlanAmount={setPlanAmount} setPlanCategory={setPlanCategory} setWeeklyIncome={setWeeklyIncome} togglePlanDone={togglePlanDone} updateGoal={updateGoal} updatePlanAmount={updatePlanAmount} updatePlanCategory={updatePlanCategory} weeklyPlanTotal={weeklyPlanTotal} />
         )}
 
         {tab === 'notes' && (

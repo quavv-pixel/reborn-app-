@@ -159,8 +159,12 @@ export function exerciseHistory(workouts) {
 }
 
 // Every time a lift beat its own previous best weight, newest first.
+// REBORN stores workouts newest first, so on the same day a later array
+// position means an earlier set: break date ties by reversing that order.
 export function recordTimeline(workouts) {
-  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = workouts.map((w, i) => [w, i])
+    .sort((a, b) => a[0].date.localeCompare(b[0].date) || b[1] - a[1])
+    .map(([w]) => w);
   const best = new Map();
   const out = [];
   for (const w of sorted) {

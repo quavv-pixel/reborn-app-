@@ -466,6 +466,7 @@ export default function LifeTracker() {
       if (!n.notes) n.notes = [];
 
       if (!g.split) g.split = DEFAULT_SPLIT;
+      if (!g.favorites) g.favorites = [];
       if (!r.schedule) r.schedule = DEFAULT_SCHEDULE;
       r = mergeRemindersIntoHabits(r);
       if (!r.skips) r.skips = {};
@@ -576,6 +577,11 @@ export default function LifeTracker() {
     const added = last.sets.map(w => ({ id: uid(), date: todayStr(), exercise: w.exercise, muscle: w.muscle || '', sets: w.sets, reps: w.reps, weight: w.weight }));
     updateGym({ ...gym, workouts: [...added.slice().reverse(), ...gym.workouts] });
     celebrate(`💪 Logged ${added.length} set${added.length === 1 ? '' : 's'} from ${fmtDate(last.date)}`);
+  }
+  // ⭐ in the Gym book: saved exercises show up as quick picks in "Log a set".
+  function toggleFavorite(name) {
+    const favs = gym.favorites || [];
+    updateGym({ ...gym, favorites: favs.includes(name) ? favs.filter(n => n !== name) : [...favs, name] });
   }
   function updateSplitDay(idx, value) {
     const split = gym.split.map((s, i) => (i === idx ? { ...s, type: value } : s));
@@ -938,7 +944,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
         )}
 
         {tab === 'routine' && (

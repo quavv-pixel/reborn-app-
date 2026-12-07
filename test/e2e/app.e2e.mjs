@@ -113,9 +113,11 @@ try {
   console.log('\n--- Real-Life Build ---');
   await ovrPill().click();
   await page.getByTestId('build-screen').waitFor({ timeout: 5000 });
-  const str = Number((await page.getByTestId('stat-STR').innerText()).match(/Strength\s*(\d+)/)?.[1]);
+  const str = Number(await page.getByTestId('stat-value-STR').innerText());
   check('tapping OVR opens the Build screen', await page.getByTestId('build-screen').isVisible());
   check('lifting raised Strength above the 40 start', str > 40);
+  await page.getByTestId('stat-STR').click();
+  check('tapping a stat shows how to raise it', /To raise it: Lift/.test(await page.getByTestId('stat-how').innerText()));
   check('a 235 lb lift earns Gold Plate Club', /GOLD[\s\S]*Plate Club/.test(await page.getByTestId('badge-plate-club').innerText()));
   check('the header OVR matches the card', (await ovrPill().getAttribute('aria-label')).endsWith(await page.getByTestId('build-ovr').innerText()));
   await page.getByRole('button', { name: 'Close my build' }).click();

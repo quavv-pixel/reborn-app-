@@ -137,5 +137,6 @@ export function computeBadges({ routine, gym, budget, notes }, today = localDate
 export function playerBuild(data, today = localDateStr(new Date())) {
   const now = computeStats(data, today);
   const weekAgo = computeStats(data, addDays(today, -7));
-  return { ...now, change: now.ovr - weekAgo.ovr, ...computeXP(data), badges: computeBadges(data, today) };
+  const stats = now.stats.map((st, i) => ({ ...st, change: st.value - weekAgo.stats[i].value }));
+  return { ...now, stats, change: now.ovr - weekAgo.ovr, ...computeXP(data), badges: computeBadges(data, today) };
 }

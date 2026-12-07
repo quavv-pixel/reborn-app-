@@ -1,26 +1,109 @@
 // The "Real-Life Build" screen: a full-screen page that slides over the app
 // when you tap the OVR badge in the header. It only reads your data; closing
 // it puts you back exactly where you were.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-
 
 const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#b9f227'];
 
-function StatBar({ code, name, how, value }) {
+// Rating colour and label, like grades on a player card.
+export function grade(v) {
+  if (v >= 90) return { color: '#b9f227', label: 'Elite' };
+  if (v >= 80) return { color: '#4ade80', label: 'Great' };
+  if (v >= 70) return { color: '#facc15', label: 'Good' };
+  if (v >= 60) return { color: '#fb923c', label: 'Okay' };
+  return { color: '#a1a1aa', label: 'Building' };
+}
+
+// Six-sided chart: how far each point reaches = that stat (0–99).
+function Radar({ stats, size = 220 }) {
+  const c = size / 2, R = size / 2 - 28;
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / stats.length;
+    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+  };
+  const poly = r => stats.map((_, i) => pt(i, r).join(',')).join(' ');
+  const shape = stats.map((st, i) => pt(i, (R * st.value) / 99).join(',')).join(' ');
   return (
-    <div data-testid={`stat-${code}`}>
+    <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size, display: 'block', margin: '0 auto' }}
+      role="img" aria-label={stats.map(st => `${st.name} ${st.value}`).join(', ')}>
+      {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={poly(R * f)} fill="none" stroke="#27272a" strokeWidth="1" />)}
+      {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#27272a" strokeWidth="1" />; })}
+      <polygon points={shape} fill="rgba(185,242,39,.18)" stroke="#b9f227" strokeWidth="2" strokeLinejoin="round" />
+      {stats.map((st, i) => { const [x, y] = pt(i, (R * st.value) / 99); return <circle key={st.code} cx={x} cy={y} r="3" fill="#b9f227" />; })}
+      {stats.map((st, i) => {
+        const [x, y] = pt(i, R + 16);
+        return (
+          <text key={st.code} x={x} y={y} textAnchor="middle" dominantBaseline="middle"
+            style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, fill: grade(st.value).color }}>{st.code}</text>
+        );
+      })}
+    </svg>
+  );
+}
+
+function StatTile({ st, open, onTap }) {
+  const g = grade(st.value);
+  return (
+    <button onClick={onTap} data-testid={`stat-${st.code}`} aria-expanded={open}
+      aria-label={`${st.name} ${st.value}, ${g.label}. Tap for how to raise it`}
+      className="text-left p-3 w-full"
+      style={{ background: open ? '#1f1f23' : '#0f0f11', border: `1px solid ${open ? g.color : '#27272a'}`, borderRadius: 14 }}>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-bold" style={{ letterSpacing: 1.5, color: '#a1a1aa' }}>{st.code}</span>
+        {st.change !== 0 && st.change != null && (
+          <span className="text-[11px] font-semibold" style={{ color: st.change > 0 ? '#b9f227' : '#f87171' }}>
+            {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
+          </span>
+        )}
+      </div>
+      <p className="text-3xl font-black leading-none mt-1" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
+      <p className="text-xs mt-1 truncate" style={{ color: '#e4e4e7' }}>{st.name}</p>
+      {/* 10-segment meter */}
+      <div className="flex gap-[2px] mt-2" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: st.value >= (i + 1) * 10 - 5 ? g.color : '#27272a' }} />
+        ))}
+      </div>
+    </button>
+  );
+}
+
+function Attributes({ stats }) {
+  const [openCode, setOpenCode] = useState(null);
+  const open = stats.find(st => st.code === openCode);
+  const best = [...stats].sort((a, b) => b.value - a.value)[0];
+  const weakest = [...stats].sort((a, b) => a.value - b.value)[0];
+  return (
+    <section className="p-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
       <div className="flex items-baseline justify-between">
-        <span className="text-sm font-semibold" style={{ color: '#f4f4f5' }}>
-          <span style={{ color: '#b9f227', letterSpacing: 1 }}>{code}</span> {name}
+        <p className="font-semibold">Attributes</p>
+        <p className="text-[11px]" style={{ color: '#71717a' }}>last 2–4 weeks</p>
+      </div>
+      <Radar stats={stats} />
+      <div className="flex gap-2 text-xs mb-3">
+        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
+          Best: <b style={{ color: grade(best.value).color }}>{best.name}</b>
         </span>
-        <span className="text-lg font-bold" style={{ color: value >= 80 ? '#b9f227' : '#f4f4f5' }}>{value}</span>
+        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
+          Work on: <b style={{ color: '#f4f4f5' }}>{weakest.name}</b>
+        </span>
       </div>
-      <div style={{ height: 6, background: '#27272a', borderRadius: 999, overflow: 'hidden', marginTop: 4 }}>
-        <div style={{ width: `${value}%`, height: '100%', background: value >= 80 ? '#b9f227' : value >= 60 ? '#a3a3a3' : '#52525b', borderRadius: 999 }} />
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map(st => (
+          <StatTile key={st.code} st={st} open={openCode === st.code}
+            onTap={() => setOpenCode(openCode === st.code ? null : st.code)} />
+        ))}
       </div>
-      <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>{how}</p>
-    </div>
+      {open ? (
+        <div className="mt-3 p-3 text-sm" data-testid="stat-how" style={{ background: '#0f0f11', borderRadius: 12, borderLeft: `3px solid ${grade(open.value).color}` }}>
+          <b>{open.name} · {grade(open.value).label}</b>
+          <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>To raise it: {open.how}</p>
+        </div>
+      ) : (
+        <p className="text-xs mt-3 text-center" style={{ color: '#71717a' }}>Tap a stat to see how to raise it. Slack off and stats slowly drop.</p>
+      )}
+    </section>
   );
 }
 
@@ -75,14 +158,7 @@ export default function BuildScreen({ build, profile, onClose }) {
             </div>
           </section>
 
-          {/* Stats */}
-          <section className="p-4 space-y-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
-            <div>
-              <p className="font-semibold">Attributes</p>
-              <p className="text-xs" style={{ color: '#a1a1aa' }}>Based on your last few weeks. Show up and they go up; slack and they slowly drop.</p>
-            </div>
-            {stats.map(s => <StatBar key={s.code} {...s} />)}
-          </section>
+          <Attributes stats={stats} />
 
           {/* Badges */}
           <section className="p-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>

@@ -303,6 +303,26 @@ export function muscleForExercise(name) {
   return '';
 }
 
+// Cardio you do for TIME (running, bike, rower, incline walk…): logged as
+// minutes (+ optional miles) instead of weight × reps × sets. Cardio moves
+// you count in reps, like burpees, stay rep-based.
+const REP_CARDIO = /burpee|jumping jack|mountain climber|high knee/i;
+// Gym book cardio that isn't in the quick-pick list above.
+const BOOK_CARDIO = new Set(['Assault Bike', 'Battle Ropes', 'Cycling', 'Elliptical', 'Hiking', 'Jump Rope', 'Rowing',
+  'Running', 'SkiErg', 'Stair Climber', 'Swimming', 'Treadmill Incline Walk', 'Walking']);
+export function isTimedCardio(name, muscle) {
+  const group = muscle || muscleForExercise(name) || (BOOK_CARDIO.has(name) ? 'Cardio' : '');
+  if (group !== 'Cardio') return false;
+  return !REP_CARDIO.test(name || '');
+}
+
+// One logged entry as a short line: "3×8 @ 135 lb" or "25 min · 1.5 mi".
+export function workoutLine(w) {
+  const min = parseFloat(w.minutes);
+  if (min > 0) return `${w.minutes} min${parseFloat(w.miles) > 0 ? ` · ${w.miles} mi` : ''}`;
+  return `${w.sets || 1}×${w.reps || '–'}${parseFloat(w.weight) ? ` @ ${w.weight} lb` : ''}`;
+}
+
 export function getExercisesForType(type) {
   const key = (type || '').trim().toLowerCase();
   if (EXERCISE_LIBRARY[key]) return EXERCISE_LIBRARY[key];

@@ -156,6 +156,20 @@ try {
   await page.getByRole('button', { name: 'See all workouts' }).click();
   check('"See all workouts" lists your history', (await page.getByTestId('history').innerText()).includes('Bench Press'));
 
+  console.log('\n--- Gym: cardio is logged in minutes ---');
+  await tag('Cardio').click();
+  await chip('Incline Walk').click();
+  check('cardio asks for minutes, not lb / reps / sets',
+    (await page.getByLabel('minutes', { exact: true }).isVisible()) && (await page.getByPlaceholder('135').count()) === 0);
+  await page.getByLabel('minutes', { exact: true }).fill('25');
+  await page.getByLabel('miles', { exact: true }).fill('1.2');
+  await page.getByRole('button', { name: 'Add cardio' }).click();
+  check('the walk shows as minutes and miles under Today', (await page.getByTestId('today-sets').innerText()).includes('Incline Walk 25 min · 1.2 mi'));
+  check('"beat last time" for cardio suggests 2 more minutes', /Last time: 25 min · 1\.2 mi\. Beat it: try 27 min/.test(await page.getByTestId('beat-last-time').innerText()));
+  await chip('Burpees').click();
+  check('burpees still use reps and sets', await page.getByPlaceholder('135').isVisible());
+  await tag('Cardio').click();
+
   console.log('\n--- Routine: add + tick a habit ---');
   await nav(page, 'Routine');
   await page.getByPlaceholder('New habit').fill('Drink water');

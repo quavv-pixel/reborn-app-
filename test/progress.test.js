@@ -98,6 +98,11 @@ const W = [
 ];
 test('beat last time: +5 lb', () => assert.deepStrictEqual(nextTarget(W, 'bench press').suggestion, { weight: 140, reps: 8 }));
 test('bodyweight: +1 rep', () => assert.deepStrictEqual(nextTarget(W, 'Pull-ups').suggestion, { weight: 0, reps: 9 }));
+test('cardio: 2 more minutes than last time', () => {
+  const C = [{ date: '2026-12-07', exercise: 'Incline Walk', muscle: 'Cardio', minutes: '25', miles: '1.2', sets: '', reps: '', weight: '' }];
+  assert.strictEqual(nextTarget(C, 'Incline Walk').suggestion.minutes, 27);
+  assert.strictEqual(isPersonalRecord(C, 'Incline Walk', ''), false, 'cardio is never a weight record');
+});
 test('never done = no hint', () => assert.strictEqual(nextTarget(W, 'Deadlift'), null));
 test('personal record only when beating every earlier log', () => {
   assert.strictEqual(isPersonalRecord(W, 'Bench Press', '140'), true);

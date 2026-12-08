@@ -7,7 +7,7 @@
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
 import { useState } from 'react';
 import { Panel, dimText, inputStyle } from '../components/ui.jsx';
-import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType } from '../lib/constants.js';
+import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType, isTimedCardio, workoutLine } from '../lib/constants.js';
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
 import { overview, recordTimeline, weeklySeries } from '../lib/gymStats.js';
@@ -16,7 +16,7 @@ import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
 import { findInBook } from '../lib/gymBook.js';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const setLine = w => `${w.sets || 1}×${w.reps || '–'}${parseFloat(w.weight) ? ` @ ${w.weight} lb` : ''}`;
+const setLine = workoutLine;
 
 function Chip({ on, onClick, children, label, strong }) {
   return (
@@ -39,7 +39,7 @@ function Stat({ value, label }) {
   );
 }
 
-export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
+export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
   const { catalog } = useGymBook();
   const [editWeek, setEditWeek] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
@@ -59,6 +59,8 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
     ? EXERCISES_BY_MUSCLE[gMuscle]
     : [...new Set([...getExercisesForType(plan), ...favorites])];
   const target = gExercise && nextTarget(gym.workouts, gExercise);
+  // Cardio done for time asks for minutes (+ miles), not weight × reps × sets.
+  const timed = gExercise ? isTimedCardio(gExercise, gMuscle || (guide && guide.group)) : gMuscle === 'Cardio';
   const openBook = () => {
     const el = document.getElementById('gym-book');
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -132,8 +134,12 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
                 <span className="text-sm font-semibold" data-testid="picked-exercise">{gExercise}</span>
                 {target && (
                   <span className="block" style={{ color: 'var(--accent)' }} data-testid="beat-last-time">
-                    Last time: {target.last.weight ? `${target.last.weight} lb × ${target.last.reps || '–'}` : `${target.last.reps || '–'} reps`}.
-                    {' '}Beat it: try {target.suggestion.weight ? `${target.suggestion.weight} lb × ${target.suggestion.reps}` : `${target.suggestion.reps} reps`} 💪
+                    {target.suggestion.minutes ? (
+                      <>Last time: {workoutLine(target.last)}. Beat it: try {target.suggestion.minutes} min 🔥</>
+                    ) : (
+                      <>Last time: {target.last.weight ? `${target.last.weight} lb × ${target.last.reps || '–'}` : `${target.last.reps || '–'} reps`}.
+                      {' '}Beat it: try {target.suggestion.weight ? `${target.suggestion.weight} lb × ${target.suggestion.reps}` : `${target.suggestion.reps} reps`} 💪</>
+                    )}
                   </span>
                 )}
               </div>
@@ -141,15 +147,18 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
           ) : null}
 
           <div className="flex gap-2 items-end">
-            {[['lb', gWeight, setGWeight, '135'], ['reps', gReps, setGReps, '10'], ['sets', gSets, setGSets, '3']].map(([label, value, set, ph]) => (
+            {(timed
+              ? [['minutes', gMinutes, setGMinutes, '30'], ['miles', gMiles, setGMiles, 'optional']]
+              : [['lb', gWeight, setGWeight, '135'], ['reps', gReps, setGReps, '10'], ['sets', gSets, setGSets, '3']]
+            ).map(([label, value, set, ph]) => (
               <label key={label} className="flex-1 min-w-0">
                 <span className="text-[10px] block mb-0.5" style={dimText}>{label}</span>
                 <input type="number" inputMode="decimal" className="w-full text-base px-2 py-2 text-center focus:outline-none" style={{ ...inputStyle, borderRadius: RADIUS_SM }}
                   value={value} onChange={e => set(e.target.value)} placeholder={ph} />
               </label>
             ))}
-            <button onClick={handleAddWorkout} aria-label="Add lift" className="text-sm font-semibold px-4 py-2 flex-shrink-0"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise ? 1 : 0.5 }}>Add</button>
+            <button onClick={handleAddWorkout} aria-label={timed ? 'Add cardio' : 'Add lift'} className="text-sm font-semibold px-4 py-2 flex-shrink-0"
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise && (!timed || parseFloat(gMinutes) > 0) ? 1 : 0.5 }}>Add</button>
           </div>
         </Panel>
       </div>

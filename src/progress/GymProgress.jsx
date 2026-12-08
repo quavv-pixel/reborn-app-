@@ -272,6 +272,7 @@ function ExerciseProgress({ exercises, catalog }) {
       <div className="flex gap-3 items-center mb-2">
         {guide && <ExerciseFigure slug={guide.slug} size={64} animate label={`How to do ${guide.name}`} />}
         <div className="text-xs space-y-0.5" style={dimText}>
+          {ex.maxMinutes > 0 && <div>Longest: <b style={{ color: 'var(--text)' }}>{ex.maxMinutes} min</b></div>}
           {hasWeight && <div>Best: <b style={{ color: 'var(--text)' }}>{ex.best.weight} lb × {ex.best.reps || '–'}</b> ({fmtDate(ex.best.date)})</div>}
           {hasWeight && <div>Est. 1-rep max: <b style={{ color: 'var(--text)' }}>{ex.bestE1rm} lb</b></div>}
           {!hasWeight && <div>Most reps: <b style={{ color: 'var(--text)' }}>{ex.maxReps}</b></div>}
@@ -291,7 +292,7 @@ function ExerciseProgress({ exercises, catalog }) {
         {[...ex.points].reverse().map(p => (
           <div key={p.date} className="flex justify-between text-xs px-2 py-1" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
             <span>{fmtDate(p.date)}</span>
-            <span style={dimText}>{p.sets} set{p.sets === 1 ? '' : 's'} · {p.top ? `${p.top} lb × ${p.topReps || '–'}` : `${p.reps} reps`}</span>
+            <span style={dimText}>{p.minutes ? `${p.minutes} min${p.miles ? ` · ${Math.round(p.miles * 100) / 100} mi` : ''}` : `${p.sets} set${p.sets === 1 ? '' : 's'} · ${p.top ? `${p.top} lb × ${p.topReps || '–'}` : `${p.reps} reps`}`}</span>
           </div>
         ))}
       </div>

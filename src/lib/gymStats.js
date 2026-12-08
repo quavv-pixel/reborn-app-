@@ -131,13 +131,15 @@ export function exerciseHistory(workouts) {
     const key = w.exercise.trim().toLowerCase();
     if (!map.has(key)) map.set(key, { name: w.exercise.trim(), group: groupFor(w), days: new Map() });
     const ex = map.get(key);
-    const d = ex.days.get(w.date) || { date: w.date, top: 0, topReps: 0, e1rm: 0, volume: 0, reps: 0, sets: 0 };
+    const d = ex.days.get(w.date) || { date: w.date, top: 0, topReps: 0, e1rm: 0, volume: 0, reps: 0, sets: 0, minutes: 0, miles: 0 };
     const wt = num(w.weight);
     if (wt > d.top || (wt === d.top && num(w.reps) > d.topReps)) { d.top = wt; d.topReps = num(w.reps); }
     d.e1rm = Math.max(d.e1rm, est1RM(w.weight, w.reps));
     d.volume += volumeOf(w);
     d.reps = Math.max(d.reps, num(w.reps));
     d.sets += num(w.sets) || 1;
+    d.minutes += num(w.minutes);
+    d.miles += num(w.miles);
     ex.days.set(w.date, d);
   }
   return [...map.values()].map(ex => {
@@ -152,6 +154,7 @@ export function exerciseHistory(workouts) {
       best: { weight: best.top, reps: best.topReps, date: best.date },
       bestE1rm: Math.max(...points.map(p => p.e1rm)),
       maxReps: Math.max(...points.map(p => p.reps)),
+      maxMinutes: Math.max(...points.map(p => p.minutes)),
       change: first.top && last.top ? last.top - first.top : 0,
       lastDate: last.date,
     };
@@ -197,9 +200,9 @@ export function toCSV(workouts) {
     const s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = [['date', 'exercise', 'muscle', 'sets', 'reps', 'weight_lb', 'volume_lb', 'est_1rm_lb']];
+  const rows = [['date', 'exercise', 'muscle', 'sets', 'reps', 'weight_lb', 'volume_lb', 'est_1rm_lb', 'minutes', 'miles']];
   for (const w of [...workouts].sort((a, b) => a.date.localeCompare(b.date))) {
-    rows.push([w.date, w.exercise, groupFor(w), w.sets || '', w.reps || '', w.weight || '', Math.round(volumeOf(w)), est1RM(w.weight, w.reps) || '']);
+    rows.push([w.date, w.exercise, groupFor(w), w.sets || '', w.reps || '', w.weight || '', Math.round(volumeOf(w)), est1RM(w.weight, w.reps) || '', w.minutes || '', w.miles || '']);
   }
   return rows.map(r => r.map(esc).join(',')).join('\n') + '\n';
 }

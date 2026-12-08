@@ -1,56 +1,190 @@
-// The Home tab. Pure view: every value and handler it needs arrives as a prop from LifeTracker.jsx, which owns all state.
-import { Meter, NavCard, Panel, dimText, glassCard } from '../components/ui.jsx';
-import { HERO_WAVE_PATH, fmtDate, fmtMoney, greeting } from '../lib/utils.js';
-import { Dumbbell, ListChecks, Share2, Wallet } from 'lucide-react';
+// The Home tab: a "today" screen you can act on, not a list of numbers.
+//   1. Greeting + a ring for how much of today is done
+//   2. Mood check-in (one tap)
+//   3. Today: tick habits right here, today's gym plan, savings progress
+//   4. Challenge and 90-day runs, then "Your week" (with Share)
+//   5. Pinned notes, and the thought of the day
+// Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
+import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
+import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
+import { fmtMoney, greeting } from '../lib/utils.js';
+import { ChevronRight, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
 
-export default function HomeTab({ runs, challenge, week, shareProgress, goal, gym, habitsToday, heroWaveDuration, isAllEmpty, profile, quote, routine, setTab, today, todayIdx, workoutsThisWeek }) {
+const MAX_HABITS = 6;
+
+function Ring({ pct, size = 64 }) {
+  const r = (size - 8) / 2, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        style={{ transition: 'stroke-dashoffset 400ms ease' }} />
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 15, fontWeight: 700, fill: 'var(--text)' }}>{pct}%</text>
+    </svg>
+  );
+}
+
+// A row in the Today card that jumps to another tab.
+function LinkRow({ icon: Icon, title, detail, onClick, testid }) {
+  return (
+    <button onClick={onClick} data-testid={testid} className="w-full flex items-center gap-3 py-2.5 text-left" style={{ background: 'transparent', borderTop: '1px solid var(--border)', borderRadius: 0 }}>
+      <span className="w-9 h-9 flex items-center justify-center flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 10 }}><Icon size={17} /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs truncate" style={dimText}>{detail}</span>
+      </span>
+      <ChevronRight size={16} style={dimText} />
+    </button>
+  );
+}
+
+function GetStarted({ steps, setTab }) {
+  const done = steps.filter(s => s.done).length;
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1.5px dashed var(--accent)' }} data-testid="get-started">
+      <div className="flex items-baseline justify-between">
+        <p className="font-semibold">Get started</p>
+        <p className="text-xs" style={dimText}>{done} of {steps.length} done</p>
+      </div>
+      <ul className="mt-2">
+        {steps.map(s => (
+          <li key={s.label}>
+            <button onClick={() => setTab(s.tab)} className="w-full flex items-center gap-3 py-2 text-left" style={{ background: 'transparent' }}>
+              <CheckCircle on={s.done} decorative />
+              <span className="flex-1 text-sm" style={{ color: s.done ? 'var(--dim)' : 'var(--text)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>
+              {!s.done && <ChevronRight size={16} style={dimText} />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function HomeTab({ runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes }) {
+  const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const skipped = new Set((routine.skips || {})[today] || []);
+  const restDay = (routine.restDays || []).includes(today);
+  const counted = habits.filter(h => !skipped.has(h.id));
+  const doneCount = counted.filter(h => habitsToday.includes(h.id)).length;
+  const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
+  const mood = routine.moodLog ? routine.moodLog[today] : undefined;
+  const plan = gym.split[todayIdx] ? gym.split[todayIdx].type : 'Rest';
+  const todaySets = gym.workouts.filter(w => w.date === today);
+  const saved = Number(goal.saved) || 0, target = Number(goal.target) || 0;
+  const savedPct = target ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+  const pinned = (notes || []).filter(n => n.pinned).slice(0, 3);
+  const firstName = (profile || '').split(' ')[0];
+
+  const steps = [
+    { label: 'Add your first habit', tab: 'routine', done: routine.habits.length > 0 },
+    { label: 'Log a workout', tab: 'gym', done: gym.workouts.length > 0 },
+    { label: 'Set a savings goal', tab: 'budget', done: saved > 0 || (goal.history || []).length > 0 },
+  ];
+  const showStart = steps.some(s => !s.done);
+
+  const status = counted.length === 0
+    ? 'Add a habit and your day fills in here.'
+    : pct === 100 ? 'Everything done today. 🔥'
+    : pct >= 50 ? 'More than halfway there.'
+    : doneCount > 0 ? 'Good start. Keep going.'
+    : "Let's get the first one done.";
+
   return (
     <div>
       <InstallPrompt />
-      <div className="mb-3 p-4 relative overflow-hidden" style={glassCard(16)}>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs" style={dimText}>{greeting()}</span>
-          <span className="text-xs" style={dimText}>{fmtDate(today)}</span>
+
+      {/* 1. Greeting */}
+      <div className="flex items-center justify-between gap-3 mb-3 px-1" data-testid="home-hero">
+        <div className="min-w-0">
+          <p className="text-xs" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h1 className="text-2xl font-bold truncate">{greeting()}, {firstName}</h1>
+          <p className="text-sm" style={dimText}>{status}</p>
         </div>
-        <div className="text-2xl font-bold mb-1">{profile}</div>
-        <p className="text-sm mb-3" style={dimText}>{isAllEmpty ? "Let's get started." : "You're building momentum."}</p>
-        {/* The wave speeds up as today's progress goes up. One color only. */}
-        <div className="w-full h-10 overflow-hidden" aria-hidden="true">
-          <svg viewBox="0 0 600 40" preserveAspectRatio="none" className="hero-wave h-full"
-            style={{ width: '200%', animation: `heroWaveScroll ${heroWaveDuration}s linear infinite` }}>
-            <path d={HERO_WAVE_PATH} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
-          </svg>
-        </div>
+        <Ring pct={pct} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <Meter
-          label={goal.name}
-          value={Number(goal.saved) || 0}
-          max={Number(goal.target) || 1}
-          displayValue={fmtMoney(goal.saved)}
-          displayMax={fmtMoney(goal.target)}
-        />
-        <Meter label="Habits" value={habitsToday.length} max={routine.habits.length || 1} displayMax={routine.habits.length} />
-        <Meter label="Workouts" value={workoutsThisWeek} max={7} />
-      </div>
+      {showStart && <GetStarted steps={steps} setTab={setTab} />}
 
+      {/* 2. Mood */}
+      <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">
+        <p className="text-xs font-medium mb-2 px-1" style={dimText}>
+          {mood === undefined ? 'How are you feeling today?' : `Today you're feeling: ${MOOD_LABELS[mood]}`}
+        </p>
+        <div className="flex gap-1.5" role="group" aria-label="Today's mood">
+          {MOODS.map((m, i) => (
+            <button key={i} onClick={() => setMood(today, i)} aria-pressed={mood === i} aria-label={MOOD_LABELS[i]}
+              className="flex-1 py-1.5 text-xl"
+              style={{ background: mood === i ? 'var(--accent-soft)' : 'var(--field)', border: `1.5px solid ${mood === i ? 'var(--accent)' : 'transparent'}`, borderRadius: 12, opacity: mood === undefined || mood === i ? 1 : 0.55 }}>
+              {m}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Today */}
+      <section className="mb-3 p-4" style={glassCard(20)} data-testid="home-today">
+        <div className="flex items-baseline justify-between mb-1">
+          <p className="text-lg font-semibold">Today</p>
+          <p className="text-xs" style={dimText}>{doneCount}/{counted.length} habits done today</p>
+        </div>
+        {restDay && <p className="text-xs mb-1" style={{ color: 'var(--accent)' }}>😌 Rest day: your streaks are safe.</p>}
+        {habits.length === 0 && showStart ? (
+          <p className="text-sm py-2" style={dimText}>Your habits show up here, ready to tick.</p>
+        ) : habits.length === 0 ? (
+          <button onClick={() => setTab('routine')} className="w-full text-sm py-3 my-1" style={{ border: '1.5px dashed var(--border)', color: 'var(--dim)', background: 'transparent', borderRadius: 12 }}>
+            + Add your first habit
+          </button>
+        ) : (
+          <ul className="mb-1">
+            {habits.slice(0, MAX_HABITS).map(h => {
+              const on = habitsToday.includes(h.id), skip = skipped.has(h.id);
+              return (
+                <li key={h.id} className="flex items-center gap-3 py-1.5">
+                  <CheckCircle on={on} onClick={() => toggleHabit(h.id, today)} label={`Done today: ${h.name}`} />
+                  <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left text-sm truncate" style={{ background: 'transparent', color: on || skip ? 'var(--dim)' : 'var(--text)', textDecoration: on ? 'line-through' : 'none' }} tabIndex={-1}>
+                    {h.name}
+                  </button>
+                  {skip ? <span className="text-[11px]" style={dimText}>skipped</span>
+                    : h.time ? <span className="text-[11px]" style={dimText}>{h.time}</span> : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {habits.length > MAX_HABITS && (
+          <button onClick={() => setTab('routine')} className="text-xs mb-2" style={{ color: 'var(--accent)', background: 'transparent' }}>
+            + {habits.length - MAX_HABITS} more in Routine
+          </button>
+        )}
+        <LinkRow icon={Dumbbell} testid="home-gym" onClick={() => setTab('gym')}
+          title={plan && plan !== 'Rest' ? `${plan} day` : 'Gym'}
+          detail={todaySets.length
+            ? `${todaySets.length} logged today · last: ${todaySets[0].exercise} ${workoutLine(todaySets[0])}`
+            : plan && plan !== 'Rest' ? 'Nothing logged yet. Tap to start.' : 'Rest day on your plan. Light walk?'} />
+        <LinkRow icon={Wallet} testid="home-money" onClick={() => setTab('budget')}
+          title={`${fmtMoney(saved)} saved`}
+          detail={target ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Set a savings goal'} />
+      </section>
+
+      {/* 4. Challenge, runs, week */}
       <ChallengeCard compact progress={challenge} onOpen={() => setTab('routine')} />
       <GoalRuns compact runs={runs} onOpen={() => setTab('routine')} />
 
       <Panel title="Your week" right={
         <button onClick={shareProgress} className="flex items-center gap-1 text-xs px-2.5 py-1.5"
           style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
-          <Share2 size={12} /> Share my progress
+          <Share2 size={12} /> Share
         </button>
       }>
         <div className="grid grid-cols-3 gap-2 text-center" data-testid="week-summary">
-          <div><div className="text-lg font-bold">{week.habitPct}%</div><div className="text-[11px]" style={dimText}>habits done</div></div>
-          <div><div className="text-lg font-bold">{week.workouts}</div><div className="text-[11px]" style={dimText}>workout days</div></div>
-          <div><div className="text-lg font-bold">{fmtMoney(week.saved)}</div><div className="text-[11px]" style={dimText}>saved</div></div>
+          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{week.habitPct}%</div><div className="text-[11px]" style={dimText}>habits done</div></div>
+          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{week.workouts}</div><div className="text-[11px]" style={dimText}>workout days</div></div>
+          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{fmtMoney(week.saved)}</div><div className="text-[11px]" style={dimText}>saved</div></div>
         </div>
         <p className="text-xs mt-3" style={dimText}>
           {week.bestDay
@@ -59,45 +193,28 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
         </p>
       </Panel>
 
-      <Panel title="Today's thought">
-        <p className="text-sm italic leading-relaxed mb-1">“{quote.text}”</p>
-        <p className="text-xs" style={dimText}>{quote.author}</p>
-      </Panel>
+      {/* 5. Pinned notes + thought */}
+      {pinned.length > 0 && (
+        <Panel title="📌 Pinned" right={
+          <button onClick={() => setTab('notes')} className="text-xs" style={{ color: 'var(--accent)', background: 'transparent' }}>All notes</button>
+        }>
+          <ul className="space-y-1.5" data-testid="home-pinned">
+            {pinned.map(n => (
+              <li key={n.id}>
+                <button onClick={() => setTab('notes')} className="w-full text-left text-sm px-3 py-2 flex gap-2" style={{ background: 'var(--field)', borderRadius: 12, borderLeft: `3px solid ${noteTagColor(n.tag)}` }}>
+                  <Pin size={13} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                  <span style={{ color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
-      <div className="md:grid md:grid-cols-2 md:gap-3">
-        <div>
-          <div className="mb-2 text-xs font-medium" style={dimText}>Jump to</div>
-          <div className="mb-3" style={{ ...glassCard(16), overflow: 'hidden' }}>
-            <NavCard
-              icon={Dumbbell}
-              title="Gym"
-              subtitle={`${workoutsThisWeek}/7 days trained this week · today: ${gym.split[todayIdx] ? gym.split[todayIdx].type : '—'}`}
-              onClick={() => setTab('gym')}
-            />
-            <NavCard
-              icon={ListChecks}
-              title="Routine"
-              subtitle={`${habitsToday.length}/${routine.habits.length} habits done today`}
-              onClick={() => setTab('routine')}
-              divider
-            />
-            <NavCard
-              icon={Wallet}
-              title="Budget"
-              subtitle={`${fmtMoney(goal.saved)} saved toward ${goal.name}`}
-              onClick={() => setTab('budget')}
-              divider
-            />
-          </div>
-        </div>
-        <div>
-          {isAllEmpty && (
-            <Panel title="Get started">
-              <p className="text-sm" style={dimText}>Nothing logged yet. Tap a card to add your first workout, habit, or savings goal.</p>
-            </Panel>
-          )}
-        </div>
-      </div>
+      <section className="mb-3 px-4 py-3" style={{ ...glassCard(20), background: 'transparent' }}>
+        <p className="text-sm italic leading-relaxed">“{quote.text}”</p>
+        <p className="text-xs mt-1" style={dimText}>{quote.author}</p>
+      </section>
     </div>
   );
 }

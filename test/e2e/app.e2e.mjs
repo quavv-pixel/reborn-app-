@@ -78,6 +78,7 @@ try {
   await createProfile(page, 'Tester', 'pw1');
   check('home shows 0 habits for a brand-new profile (no seeded data)',
     (await habitCount(page)) === '0/0');
+  check('a new profile gets a Get started checklist', /0 of 3 done/.test(await page.getByTestId('get-started').innerText()));
 
   const ovrPill = () => page.getByTestId('ovr-pill');
   check('the OVR badge sits next to the profile button', /OVR\s*40/.test(await ovrPill().innerText()));
@@ -266,6 +267,45 @@ try {
   await page.locator('textarea').first().fill('Remember the milk');
   await page.getByRole('button', { name: 'Save note' }).click();
   check('the note is listed', await page.getByText('Remember the milk').first().isVisible());
+  const noteCards = () => page.getByTestId('note');
+  await page.getByLabel('New note').fill('Call the bank about the card');
+  await page.getByRole('group', { name: 'Note tag' }).getByRole('button', { name: 'Money' }).click();
+  await page.getByRole('button', { name: 'Save note' }).click();
+  const todayGroup = await page.getByTestId('notes-group-Today').innerText().catch(e => 'ERR ' + e.message);
+  check('notes are grouped under Today', /Today · 2/i.test(todayGroup));
+  if (!/Today · 2/i.test(todayGroup)) console.log('Today group:', JSON.stringify(todayGroup.slice(0, 80)));
+  await page.getByLabel('Search notes').fill('bank');
+  check('search finds the matching note only', (await noteCards().count()) === 1 && /bank/.test(await noteCards().first().innerText()));
+  await page.getByLabel('Clear search').click();
+  await page.getByRole('group', { name: 'Filter notes' }).getByRole('button', { name: /Money/ }).click();
+  check('the Money filter shows only money notes', (await noteCards().count()) === 1);
+  await page.getByRole('group', { name: 'Filter notes' }).getByRole('button', { name: /^All/ }).click();
+  await noteCards().filter({ hasText: 'milk' }).getByRole('button', { name: 'Edit note' }).click();
+  await page.getByRole('textbox', { name: 'Edit note' }).fill('Remember the oat milk');
+  await page.getByRole('button', { name: 'Idea' }).last().click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  check('editing changes the text and the tag', /Remember the oat milk[\s\S]*Idea/.test(await noteCards().filter({ hasText: 'oat milk' }).innerText()));
+  await noteCards().filter({ hasText: 'bank' }).getByRole('button', { name: 'Delete note' }).click();
+  check('deleting a note removes it', (await noteCards().filter({ hasText: 'bank' }).count()) === 0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  check('Undo brings it back', (await noteCards().filter({ hasText: 'bank' }).count()) === 1);
+  await noteCards().filter({ hasText: 'bank' }).getByRole('button', { name: 'Pin note' }).click();
+  check('a pinned note moves to Pinned', /bank/.test(await page.getByTestId('notes-group-Pinned').innerText()));
+
+  console.log('\n--- Home: act on today ---');
+  await nav(page, 'Home');
+  check('pinned notes show on Home', /bank/.test(await page.getByTestId('home-pinned').innerText()));
+  const before = await habitCount(page);
+  await page.getByTestId('home-today').getByRole('button', { name: /^Done today: Drink water/ }).click();
+  const after = await habitCount(page);
+  check('ticking a habit on Home counts it', before !== after);
+  await page.getByTestId('home-today').getByRole('button', { name: /^Done today: Drink water/ }).click();
+  check('...and unticking puts it back', (await habitCount(page)) === before);
+  await page.getByRole('group', { name: "Today's mood" }).getByRole('button', { name: 'Good' }).click();
+  check('mood can be logged from Home', /feeling: Good/.test(await page.getByTestId('home-mood').innerText()));
+  check('Get started is gone once everything is set up', (await page.getByTestId('get-started').count()) === 0);
+  await page.getByTestId('home-gym').click();
+  check('the Gym row opens the Gym tab', await page.getByText('Log a set').first().isVisible());
 
   console.log('\n--- Weekly is gone ---');
   check('no Weekly tab', (await page.getByRole('button', { name: 'Weekly' }).count()) === 0);
@@ -313,7 +353,7 @@ try {
   await habitTile(B.page).waitFor({ timeout: 5000 }).catch(() => {});
   check('restored profile has the habit', (await habitCount(B.page)) === '0/1');
   await nav(B.page, 'Notes');
-  check('restored profile has the note', await B.page.getByText('Remember the milk').first().isVisible());
+  check('restored profile has the note', await B.page.getByText(/Remember the (oat )?milk/).first().isVisible());
   check('no JavaScript errors on the new device', B.errors.length === 0);
 
   console.log('\n--- Follows the phone\'s light / dark mode ---');

@@ -7,7 +7,7 @@ import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
-import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, muscleForExercise } from './lib/constants.js';
+import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
@@ -289,6 +289,8 @@ export default function LifeTracker() {
   const [gSets, setGSets] = useState('3');
   const [gReps, setGReps] = useState('8');
   const [gWeight, setGWeight] = useState('');
+  const [gMinutes, setGMinutes] = useState('');
+  const [gMiles, setGMiles] = useState('');
   const [gDate, setGDate] = useState(todayStr());
 
   // ---- schedule reminders (browser notifications) ------------------------
@@ -415,8 +417,9 @@ export default function LifeTracker() {
       setGSets(mostRecent.sets || '3');
       setGReps(mostRecent.reps || '8');
       setGWeight(mostRecent.weight || '');
+      setGMinutes(mostRecent.minutes || ''); setGMiles(mostRecent.miles || '');
     } else {
-      setGSets('3'); setGReps('8'); setGWeight('');
+      setGSets('3'); setGReps('8'); setGWeight(''); setGMinutes(''); setGMiles('');
     }
   }
 
@@ -571,6 +574,13 @@ export default function LifeTracker() {
   }
   function handleAddWorkout() {
     if (!gExercise.trim()) return;
+    if (isTimedCardio(gExercise.trim(), gMuscle)) { // same rule as the Log a set card
+      if (!(parseFloat(gMinutes) > 0)) return;
+      const longest = Math.max(0, ...gym.workouts.filter(w => w.exercise.toLowerCase() === gExercise.trim().toLowerCase()).map(w => parseFloat(w.minutes) || 0));
+      if (longest > 0 && parseFloat(gMinutes) > longest) celebrate(`🔥 Longest ${gExercise.trim()} yet: ${gMinutes} min!`);
+      addWorkout({ date: gDate, exercise: gExercise.trim(), muscle: gMuscle || 'Cardio', minutes: gMinutes, miles: gMiles, sets: '', reps: '', weight: '' });
+      return;
+    }
     if (isPersonalRecord(gym.workouts, gExercise.trim(), gWeight)) celebrate(`🏆 New personal record: ${gExercise.trim()} ${gWeight} lb!`);
     addWorkout({ date: gDate, exercise: gExercise.trim(), muscle: gMuscle, sets: gSets, reps: gReps, weight: gWeight });
     // Deliberately not clearing exercise/sets/reps/weight — at the gym you're
@@ -580,7 +590,7 @@ export default function LifeTracker() {
   function repeatLastWorkout() {
     const last = lastWorkoutDay(gym.workouts, todayStr());
     if (!last) return;
-    const added = last.sets.map(w => ({ id: uid(), date: todayStr(), exercise: w.exercise, muscle: w.muscle || '', sets: w.sets, reps: w.reps, weight: w.weight }));
+    const added = last.sets.map(w => ({ id: uid(), date: todayStr(), exercise: w.exercise, muscle: w.muscle || '', sets: w.sets, reps: w.reps, weight: w.weight, ...(w.minutes ? { minutes: w.minutes, miles: w.miles || '' } : {}) }));
     updateGym({ ...gym, workouts: [...added.slice().reverse(), ...gym.workouts] });
     celebrate(`💪 Logged ${added.length} set${added.length === 1 ? '' : 's'} from ${fmtDate(last.date)}`);
   }
@@ -1016,7 +1026,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
         )}
 
         {tab === 'routine' && (

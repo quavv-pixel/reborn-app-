@@ -128,6 +128,9 @@ export function weekSummary({ routine, gym, budget }, today = localDateStr(new D
 export function nextTarget(workouts, exercise) {
   const last = workouts.find(w => w.exercise.toLowerCase() === (exercise || '').toLowerCase());
   if (!last) return null;
+  const minutes = parseFloat(last.minutes) || 0;
+  // Timed cardio: go 2 minutes longer than last time.
+  if (minutes > 0) return { last, suggestion: { weight: 0, reps: 0, minutes: minutes + 2 } };
   const weight = parseFloat(last.weight) || 0;
   const reps = parseInt(last.reps, 10) || 0;
   return {

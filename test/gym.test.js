@@ -4,6 +4,7 @@ import assert from 'assert';
 import { readFileSync, existsSync } from 'fs';
 import { findInBook, searchBook, normName, frameUrl } from '../src/lib/gymBook.js';
 import { readProfiles, est1RM, volumeOf, overview, weeklySeries, heatmap, exerciseHistory, recordTimeline, muscleSplit, toCSV, weekStart } from '../src/lib/gymStats.js';
+import { isTimedCardio, workoutLine } from '../src/lib/constants.js';
 import { ALL_EXERCISES, MUSCLE_GROUPS } from '../src/lib/constants.js';
 
 let passed = 0, failed = 0;
@@ -131,7 +132,7 @@ test('muscle split falls back to the exercise\'s usual group', () => {
 });
 test('CSV export is oldest first with a header', () => {
   const lines = toCSV(workouts).trim().split('\n');
-  assert.strictEqual(lines[0], 'date,exercise,muscle,sets,reps,weight_lb,volume_lb,est_1rm_lb');
+  assert.strictEqual(lines[0], 'date,exercise,muscle,sets,reps,weight_lb,volume_lb,est_1rm_lb,minutes,miles');
   assert.ok(lines[1].startsWith('2026-11-10,Bench Press,Chest,3,8,155,3720,'));
   assert.strictEqual(lines.length, 7);
 });
@@ -143,6 +144,20 @@ test('records on the same day count in the order you lifted them (newest-first s
   ]);
   assert.strictEqual(t.length, 1);
   assert.strictEqual(t[0].previous, 225); assert.strictEqual(t[0].weight, 235);
+});
+
+test('cardio done for time is logged as minutes, not weight x reps', () => {
+  assert.ok(isTimedCardio('Incline Walk'));
+  assert.ok(isTimedCardio('Treadmill Incline Walk'), 'Gym book cardio counts too');
+  assert.ok(isTimedCardio('Some Custom Run', 'Cardio'));
+  assert.ok(!isTimedCardio('Burpees'), 'burpees are counted in reps');
+  assert.ok(!isTimedCardio('Bench Press'));
+  assert.strictEqual(workoutLine({ minutes: '25', miles: '1.2' }), '25 min · 1.2 mi');
+  assert.strictEqual(workoutLine({ minutes: '30' }), '30 min');
+  assert.strictEqual(workoutLine({ sets: '3', reps: '8', weight: '135' }), '3×8 @ 135 lb');
+  const h = exerciseHistory([{ date: '2026-12-07', exercise: 'Incline Walk', muscle: 'Cardio', minutes: '25', miles: '1.2' }])[0];
+  assert.strictEqual(h.maxMinutes, 25);
+  assert.ok(toCSV([{ date: '2026-12-07', exercise: 'Incline Walk', muscle: 'Cardio', minutes: '25', miles: '1.2' }]).includes(',25,1.2'));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

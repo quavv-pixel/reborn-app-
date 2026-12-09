@@ -171,6 +171,24 @@ try {
   check('burpees still use reps and sets', await page.getByPlaceholder('135').isVisible());
   await tag('Cardio').click();
 
+  console.log('\n--- Gym: log a forgotten set for yesterday ---');
+  const todayBefore = await page.getByTestId('today-sets').innerText();
+  await page.getByRole('button', { name: /^Log for: Today/ }).click();
+  check('the day picker uses in-app buttons (no phone date wheel)',
+    await page.getByTestId('day-picker').isVisible() && (await page.locator('input[type=date]').count()) === 0);
+  await page.getByRole('group', { name: 'Log for day' }).getByRole('button', { name: 'Yesterday' }).click();
+  await tag('Back').click();
+  await chip('Barbell Row').click();
+  await page.getByPlaceholder('135').fill('70');
+  await page.getByRole('button', { name: 'Add lift' }).click();
+  check('the set is saved for yesterday', /Logging for Yesterday.*1 logged/.test(await page.getByTestId('past-day-banner').innerText())
+    && (await page.getByTestId('past-day-sets').innerText()).includes('Barbell Row'));
+  check("today's list is unchanged", (await page.getByTestId('today-sets').innerText()) === todayBefore);
+  await page.getByRole('button', { name: 'Back to today' }).click();
+  check('"Back to today" returns to today', (await page.getByTestId('past-day-banner').count()) === 0
+    && await page.getByRole('button', { name: /^Log for: Today/ }).isVisible());
+  await tag('Back').click();
+
   console.log('\n--- Routine: add + tick a habit ---');
   await nav(page, 'Routine');
   await page.getByPlaceholder('New habit').fill('Drink water');

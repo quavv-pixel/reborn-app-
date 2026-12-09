@@ -54,15 +54,17 @@ try {
   await page.getByRole('button', { name: 'Add lift' }).click();
 
   // Two bench sessions so there's a record and a trend.
-  const logLift = async (date, weight) => {
+  // daysAgo: picked from the in-app day buttons (Today, Yesterday, ... 6 days ago).
+  const logLift = async (daysAgo, weight) => {
     await page.getByTestId('exercise-chips').getByRole('button', { name: 'Bench Press', exact: true }).click();
     await page.getByPlaceholder('135').fill(String(weight));
-    await page.locator('input[type="date"]').fill(date);
+    await page.getByRole('button', { name: /^Log for:/ }).click();
+    await page.getByRole('group', { name: 'Log for day' }).getByRole('button').nth(daysAgo).click();
     await page.getByRole('button', { name: 'Add lift' }).click();
   };
   await page.getByRole('group', { name: 'Muscle groups', exact: true }).getByRole('button', { name: 'Chest', exact: true }).click();
-  await logLift('2026-11-30', 165);
-  await logLift('2026-12-04', 175);
+  await logLift(6, 165);
+  await logLift(2, 175);
   await page.waitForTimeout(900);
   await shot(page, '2-gym-tab');
 
@@ -84,7 +86,7 @@ try {
 
   // Live sync: log in REBORN, see it in Gym Progress without reloading.
   await page.bringToFront();
-  await logLift('2026-12-07', 195);
+  await logLift(1, 195);
   await page.waitForTimeout(900);
   await app.bringToFront();
   await app.waitForFunction(() => document.querySelector('[data-testid="records"]')?.innerText.includes('195 lb'), null, { timeout: 8000 }).catch(() => {});

@@ -290,6 +290,27 @@ export default function LifeTracker() {
   const [gMinutes, setGMinutes] = useState('');
   const [gMiles, setGMiles] = useState('');
   const [gDate, setGDate] = useState(todayStr());
+  // When the app stays open past midnight (or comes back from the background on
+  // a new day), re-render so "today" is the new day, and move the Gym log date
+  // along if it was still on the old today.
+  const [, setDayKey] = useState(todayStr());
+  const dayRef = useRef(todayStr());
+  useEffect(() => {
+    const check = () => {
+      const now = todayStr();
+      if (now === dayRef.current) return;
+      const prev = dayRef.current;
+      dayRef.current = now;
+      setGDate(g => (g === prev ? now : g));
+      setDayKey(now);
+    };
+    const id = setInterval(check, 30000);
+    const onVis = () => { if (!document.hidden) check(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', check); window.removeEventListener('pageshow', check); };
+  }, []);
 
   // ---- schedule reminders (browser notifications) ------------------------
   // Foreground notifications always work via the plain Notification API

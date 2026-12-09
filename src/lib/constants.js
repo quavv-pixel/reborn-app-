@@ -37,7 +37,7 @@ export function noteTagColor(tag) {
   return (NOTE_TAGS.find(t => t.id === tag) || NOTE_TAGS[0]).color;
 }
 export const MOOD_LABELS = ['Rough', 'Low', 'Okay', 'Good', 'On Fire'];
-export const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio', 'Full Body'];
+export const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Rear Delts', 'Arms', 'Legs', 'Core', 'Cardio', 'Full Body'];
 
 // Brand-new profiles start completely BLANK — no pre-filled habits,
 // schedule, split, or bills. Anyone who opens the link and creates a
@@ -285,6 +285,7 @@ export const EXERCISES_BY_MUSCLE = {
   Chest: ['Bench Press', 'Incline Dumbbell Press', 'Chest Fly', 'Cable Crossover', 'Pec Deck', 'Push-ups', 'Dips', 'Close-Grip Bench Press'],
   Back: ['Deadlift', 'Pull-ups', 'Chin-ups', 'Barbell Row', 'Lat Pulldown', 'Seated Cable Row', 'T-Bar Row', 'Face Pull', 'Reverse Fly', 'Shrugs'],
   Shoulders: ['Overhead Press', 'Arnold Press', 'Lateral Raise', 'Landmine Press', 'Face Pull', 'Reverse Fly', 'Shrugs'],
+  'Rear Delts': ['Rear Delt Fly', 'Reverse Pec Deck', 'Cable Rear Delt Fly', 'Bent-Over Rear Delt Raise', 'Face Pull', 'Band Pull-Apart'],
   Arms: ['Bicep Curl', 'Hammer Curl', 'Preacher Curl', 'Cable Curl', 'Tricep Pushdown', 'Skull Crushers', 'Close-Grip Bench Press', 'Dips'],
   Legs: ['Squat', 'Front Squat', 'Hack Squat', 'Goblet Squat', 'Leg Press', 'Romanian Deadlift', 'Leg Curl', 'Leg Extension', 'Walking Lunges', 'Bulgarian Split Squat', 'Hip Thrust', 'Glute Bridge', 'Calf Raise', 'Standing Calf Raise'],
   Core: ['Plank', 'Crunches', 'Hanging Leg Raise', 'Russian Twist', 'Ab Wheel Rollout', 'Cable Crunch', 'Side Plank', 'Mountain Climbers'],

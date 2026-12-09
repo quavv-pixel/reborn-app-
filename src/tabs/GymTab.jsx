@@ -18,6 +18,21 @@ import { findInBook } from '../lib/gymBook.js';
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const setLine = workoutLine;
 
+// The last 7 days, newest first, as YYYY-MM-DD.
+function recentDays(today) {
+  const base = new Date(today + 'T12:00:00');
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(base); d.setDate(base.getDate() - i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+}
+function dayName(d, today) {
+  const days = recentDays(today);
+  if (d === days[0]) return 'Today';
+  if (d === days[1]) return 'Yesterday';
+  return fmtDate(d);
+}
+
 function Chip({ on, onClick, children, label, strong }) {
   return (
     <button onClick={onClick} aria-pressed={on} aria-label={label} className="text-xs px-3 py-1.5 whitespace-nowrap flex-shrink-0"
@@ -44,7 +59,9 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
   const [editWeek, setEditWeek] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [pickDay, setPickDay] = useState(false);
   const today = todayStr();
+  const pastSets = gDate !== today ? gym.workouts.filter(w => w.date === gDate) : [];
   const guide = findInBook(catalog, gExercise);
   const plan = gym.split[todayIdx] ? gym.split[todayIdx].type : '';
   const stats = overview(gym.workouts, today);
@@ -102,7 +119,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
             <button onClick={repeatLastWorkout} className="w-full text-sm py-2.5"
               style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: RADIUS_SM }}
               title={`Logs the ${lastDay.sets.length} sets from ${fmtDate(lastDay.date)} again, for today`}>
-              ↻ Repeat last workout ({fmtDate(lastDay.date)}, {lastDay.sets.length} sets)
+              ↻ Repeat last workout ({fmtDate(lastDay.date)}, {lastDay.sets.length} {lastDay.sets.length === 1 ? 'set' : 'sets'})
             </button>
           ) : (
             <p className="text-sm" style={dimText}>Nothing logged yet today. Log your first set below.</p>
@@ -112,12 +129,41 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
         {/* 2. Log a set */}
         <div id="log-a-set" />
         <Panel title="Log a set" right={
-          <label className="relative text-xs px-2.5 py-1" style={{ color: gDate !== today ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
-            {gDate !== today ? fmtDate(gDate) : 'Today'} ▾
-            <input type="date" value={gDate} max={today} onChange={e => e.target.value && setGDate(e.target.value)} aria-label="Date"
-              style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%' }} />
-          </label>
+          <button onClick={() => setPickDay(v => !v)} aria-expanded={pickDay} aria-label={`Log for: ${dayName(gDate, today)}. Change day`}
+            className="text-xs px-2.5 py-1"
+            style={{ color: gDate !== today ? 'var(--accent)' : 'var(--dim)', border: `1px solid ${gDate !== today ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999 }}>
+            {dayName(gDate, today)} ▾
+          </button>
         }>
+          {/* Day picker: our own buttons, not the phone's date wheel (which could
+              leave the iPhone app stuck behind a dimmed screen). */}
+          {pickDay && (
+            <div className="mb-3" data-testid="day-picker">
+              <p className="text-xs mb-1.5" style={dimText}>Forgot to log something? Pick the day it was.</p>
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1" role="group" aria-label="Log for day">
+                {recentDays(today).map(d => (
+                  <Chip key={d} on={gDate === d} onClick={() => { setGDate(d); setPickDay(false); }}>{dayName(d, today)}</Chip>
+                ))}
+              </div>
+            </div>
+          )}
+          {gDate !== today && (
+            <div className="flex items-center justify-between gap-2 mb-3 px-3 py-2 text-xs" data-testid="past-day-banner"
+              style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: RADIUS_SM }}>
+              <span>Logging for <strong>{dayName(gDate, today)}</strong>{dayName(gDate, today) === 'Yesterday' ? ` (${fmtDate(gDate)})` : ''}{pastSets.length ? ` · ${pastSets.length} logged` : ''}</span>
+              <button onClick={() => setGDate(today)} className="underline whitespace-nowrap">Back to today</button>
+            </div>
+          )}
+          {gDate !== today && pastSets.length > 0 && (
+            <div className="space-y-1 mb-3" data-testid="past-day-sets">
+              {pastSets.map(w => (
+                <div key={w.id} className="flex items-center justify-between text-sm px-3 py-1.5" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
+                  <span>{w.exercise} <span style={dimText}>{workoutLine(w)}</span></span>
+                  <button onClick={() => deleteWorkout(w.id)} aria-label={`Delete ${w.exercise} from ${dayName(gDate, today)}`} className="p-1" style={dimText}><Trash2 size={14} /></button>
+                </div>
+              ))}
+            </div>
+          )}
           {/* One swipeable row of muscles, one of exercises: little screen space. */}
           <div className="flex gap-1.5 mb-2 overflow-x-auto no-scrollbar -mx-1 px-1" role="group" aria-label="Muscle groups">
             {MUSCLE_GROUPS.map(mg => <Chip key={mg} on={gMuscle === mg} onClick={() => selectMuscle(mg)}>{mg}</Chip>)}

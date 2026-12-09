@@ -274,8 +274,6 @@ export default function LifeTracker() {
   const [notesData, setNotesState] = useState({ notes: [] });
   const [noteText, setNoteText] = useState('');
   const [noteTag, setNoteTag] = useState('General');
-  const [editingNoteId, setEditingNoteId] = useState(null);
-  const [editNoteText, setEditNoteText] = useState('');
 
 
   // Cheer-up toast shown for 5s after logging today's vibe.
@@ -292,6 +290,27 @@ export default function LifeTracker() {
   const [gMinutes, setGMinutes] = useState('');
   const [gMiles, setGMiles] = useState('');
   const [gDate, setGDate] = useState(todayStr());
+  // When the app stays open past midnight (or comes back from the background on
+  // a new day), re-render so "today" is the new day, and move the Gym log date
+  // along if it was still on the old today.
+  const [, setDayKey] = useState(todayStr());
+  const dayRef = useRef(todayStr());
+  useEffect(() => {
+    const check = () => {
+      const now = todayStr();
+      if (now === dayRef.current) return;
+      const prev = dayRef.current;
+      dayRef.current = now;
+      setGDate(g => (g === prev ? now : g));
+      setDayKey(now);
+    };
+    const id = setInterval(check, 30000);
+    const onVis = () => { if (!document.hidden) check(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', check); window.removeEventListener('pageshow', check); };
+  }, []);
 
   // ---- schedule reminders (browser notifications) ------------------------
   // Foreground notifications always work via the plain Notification API
@@ -549,10 +568,16 @@ export default function LifeTracker() {
   function togglePinNote(id) {
     updateNotes({ ...notesData, notes: notesData.notes.map(nt => nt.id === id ? { ...nt, pinned: !nt.pinned } : nt) });
   }
-  function saveNoteEdit() {
-    const text = editNoteText.trim();
-    if (text) updateNotes({ ...notesData, notes: notesData.notes.map(nt => nt.id === editingNoteId ? { ...nt, text } : nt) });
-    setEditingNoteId(null);
+  // Change a note's text and/or tag (the Edit form on a note).
+  function updateNote(id, fields) {
+    updateNotes({ ...notesData, notes: notesData.notes.map(nt => (nt.id === id ? { ...nt, ...fields } : nt)) });
+  }
+  // Undo a delete: put the note back where it was.
+  function restoreNote(note, index) {
+    if (notesData.notes.some(n => n.id === note.id)) return;
+    const notes = [...notesData.notes];
+    notes.splice(Math.max(0, Math.min(index, notes.length)), 0, note);
+    updateNotes({ ...notesData, notes });
   }
 
 
@@ -930,13 +955,6 @@ export default function LifeTracker() {
   })();
 
   const todayIdx = (new Date(today + 'T00:00:00').getDay() + 6) % 7;
-  // Home's wave scrolls faster as today's progress goes up (8s idle → 2s).
-  const heroProgress = [
-    Math.min(1, (Number(budget.goal.saved) || 0) / (Number(budget.goal.target) || 1)),
-    Math.min(1, (routine.logs[today] || []).length / (routine.habits.length || 1)),
-    Math.min(1, new Set(gym.workouts.filter(w => getLast7Days().includes(w.date)).map(w => w.date)).size / 7),
-  ].reduce((a, b) => a + b, 0) / 3;
-  const heroWaveDuration = 8 - heroProgress * 6;
 
   const thisMonth = today.slice(0, 7);
   const spentThisMonth = budget.transactions
@@ -967,7 +985,6 @@ export default function LifeTracker() {
   const budgetPctDone = Math.min(100, Math.round((Number(goal.saved) || 0) / (Number(goal.target) || 1) * 100));
 
 
-  const isAllEmpty = gym.workouts.length === 0 && budget.transactions.length === 0 && Object.keys(routine.logs).length === 0;
 
   const quote = getDailyQuote(today);
   const challenge = challengeProgress(routine, today);
@@ -992,8 +1009,6 @@ export default function LifeTracker() {
   return (
     <div className="app-shell" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
       <style>{`
-        /* Home wave: the SVG is two tiles wide; scrolling it by half its width loops seamlessly. */
-        @keyframes heroWaveScroll { to { transform: translateX(-50%); } }
         /* Mood toast: fade in, hold, fade out — 5s, matching the timer that removes it. */
         @keyframes cheerPop {
           0% { opacity: 0; transform: translateY(-10px); }
@@ -1022,7 +1037,7 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} heroWaveDuration={heroWaveDuration} isAllEmpty={isAllEmpty} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} workoutsThisWeek={workoutsThisWeek} />
+          <HomeTab runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} />
         )}
 
         {tab === 'gym' && (
@@ -1038,7 +1053,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'notes' && (
-          <NotesTab addNote={addNote} deleteNote={deleteNote} editNoteText={editNoteText} editingNoteId={editingNoteId} noteTag={noteTag} noteText={noteText} notesData={notesData} saveNoteEdit={saveNoteEdit} setEditNoteText={setEditNoteText} setEditingNoteId={setEditingNoteId} setNoteTag={setNoteTag} setNoteText={setNoteText} togglePinNote={togglePinNote} />
+          <NotesTab addNote={addNote} deleteNote={deleteNote} restoreNote={restoreNote} updateNote={updateNote} noteTag={noteTag} noteText={noteText} notesData={notesData} setNoteTag={setNoteTag} setNoteText={setNoteText} togglePinNote={togglePinNote} today={today} />
         )}
 
         </Suspense>

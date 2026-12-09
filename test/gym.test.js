@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'fs';
 import { findInBook, searchBook, normName, frameUrl } from '../src/lib/gymBook.js';
 import { readProfiles, est1RM, volumeOf, overview, weeklySeries, heatmap, exerciseHistory, recordTimeline, muscleSplit, toCSV, weekStart } from '../src/lib/gymStats.js';
 import { isTimedCardio, workoutLine } from '../src/lib/constants.js';
-import { ALL_EXERCISES, MUSCLE_GROUPS } from '../src/lib/constants.js';
+import { ALL_EXERCISES, EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, muscleForExercise } from '../src/lib/constants.js';
 
 let passed = 0, failed = 0;
 const test = (name, fn) => {
@@ -24,6 +24,13 @@ test('302 exercises, each with three frames on disk', () => {
 });
 test('every exercise sits in one of the Gym tab muscle groups', () => {
   for (const e of catalog) assert.ok(MUSCLE_GROUPS.includes(e.group), `${e.name}: ${e.group}`);
+});
+test('Rear Delts: its own group, every exercise has a drawing, the book filter finds them', () => {
+  assert.ok(MUSCLE_GROUPS.includes('Rear Delts'));
+  for (const n of EXERCISES_BY_MUSCLE['Rear Delts']) assert.ok(findInBook(catalog, n), n);
+  assert.strictEqual(muscleForExercise('Rear Delt Fly'), 'Rear Delts');
+  const hits = searchBook(catalog, { group: 'Rear Delts' }).map(e => e.name);
+  assert.ok(hits.includes('Rear Delt Fly') && hits.includes('Reverse Pec Deck'), hits.join(', '));
 });
 test('licence and attribution ship with the drawings', () => {
   assert.ok(existsSync(new URL('../public/workout-guide/LICENSE-ASSETS', import.meta.url)));

@@ -62,7 +62,7 @@ export function findInBook(catalog, name) {
 export function searchBook(catalog, { query = '', group = '', equipment = '' } = {}) {
   const words = normName(query).split(' ').filter(Boolean);
   return (catalog || []).filter(e => {
-    if (group && e.group !== group) return false;
+    if (group && e.group !== group && e.muscle !== group) return false;
     if (equipment && e.equipment !== equipment) return false;
     if (!words.length) return true;
     const hay = normName([e.name, e.muscle, e.equipment, ...(e.also || [])].join(' '));

@@ -3,59 +3,111 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   One natural color palette, light and dark.
+   "Dusk" palette, light and dark (the phone's Dark Mode setting decides).
 
-   The phone decides which one shows: if the person has Dark Mode on, the
-   dark set below is used automatically (prefers-color-scheme). Every
-   component reads these variables — no component picks its own colors.
+   Calm and soft: warm paper days, charcoal nights, and one gentle, dusty
+   color per tab (Home peach, Gym rose, Routine lavender, Budget sage,
+   Notes slate blue). The tab color is set by data-tab on .app-shell (see
+   the block below), so every button, tick and bar on a tab picks it up.
+   Every component reads these variables — no component picks its own colors.
 
    Compatibility: plain CSS variables + hex colors only (no color-mix(),
-   no backdrop blur), so it renders the same on older iPhones (iOS 13+)
-   and Android phones (Chrome 76+). Phones too old to report dark mode
-   simply get the light set.
+   no backdrop blur), so it renders the same on older iPhones and Androids.
    ========================================================================== */
 :root {
-  color-scheme: light dark;            /* native date pickers, selects, scrollbars match */
+  color-scheme: light dark;            /* native pickers, selects, scrollbars match */
 
-  --bg: #F6F4EF;                       /* warm off-white page */
+  --bg: #F6F4F0;                       /* warm paper */
   --panel: #FFFFFF;                    /* cards */
-  --field: #F1EEE7;                    /* inputs, list rows */
-  --border: #E4DFD5;
-  --text: #23261F;
-  --dim: #6E7268;                      /* secondary text */
-  --accent: #4E7A57;                   /* sage green — the one accent color */
-  --accent-soft: #E4EDE3;              /* light sage wash behind selected items */
-  --on-accent: #FFFFFF;                /* text on top of the accent */
-  --danger: #B4533A;                   /* only for "delete" and "overdue" */
+  --field: #EFECE6;                    /* inputs, list rows */
+  --border: #E3DED6;
+  --text: #22212A;
+  --dim: #6B6873;                      /* secondary text */
+  --shadow: 0 1px 2px rgba(30, 25, 20, .04), 0 4px 14px rgba(30, 25, 20, .05);
+  --danger: #B9474F;
+  --on-accent: #FFFFFF;
 
-  /* Older code still reads these; they now point at the same single accent. */
+  /* Brand: the dusk gradient from the logo (used sparingly). */
+  --brand-1: #4B3F8F;
+  --brand-2: #A9566F;
+  --brand-3: #D98A5F;
+  --brand-gradient: linear-gradient(135deg, #4B3F8F 0%, #A9566F 55%, #D98A5F 100%);
+
+  /* Per-tab colors (light mode): deep and dusty, never neon. */
+  --c-home: #B8673F;    --c-home-soft: #F5E9E1;
+  --c-gym: #A9566F;     --c-gym-soft: #F3E4E8;
+  --c-routine: #6B5FAE; --c-routine-soft: #ECE9F6;
+  --c-budget: #4C8669;  --c-budget-soft: #E3EFE8;
+  --c-notes: #477A9C;   --c-notes-soft: #E3EDF3;
+
+  --accent: var(--c-home);
+  --accent-soft: var(--c-home-soft);
+
+  /* Older code still reads this; it points at the same accent. */
   --accent2: var(--accent);
+
+  --font-body: 'Nunito Variable', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Outfit Variable', 'Outfit', 'Nunito Variable', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121412;
-    --panel: #1A1D1A;
-    --field: #222622;
-    --border: #2F342F;
-    --text: #E9EBE5;
-    --dim: #9A9F96;
-    --accent: #8FBF97;
-    --accent-soft: #223127;
-    --on-accent: #102014;
-    --danger: #E08A72;
+    --bg: #131315;                     /* soft charcoal */
+    --panel: #1B1B1E;
+    --field: #242428;
+    --border: #2E2E33;
+    --text: #ECEBEF;
+    --dim: #9C9AA3;
+    --shadow: none;
+    --danger: #E08A8F;
+    --on-accent: #17161A;              /* dark text on the soft tab colors */
+
+    --c-home: #E0A27F;    --c-home-soft: #2A231F;
+    --c-gym: #D98FA3;     --c-gym-soft: #2A2125;
+    --c-routine: #A79DDB; --c-routine-soft: #24222E;
+    --c-budget: #86C0A1;  --c-budget-soft: #1E2824;
+    --c-notes: #8DB6D2;   --c-notes-soft: #1D252B;
   }
 }
+
+/* Each tab wears its own color. */
+[data-tab="home"]    { --accent: var(--c-home);    --accent-soft: var(--c-home-soft); }
+[data-tab="gym"]     { --accent: var(--c-gym);     --accent-soft: var(--c-gym-soft); }
+[data-tab="routine"] { --accent: var(--c-routine); --accent-soft: var(--c-routine-soft); }
+[data-tab="budget"]  { --accent: var(--c-budget);  --accent-soft: var(--c-budget-soft); }
+[data-tab="notes"]   { --accent: var(--c-notes);   --accent-soft: var(--c-notes-soft); }
 
 html, body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
+  font-weight: 500;
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;  /* numbers line up in lists */
 }
 
-input, select, textarea, button { border-radius: 10px; }
+/* Headings and big numbers use the sporty display font. */
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+/* The REBORN wordmark: plain, calm ink next to the logo. */
+.brand-text { color: var(--text); }
+
+/* Buttons feel springy: a quick squish when pressed. Uses the separate
+   `scale` property so it never fights Tailwind's translate transforms. */
+button { transition: scale .12s ease, opacity .12s ease, background-color .15s ease, color .15s ease, border-color .15s ease; }
+button:active:not(:disabled) { scale: .96; }
+
+/* A tick pops when it turns on. */
+@keyframes tickPop { 0% { scale: .6; } 60% { scale: 1.15; } 100% { scale: 1; } }
+.tick-pop { animation: tickPop .28s ease-out; }
+
+/* Content slides in softly when you switch tabs. */
+@keyframes tabIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.tab-in { animation: tabIn .22s ease-out; }
+
+input, select, textarea, button { border-radius: 12px; font-family: inherit; }
 input, select, textarea { color: var(--text); }
 input::placeholder, textarea::placeholder { color: var(--dim); opacity: 0.8; }
 

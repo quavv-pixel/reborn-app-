@@ -15,15 +15,16 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 
 const MAX_HABITS = 6;
 
-function Ring({ pct, size = 64 }) {
-  const r = (size - 8) / 2, c = 2 * Math.PI * r;
+// Today's progress ring in the Home color.
+function Ring({ pct, size = 72 }) {
+  const r = (size - 9) / 2, c = 2 * Math.PI * r;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dashoffset 400ms ease' }} />
-      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 15, fontWeight: 700, fill: 'var(--text)' }}>{pct}%</text>
+        style={{ transition: 'stroke-dashoffset 500ms ease' }} />
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }}>{pct}%</text>
     </svg>
   );
 }
@@ -47,7 +48,7 @@ function GetStarted({ steps, setTab }) {
   return (
     <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1.5px dashed var(--accent)' }} data-testid="get-started">
       <div className="flex items-baseline justify-between">
-        <p className="font-semibold">Get started</p>
+        <h2 className="text-lg font-bold">Get started</h2>
         <p className="text-xs" style={dimText}>{done} of {steps.length} done</p>
       </div>
       <ul className="mt-2">
@@ -99,13 +100,15 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
       <InstallPrompt />
 
       {/* 1. Greeting */}
-      <div className="flex items-center justify-between gap-3 mb-3 px-1" data-testid="home-hero">
-        <div className="min-w-0">
-          <p className="text-xs" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1 className="text-2xl font-bold truncate">{greeting()}, {firstName}</h1>
-          <p className="text-sm" style={dimText}>{status}</p>
+      {/* The greeting card: a soft wash of the Home color, nothing loud. */}
+      <div className="relative overflow-hidden flex items-center justify-between gap-3 mb-3 p-4" data-testid="home-hero"
+        style={{ background: 'linear-gradient(135deg, var(--accent-soft) 0%, var(--panel) 85%)', border: '1px solid var(--border)', borderRadius: 22, boxShadow: 'var(--shadow)' }}>
+        <div className="relative min-w-0">
+          <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
+          <p className="text-sm mt-0.5" style={dimText}>{status}</p>
         </div>
-        <Ring pct={pct} />
+        <div className="relative"><Ring pct={pct} /></div>
       </div>
 
       {showStart && <GetStarted steps={steps} setTab={setTab} />}
@@ -129,7 +132,7 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
       {/* 3. Today */}
       <section className="mb-3 p-4" style={glassCard(20)} data-testid="home-today">
         <div className="flex items-baseline justify-between mb-1">
-          <p className="text-lg font-semibold">Today</p>
+          <h2 className="text-lg font-bold">Today</h2>
           <p className="text-xs" style={dimText}>{doneCount}/{counted.length} habits done today</p>
         </div>
         {restDay && <p className="text-xs mb-1" style={{ color: 'var(--accent)' }}>😌 Rest day: your streaks are safe.</p>}

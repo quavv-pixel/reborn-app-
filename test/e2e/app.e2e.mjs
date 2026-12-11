@@ -45,13 +45,21 @@ const nav = async (page, label) => {
   await page.locator('main').getByText('Loading…').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
 };
 
-async function createProfile(page, name, pw) {
+// A brand-new profile opens on the welcome tour; most checks skip it.
+const skipTour = async page => {
+  await page.getByTestId('guide-tour').waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByTestId('guide').waitFor({ state: 'detached' });
+};
+
+async function createProfile(page, name, pw, { keepTour = false } = {}) {
   await page.getByText('+ New profile').click();
   await page.getByPlaceholder('Name').fill(name);
   await page.getByPlaceholder('Password', { exact: true }).fill(pw);
   await page.getByPlaceholder('Confirm password').fill(pw);
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByTitle('Switch profile').waitFor();
+  if (!keepTour) await skipTour(page);
 }
 
 // The app writes to storage on a 500ms debounce, so give it a beat before
@@ -75,7 +83,56 @@ try {
   check('every home-screen icon in the manifest really exists', iconTypes.every(t => t === 'image/png'));
   const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
   check('iPhone home-screen icon exists', (await fetch(new URL(touch, BASE + '/').href).then(r => r.headers.get('content-type'))) === 'image/png');
-  await createProfile(page, 'Tester', 'pw1');
+  await createProfile(page, 'Tester', 'pw1', { keepTour: true });
+
+  console.log('\n--- Beginner guide ---');
+  await page.getByTestId('guide-tour').waitFor({ timeout: 5000 });
+  check('a new profile opens on the welcome tour', /Welcome to REBORN/.test(await page.getByTestId('tour-title').innerText()));
+  await page.getByRole('button', { name: 'Show me around' }).click();
+  const titles = [];
+  for (let i = 0; i < 10; i++) {
+    titles.push(await page.getByTestId('tour-title').innerText());
+    const next = page.getByRole('button', { name: 'Next' });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  check('the tour walks through every tab and the OVR', ['Home', 'Routine', 'Gym', 'Budget', 'Notes', 'OVR'].every(w => titles.some(t => t.includes(w))));
+  await page.getByRole('button', { name: 'Back' }).click();
+  check('Back goes to the previous card', /Notes/.test(await page.getByTestId('tour-title').innerText()));
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Let’s go' }).click();
+  check('"Let’s go" closes the tour', (await page.getByTestId('guide').count()) === 0);
+  check('Home shows a how-to tip the first time', /Start with Home/.test(await page.getByTestId('tab-tip').innerText()));
+  await page.getByRole('button', { name: 'Got it' }).click();
+  check('"Got it" hides the tip', (await page.getByTestId('tab-tip').count()) === 0);
+  await nav(page, 'Gym');
+  check('each tab has its own tip (Gym)', /How to log a set/.test(await page.getByTestId('tab-tip').innerText()));
+  await page.getByRole('button', { name: 'Hide this tip' }).click();
+  await nav(page, 'Home');
+  await page.getByTestId('guide-button').click();
+  await page.getByTestId('guide-help').waitFor();
+  check('the ? button opens the guide', await page.getByText('What should I do first?').isVisible());
+  await page.getByLabel('Search the guide').fill('yesterday');
+  check('the guide can be searched', await page.getByText('I forgot to log yesterday').isVisible()
+    && (await page.getByText('How do I write a note?').count()) === 0);
+  await page.getByLabel('Search the guide').fill('');
+  await page.getByRole('button', { name: 'How do I add a habit?' }).click();
+  check('tapping a question shows the answer', await page.getByText(/type it in “New habit”/).isVisible());
+  await page.getByRole('button', { name: 'Open Routine →' }).click();
+  await page.getByPlaceholder('New habit').waitFor({ timeout: 5000 }).catch(() => {});
+  check('"Open Routine" closes the guide on that tab', (await page.getByTestId('guide').count()) === 0
+    && await page.getByPlaceholder('New habit').isVisible());
+  await page.getByTestId('guide-button').click();
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  check('the tour can be replayed from the guide', /Welcome to REBORN/.test(await page.getByTestId('tour-title').innerText()));
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await settle(page);
+  await page.reload();
+  await page.getByTitle('Switch profile').waitFor();
+  await page.waitForTimeout(500);
+  await nav(page, 'Home');
+  check('after a reload the tour and hidden tips stay gone', (await page.getByTestId('guide').count()) === 0
+    && (await page.getByTestId('tab-tip').count()) === 0);
   check('home shows 0 habits for a brand-new profile (no seeded data)',
     (await habitCount(page)) === '0/0');
   check('a new profile gets a Get started checklist', /0 of 3 done/.test(await page.getByTestId('get-started').innerText()));
@@ -385,8 +442,8 @@ try {
     return { bg, pickers };
   };
   const light = await bgIn('light'), dark = await bgIn('dark');
-  check('light mode phone gets the light background', light.bg === 'rgb(246, 244, 239)');
-  check('dark mode phone gets the dark background', dark.bg === 'rgb(18, 20, 18)');
+  check('light mode phone gets the light background', light.bg === 'rgb(246, 244, 240)');
+  check('dark mode phone gets the dark background', dark.bg === 'rgb(19, 19, 21)');
   check('no theme picker any more', light.pickers === 0 && dark.pickers === 0);
 
   console.log('\n--- Fits a small phone screen (no sideways scrolling) ---');

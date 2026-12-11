@@ -1,4 +1,6 @@
 import './storage.js'; // must run before App.jsx, which calls window.storage on load
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/outfit';
 import './index.css'; // Tailwind — the component's className utilities need this
 import React from 'react';
 import ReactDOM from 'react-dom/client';

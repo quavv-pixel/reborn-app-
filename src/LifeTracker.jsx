@@ -1,6 +1,8 @@
 // The app shell: owns all state + storage, then hands each tab what it needs.
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import TabTip from './components/TabTip.jsx';
+import { celebrate as confetti } from './lib/confetti.js';
 import { playerBuild } from './lib/build.js';
 import { isSavingsLine, paidThisWeek, weekStart } from './lib/money.js';
 import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
@@ -19,6 +21,7 @@ const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
 const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
+const Guide = lazy(() => import('./components/Guide.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
@@ -279,6 +282,10 @@ export default function LifeTracker() {
   // Cheer-up toast shown for 5s after logging today's vibe.
   const [cheer, setCheer] = useState(null);
   const [showBuild, setShowBuild] = useState(false);
+  // Beginner guide: which one-time tips this profile has hidden, whether it
+  // has seen the welcome tour, and which guide view is open ('tour' | 'help').
+  const [guideSeen, setGuideSeen] = useState({ tour: true, tips: {} });
+  const [showGuide, setShowGuide] = useState(null);
   const cheerTimer = useRef(null);
   useEffect(() => () => { if (cheerTimer.current) clearTimeout(cheerTimer.current); }, []);
 
@@ -472,7 +479,7 @@ export default function LifeTracker() {
     let mounted = true;
     setLoading(true);
     (async () => {
-      let [g, r, b, th, n] = await Promise.all([
+      let [g, r, b, th, n, gd] = await Promise.all([
         loadKey(pKey(profile, 'gym-data'), { workouts: [], split: DEFAULT_SPLIT }),
         loadKey(pKey(profile, 'routine-data'), { habits: DEFAULT_HABITS, logs: {}, schedule: DEFAULT_SCHEDULE, moodLog: {} }),
         loadKey(pKey(profile, 'budget-data'), {
@@ -488,6 +495,7 @@ export default function LifeTracker() {
         // was showing on the "Who's this?" screen rather than always Noir.
         loadKey(pKey(profile, 'theme'), pickerTheme),
         loadKey(pKey(profile, 'notes-data'), { notes: [] }),
+        loadKey(pKey(profile, 'guide'), null),
       ]);
       if (!n.notes) n.notes = [];
 
@@ -534,11 +542,26 @@ export default function LifeTracker() {
         setBudgetState(b);
         setNotesState(n);
         setThemeState(th);
+        // First time this profile opens the app with nothing logged yet:
+        // show the welcome tour. Profiles that already have data skip it
+        // (it's one tap away under ?), but still get each tab's tip once.
+        const fresh = !g.workouts.length && !n.notes.length && !(b.goal.history || []).length
+          && !Object.keys(r.logs || {}).length && !(r.habits || []).length;
+        const seen = gd && typeof gd === 'object' ? { tour: !!gd.tour, tips: gd.tips || {} } : { tour: !fresh, tips: {} };
+        setGuideSeen(seen);
+        setShowGuide(seen.tour ? null : 'tour');
         setLoading(false);
       }
     })();
     return () => { mounted = false; };
   }, [profile]);
+
+  function updateGuideSeen(next) {
+    setGuideSeen(next);
+    writeDebounced(pKey(profile, 'guide'), next);
+  }
+  const finishTour = () => updateGuideSeen({ ...guideSeen, tour: true });
+  const hideTip = t => updateGuideSeen({ ...guideSeen, tips: { ...guideSeen.tips, [t]: true } });
 
   function setTheme(key) {
     setThemeState(key);
@@ -606,7 +629,7 @@ export default function LifeTracker() {
       addWorkout({ date: gDate, exercise: gExercise.trim(), muscle: gMuscle || 'Cardio', minutes: gMinutes, miles: gMiles, sets: '', reps: '', weight: '' });
       return;
     }
-    if (isPersonalRecord(gym.workouts, gExercise.trim(), gWeight)) celebrate(`🏆 New personal record: ${gExercise.trim()} ${gWeight} lb!`);
+    if (isPersonalRecord(gym.workouts, gExercise.trim(), gWeight)) { confetti({ count: 50 }); celebrate(`🏆 New personal record: ${gExercise.trim()} ${gWeight} lb!`); }
     addWorkout({ date: gDate, exercise: gExercise.trim(), muscle: gMuscle, sets: gSets, reps: gReps, weight: gWeight });
     // Deliberately not clearing exercise/sets/reps/weight — at the gym you're
     // usually logging several sets of the same lift back to back.
@@ -706,7 +729,7 @@ export default function LifeTracker() {
     } else {
       updateRoutine({ ...routine, runs: routine.runs.map(r => r.id === id ? { ...r, log: [...(r.log || []), { date: todayStr(), amount }] } : r) });
     }
-    if (!before.reached && before.value + amount >= before.target) celebrate(`🎉 You hit your goal: ${run.name}!`);
+    if (!before.reached && before.value + amount >= before.target) { confetti(); celebrate(`🎉 You hit your goal: ${run.name}!`); }
   }
   function endRun(id) {
     updateRoutine({ ...routine, runs: (routine.runs || []).filter(r => r.id !== id) });
@@ -719,8 +742,15 @@ export default function LifeTracker() {
   }
   function toggleHabit(id, date) {
     const current = routine.logs[date] || [];
-    const next = current.includes(id) ? current.filter(h => h !== id) : [...current, id];
+    const adding = !current.includes(id);
+    const next = adding ? [...current, id] : current.filter(h => h !== id);
     updateRoutine({ ...routine, logs: { ...routine.logs, [date]: next } });
+    // Ticked the last habit of the day (skipped ones don't count): party.
+    if (adding && date === todayStr()) {
+      const skipped = routine.skips[date] || [];
+      const due = routine.habits.filter(h => !skipped.includes(h.id));
+      if (due.length && due.every(h => next.includes(h.id))) confetti();
+    }
   }
   function setMood(date, moodIdx) {
     updateRoutine({ ...routine, moodLog: { ...routine.moodLog, [date]: moodIdx } });
@@ -872,8 +902,12 @@ export default function LifeTracker() {
     const amount = Number(amountStr);
     if (!Number.isFinite(amount) || amount <= 0) return;
     const history = [...(budget.goal.history || []), { id: uid(), date: todayStr(), amount }];
-    updateBudget({ ...budget, goal: { ...budget.goal, saved: (Number(budget.goal.saved) || 0) + amount, history } });
+    const before = Number(budget.goal.saved) || 0;
+    updateBudget({ ...budget, goal: { ...budget.goal, saved: before + amount, history } });
     setAddSavingsAmount('');
+    // Just crossed the savings goal: party.
+    const target = Number(budget.goal.target) || 0;
+    if (target > 0 && before < target && before + amount >= target) { confetti(); celebrate(`🎉 You reached your ${budget.goal.name || 'savings'} goal!`); }
   }
   function toggleBillPaid(id, monthKey) {
     const current = budget.billPayments[monthKey] || [];
@@ -910,7 +944,7 @@ export default function LifeTracker() {
       if (cancelled) return;
       // Don't cover a toast that's already up (e.g. a new personal record).
       if (cheerTimer.current && document.querySelector('[data-cheer]')) { /* skip */ }
-      else if (seen && buildLevel > seen.level) celebrate(`⬆️ Level up! You're now level ${buildLevel}.`);
+      else if (seen && buildLevel > seen.level) { confetti({ count: 50 }); celebrate(`⬆️ Level up! You're now level ${buildLevel}.`); }
       else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your OVR went up to ${buildOvr}!`);
       if (!seen || seen.ovr !== buildOvr || seen.level !== buildLevel) {
         window.storage.set(key, JSON.stringify({ ovr: buildOvr, level: buildLevel })).catch(() => {});
@@ -1007,7 +1041,7 @@ export default function LifeTracker() {
   }
 
   return (
-    <div className="app-shell" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+    <div className="app-shell" data-tab={tab} style={{ background: 'var(--bg)', color: 'var(--text)' }}>
       <style>{`
         /* Mood toast: fade in, hold, fade out — 5s, matching the timer that removes it. */
         @keyframes cheerPop {
@@ -1022,6 +1056,11 @@ export default function LifeTracker() {
           <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} />
         </Suspense>
       )}
+      {showGuide && (
+        <Suspense fallback={null}>
+          <Guide mode={showGuide} onClose={() => setShowGuide(null)} onTourDone={finishTour} onGoTo={setTab} />
+        </Suspense>
+      )}
       {cheer && (
         <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', pointerEvents: 'none' }}>
           <div data-cheer className="px-5 py-3 text-sm text-center" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.12)', color: 'var(--text)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
@@ -1029,11 +1068,14 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} />
+      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
-      <main className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8">
+      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8">
         {/* Each tab's code downloads the first time you open it (faster start). */}
+        {!guideSeen.tips[tab] && !showGuide && (
+          <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
+        )}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (

@@ -87,7 +87,7 @@ export default function GymBook({ onPick, workouts = [], favorites = [], onToggl
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold">{current.name}</h3>
+          <h3 className="text-lg font-bold">{current.name}</h3>
           {onToggleFavorite && (
             <button onClick={() => onToggleFavorite(current.name)} aria-pressed={isFav(current)} className="text-xs px-3 py-1.5 whitespace-nowrap"
               style={{ borderRadius: 999, border: '1px solid var(--accent)', background: isFav(current) ? 'var(--accent)' : 'transparent', color: isFav(current) ? 'var(--on-accent)' : 'var(--accent)' }}>

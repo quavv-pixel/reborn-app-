@@ -89,7 +89,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Label>Saving for</Label>
-          <p className="text-lg font-semibold truncate" data-testid="goal-name">{goal.name || 'Savings'}</p>
+          <p className="text-lg font-bold font-display truncate" data-testid="goal-name">{goal.name || 'Savings'}</p>
         </div>
         <button onClick={openEdit} className="flex items-center gap-1 text-xs px-2.5 py-1.5" aria-label="Edit goal"
           style={{ background: 'var(--field)', color: 'var(--dim)', borderRadius: 999 }}>
@@ -176,7 +176,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
     <Card testid="week-card">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-lg font-semibold">This week</p>
+          <h2 className="text-lg font-bold">This week</h2>
           <p className="text-xs" style={dimText}>{weekRange(today)}</p>
         </div>
         {!isEmpty && (
@@ -191,11 +191,11 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
       <div className="flex items-center justify-between gap-3 mt-3 px-3 py-2.5" style={{ background: 'var(--field)', borderRadius: 14 }}>
         <span className="text-sm" style={dimText}>Coming in each week</span>
         {editing || isEmpty ? (
-          <input type="number" inputMode="decimal" className="w-28 text-right text-lg font-semibold bg-transparent focus:outline-none"
+          <input type="number" inputMode="decimal" className="w-28 text-right text-lg font-bold font-display bg-transparent focus:outline-none"
             value={budget.weeklyIncome || ''} placeholder="$0"
             onChange={e => setWeeklyIncome(e.target.value === '' ? 0 : Number(e.target.value))} aria-label="Weekly income" />
         ) : (
-          <span className="text-lg font-semibold">{fmtMoney(income)}</span>
+          <span className="text-lg font-bold font-display">{fmtMoney(income)}</span>
         )}
       </div>
 

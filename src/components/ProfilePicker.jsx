@@ -1,6 +1,7 @@
 // The "Who's this?" screen: create, unlock, rename, delete, export and import profiles.
 import { BtnPrimary, dimText, glassCard } from './ui.jsx';
 import AccountPanel from './AccountPanel.jsx';
+import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
 
@@ -8,15 +9,17 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+      <div className="min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 45% at 50% -5%, rgba(244,63,122,.20), rgba(109,58,237,.10) 45%, transparent 70%), var(--bg)', color: 'var(--text)' }}>
         <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 32px))' }}>
-          <div className="text-3xl font-bold" style={{ letterSpacing: 6, color: 'var(--accent)' }}>REBORN</div>
+          <LogoMark size={72} />
+          <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>
+          <p className="text-sm mt-1.5 font-semibold" style={dimText}>Every day is a fresh start.</p>
         </div>
 
         <div className="flex-1 w-full max-w-sm mx-auto px-4 pt-6" style={{ paddingBottom: 'max(40px, env(safe-area-inset-bottom))' }}>
           {pickerMode === 'list' && (
             <>
-              <div className="text-2xl font-medium mb-1">Who's this?</div>
+              <h1 className="text-2xl font-bold mb-1">Who's this?</h1>
               <p className="text-xs mb-5" style={dimText}>
                 {cloudConfigured
                   ? 'Pick your profile, or make a new one. Sign in below to keep everything backed up.'
@@ -39,8 +42,8 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                     </div>
                   )}
                   <button onClick={() => { setPickerMode('new'); setNewProfileName(''); setPickerPassword(''); setPickerPassword2(''); setPickerError(''); }}
-                    className="w-full text-sm px-4 py-3 rounded-full"
-                    style={{ border: '1px solid var(--accent)', color: 'var(--accent)', background: 'var(--accent-soft)' }}>
+                    className="w-full text-base font-bold px-4 py-3.5 rounded-full"
+                    style={{ border: 'none', color: '#fff', background: 'var(--brand-gradient)', boxShadow: '0 10px 24px -10px rgba(244,63,122,.6)' }}>
                     + New profile
                   </button>
                   <button onClick={() => { setPickerError(''); importFileRef.current && importFileRef.current.click(); }}
@@ -63,7 +66,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'new' && (
             <>
-              <div className="text-2xl font-medium mb-1">New profile</div>
+              <div className="text-2xl font-bold font-display mb-1">New profile</div>
               <p className="text-xs mb-4" style={dimText}>Pick a name and a password — you'll need both to get back in.</p>
               <div className="space-y-2 mb-2">
                 <input className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
@@ -85,7 +88,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'unlock' && (
             <>
-              <div className="text-2xl font-medium mb-1">{pickerTarget}</div>
+              <div className="text-2xl font-bold font-display mb-1">{pickerTarget}</div>
               <p className="text-xs mb-4" style={dimText}>Enter your password.</p>
               <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                 value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
@@ -111,7 +114,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'forgot' && (
             <>
-              <div className="text-2xl font-medium mb-1">Reset “{pickerTarget}”</div>
+              <div className="text-2xl font-bold font-display mb-1">Reset “{pickerTarget}”</div>
               {cloudConfigured ? (
                 <>
                   <p className="text-xs mb-4" style={dimText}>
@@ -145,7 +148,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'export' && (
             <>
-              <div className="text-2xl font-medium mb-1">Export {pickerTarget}</div>
+              <div className="text-2xl font-bold font-display mb-1">Export {pickerTarget}</div>
               <p className="text-xs mb-4" style={dimText}>
                 Downloads a backup file with everything in this profile. Open the app on another device or another link, tap "Import a profile from a backup file", and pick this file — your same password still protects it there.
               </p>
@@ -163,7 +166,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'rename' && (
             <>
-              <div className="text-2xl font-medium mb-1">Rename {pickerTarget}</div>
+              <div className="text-2xl font-bold font-display mb-1">Rename {pickerTarget}</div>
               <p className="text-xs mb-4" style={dimText}>Everything stays exactly as it is — only the name changes. Your password stays the same too.</p>
               <div className="space-y-2 mb-2">
                 <input className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
@@ -183,7 +186,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
 
           {pickerMode === 'delete' && (
             <>
-              <div className="text-2xl font-medium mb-1">Delete {pickerTarget}?</div>
+              <div className="text-2xl font-bold font-display mb-1">Delete {pickerTarget}?</div>
               <p className="text-xs mb-4" style={{ color: 'var(--danger, #f87171)' }}>
                 This permanently erases everything in this profile on this device — workouts, habits, budget, all of it. There is no undo.
               </p>

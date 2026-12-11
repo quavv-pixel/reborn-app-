@@ -2,26 +2,28 @@
 // All colors come from the CSS variables in src/index.css (one palette,
 // light or dark following the phone's setting).
 import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
+import Logo from './Logo.jsx';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
 
 // A plain card: solid color, thin border, rounded corners. (The old version
 // used see-through "glass" with a blur, which older phones can't draw.)
-export function glassCard(radius = 14) {
+export function glassCard(radius = 18) {
   return {
     background: 'var(--panel)',
     border: '1px solid var(--border)',
     borderRadius: radius,
+    boxShadow: 'var(--shadow)',
   };
 }
 
 export function Panel({ title, children, right, hint }) {
   return (
-    <section className="mb-3 p-4" style={glassCard(16)}>
+    <section className="mb-3 p-4" style={glassCard(20)}>
       {(title || right) && (
         <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
+          <h2 className="text-lg font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.01em' }}>{title}</h2>
           {right}
         </div>
       )}
@@ -35,7 +37,7 @@ export function Panel({ title, children, right, hint }) {
 export function Stat({ label, value, tone }) {
   return (
     <div className="p-3" style={glassCard(14)}>
-      <div className="text-xl font-semibold" style={{ color: tone === 'danger' ? 'var(--danger)' : 'var(--text)' }}>{value}</div>
+      <div className="text-xl font-bold" style={{ color: tone === 'danger' ? 'var(--danger)' : 'var(--text)' }}>{value}</div>
       <div className="text-xs mt-0.5" style={dimText}>{label}</div>
     </div>
   );
@@ -58,7 +60,7 @@ export function Meter({ label, value, max, displayValue, displayMax }) {
             strokeDasharray={`${(pct / 100) * c} ${c}`} strokeLinecap="round" />
         </svg>
       </div>
-      <div className="text-lg font-semibold leading-tight truncate">{displayValue !== undefined ? displayValue : value}</div>
+      <div className="text-lg font-bold font-display leading-tight truncate">{displayValue !== undefined ? displayValue : value}</div>
       <div className="text-[11px] truncate" style={dimText}>of {displayMax !== undefined ? displayMax : max}</div>
     </div>
   );
@@ -88,7 +90,7 @@ export function ProgressBar({ value, max }) {
   return (
     <div style={{ height: 8, background: 'var(--field)', borderRadius: 999, overflow: 'hidden' }}
       role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: 999, transition: 'width 300ms ease' }} />
+      <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--accent-soft), var(--accent) 40%)', borderRadius: 999, transition: 'width 400ms cubic-bezier(.2,.9,.3,1.2)' }} />
     </div>
   );
 }
@@ -98,17 +100,17 @@ export function ProgressBar({ value, max }) {
 // another button).
 export function CheckCircle({ on, onClick, label, decorative }) {
   const style = {
-    width: 24, height: 24, borderRadius: 999,
+    width: 26, height: 26, borderRadius: 999,
     background: on ? 'var(--accent)' : 'transparent',
     border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
-    color: 'var(--on-accent)', fontSize: 13, lineHeight: 1,
+    color: 'var(--on-accent)', fontSize: 14, fontWeight: 800, lineHeight: 1,
   };
+  const cls = `flex items-center justify-center flex-shrink-0${on ? ' tick-pop' : ''}`;
   if (decorative) {
-    return <span aria-hidden="true" className="flex items-center justify-center flex-shrink-0" style={style}>{on ? '✓' : ''}</span>;
+    return <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>;
   }
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={on}
-      className="flex items-center justify-center flex-shrink-0" style={style}>
+    <button onClick={onClick} aria-label={label} aria-pressed={on} className={cls} style={style}>
       {on ? '✓' : ''}
     </button>
   );
@@ -119,8 +121,8 @@ export function BtnPrimary({ children, onClick, style, type }) {
     <button
       type={type}
       onClick={onClick}
-      className="text-sm font-semibold px-4 py-2.5 transition-opacity active:opacity-80"
-      style={{ background: 'var(--accent)', color: 'var(--on-accent)', ...style }}
+      className="text-sm font-bold px-4 py-2.5"
+      style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px -6px var(--accent)', ...style }}
     >{children}</button>
   );
 }
@@ -147,7 +149,7 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
   return (
     <header className="flex-shrink-0 z-10 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between">
-        <span className="text-lg font-bold" style={{ letterSpacing: 3, color: 'var(--accent)' }}>REBORN</span>
+        <Logo size={28} textSize={19} />
         <div className="flex items-center gap-1.5">
           {onOpenGuide && (
             <button onClick={onOpenGuide} aria-label="Guide: how to use REBORN" title="Guide" data-testid="guide-button"
@@ -183,8 +185,9 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
           <button key={id} onClick={() => setTab(id)}
             className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium"
             style={{
-              background: tab === id ? 'var(--accent-soft)' : 'transparent',
-              color: tab === id ? 'var(--accent)' : 'var(--dim)',
+              background: tab === id ? `var(--c-${id}-soft)` : 'transparent',
+              color: tab === id ? `var(--c-${id})` : 'var(--dim)',
+              borderRadius: 999,
             }}>
             <Icon size={15} />{label}
           </button>
@@ -203,12 +206,19 @@ export function BottomNav({ tab, setTab }) {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex flex-col items-center gap-1 pt-2 pb-1.5"
-            style={{ borderRadius: 0, color: tab === id ? 'var(--accent)' : 'var(--dim)' }}
+            className="flex flex-col items-center gap-0.5 pt-1.5 pb-1"
+            style={{ borderRadius: 0, color: tab === id ? `var(--c-${id})` : 'var(--dim)', background: 'transparent' }}
             aria-current={tab === id ? 'page' : undefined}
           >
-            <Icon size={20} strokeWidth={tab === id ? 2.4 : 1.8} />
-            <span className="text-[11px] font-medium">{label}</span>
+            {/* Each tab has its own color; the open one sits in a soft pill. */}
+            <span className="flex items-center justify-center" style={{
+              width: 52, height: 30, borderRadius: 999,
+              background: tab === id ? `var(--c-${id}-soft)` : 'transparent',
+              transition: 'background-color .2s ease',
+            }}>
+              <Icon size={21} strokeWidth={tab === id ? 2.5 : 1.9} />
+            </span>
+            <span className="text-[11px]" style={{ fontWeight: tab === id ? 800 : 600 }}>{label}</span>
           </button>
         ))}
       </div>

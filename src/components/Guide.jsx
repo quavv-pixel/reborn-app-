@@ -194,7 +194,7 @@ function Help({ onReplay, onGoTo }) {
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" data-testid="guide-help" style={{ overscrollBehavior: 'contain' }}>
       <div className="max-w-md mx-auto px-4 py-4 space-y-4" style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="p-4" style={{ ...card, background: 'var(--accent-soft)', borderColor: 'var(--accent)' }}>
-          <div className="text-base font-semibold mb-1">New to REBORN?</div>
+          <div className="text-lg font-bold font-display mb-1">New to REBORN?</div>
           <p className="text-sm mb-3" style={dimText}>Take the 30-second tour, or find your question below.</p>
           <button onClick={onReplay} className="text-sm font-semibold px-4 py-2" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 10 }}>Take the tour</button>
         </div>

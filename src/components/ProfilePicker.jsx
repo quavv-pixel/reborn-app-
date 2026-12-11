@@ -9,7 +9,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 45% at 50% -5%, rgba(244,63,122,.20), rgba(109,58,237,.10) 45%, transparent 70%), var(--bg)', color: 'var(--text)' }}>
+      <div className="min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 40% at 50% -5%, rgba(169,86,111,.10), transparent 70%), var(--bg)', color: 'var(--text)' }}>
         <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 32px))' }}>
           <LogoMark size={72} />
           <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>
@@ -43,7 +43,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                   )}
                   <button onClick={() => { setPickerMode('new'); setNewProfileName(''); setPickerPassword(''); setPickerPassword2(''); setPickerError(''); }}
                     className="w-full text-base font-bold px-4 py-3.5 rounded-full"
-                    style={{ border: 'none', color: '#fff', background: 'var(--brand-gradient)', boxShadow: '0 10px 24px -10px rgba(244,63,122,.6)' }}>
+                    style={{ border: 'none', color: 'var(--on-accent)', background: 'var(--accent)' }}>
                     + New profile
                   </button>
                   <button onClick={() => { setPickerError(''); importFileRef.current && importFileRef.current.click(); }}

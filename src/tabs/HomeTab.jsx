@@ -15,16 +15,16 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 
 const MAX_HABITS = 6;
 
-// Today's progress ring, drawn in white on the sunrise card.
-function Ring({ pct, size = 76 }) {
-  const r = (size - 10) / 2, c = 2 * Math.PI * r;
+// Today's progress ring in the Home color.
+function Ring({ pct, size = 72 }) {
+  const r = (size - 9) / 2, c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.28)" strokeWidth="8" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round"
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dashoffset 500ms cubic-bezier(.2,.9,.3,1.2)' }} />
-      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 18, fontWeight: 800, fill: '#fff', fontFamily: 'var(--font-display)' }}>{pct}%</text>
+        style={{ transition: 'stroke-dashoffset 500ms ease' }} />
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }}>{pct}%</text>
     </svg>
   );
 }
@@ -100,15 +100,13 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
       <InstallPrompt />
 
       {/* 1. Greeting */}
-      {/* The sunrise card: the one big splash of color on Home. */}
+      {/* The greeting card: a soft wash of the Home color, nothing loud. */}
       <div className="relative overflow-hidden flex items-center justify-between gap-3 mb-3 p-4" data-testid="home-hero"
-        style={{ background: 'var(--brand-gradient)', borderRadius: 24, color: '#fff', boxShadow: '0 10px 30px -12px rgba(244,63,122,.55)' }}>
-        <span aria-hidden="true" style={{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: '50%', background: 'rgba(255,255,255,.12)' }} />
-        <span aria-hidden="true" style={{ position: 'absolute', left: -30, bottom: -70, width: 140, height: 140, borderRadius: '50%', background: 'rgba(255,255,255,.08)' }} />
+        style={{ background: 'linear-gradient(135deg, var(--accent-soft) 0%, var(--panel) 85%)', border: '1px solid var(--border)', borderRadius: 22, boxShadow: 'var(--shadow)' }}>
         <div className="relative min-w-0">
-          <p className="text-xs font-semibold" style={{ opacity: 0.85 }}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1 className="text-[1.4rem] font-extrabold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : '👋'}</h1>
-          <p className="text-sm font-semibold mt-0.5" style={{ opacity: 0.92 }}>{status}</p>
+          <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
+          <p className="text-sm mt-0.5" style={dimText}>{status}</p>
         </div>
         <div className="relative"><Ring pct={pct} /></div>
       </div>

@@ -442,8 +442,8 @@ try {
     return { bg, pickers };
   };
   const light = await bgIn('light'), dark = await bgIn('dark');
-  check('light mode phone gets the light background', light.bg === 'rgb(255, 247, 239)');
-  check('dark mode phone gets the dark background', dark.bg === 'rgb(15, 13, 26)');
+  check('light mode phone gets the light background', light.bg === 'rgb(246, 244, 240)');
+  check('dark mode phone gets the dark background', dark.bg === 'rgb(19, 19, 21)');
   check('no theme picker any more', light.pickers === 0 && dark.pickers === 0);
 
   console.log('\n--- Fits a small phone screen (no sideways scrolling) ---');

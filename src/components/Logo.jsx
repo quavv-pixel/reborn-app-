@@ -10,9 +10,9 @@ export function LogoMark({ size = 28, title }) {
       aria-label={title} aria-hidden={title ? undefined : true} style={{ flexShrink: 0, display: 'block' }}>
       <defs>
         <linearGradient id={`sun${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6D3AED" />
-          <stop offset=".55" stopColor="#F43F7A" />
-          <stop offset="1" stopColor="#FF9A3D" />
+          <stop offset="0" stopColor="#4B3F8F" />
+          <stop offset=".55" stopColor="#A9566F" />
+          <stop offset="1" stopColor="#D98A5F" />
         </linearGradient>
       </defs>
       <rect width="100" height="100" rx="24" fill={`url(#sun${id})`} />

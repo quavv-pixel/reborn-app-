@@ -14,7 +14,7 @@ const svg = rx => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6D3AED"/><stop offset=".55" stop-color="#F43F7A"/><stop offset="1" stop-color="#FF9A3D"/>
+      <stop offset="0" stop-color="#4B3F8F"/><stop offset=".55" stop-color="#A9566F"/><stop offset="1" stop-color="#D98A5F"/>
     </linearGradient>
   </defs>
   <rect width="100" height="100" rx="${rx}" fill="url(#g)"/>

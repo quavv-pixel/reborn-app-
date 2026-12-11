@@ -122,7 +122,7 @@ export function BtnPrimary({ children, onClick, style, type }) {
       type={type}
       onClick={onClick}
       className="text-sm font-bold px-4 py-2.5"
-      style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px -6px var(--accent)', ...style }}
+      style={{ background: 'var(--accent)', color: 'var(--on-accent)', ...style }}
     >{children}</button>
   );
 }
@@ -167,10 +167,10 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
             <button onClick={onOpenBuild} data-testid="ovr-pill"
               aria-label={`Your build, OVR ${ovr}`} title="Your build"
               className="text-sm px-2.5 py-1.5 font-bold flex items-center gap-1"
-              style={{ background: '#0b0b0d', border: '1px solid #b9f227', color: '#b9f227', borderRadius: 999, lineHeight: 1 }}>
-              <span className="text-[10px]" style={{ letterSpacing: 1 }}>OVR</span>{ovr}
-              {ovrChange > 0 && <span className="text-[10px]" aria-hidden="true">▲</span>}
-              {ovrChange < 0 && <span className="text-[10px]" style={{ color: '#f87171' }} aria-hidden="true">▼</span>}
+              style={{ background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
+              <span className="text-[10px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
+              {ovrChange > 0 && <span className="text-[10px]" style={{ color: 'var(--c-budget)' }} aria-hidden="true">▲</span>}
+              {ovrChange < 0 && <span className="text-[10px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}
           <button onClick={onSwitchProfile} title="Switch profile"

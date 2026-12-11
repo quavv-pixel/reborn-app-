@@ -1,9 +1,9 @@
 // A small confetti burst for wins (all of today's habits done, a goal hit).
 // Plain DOM + the Web Animations API: no library, nothing to download.
 // Does nothing for people who asked their phone for less motion.
-const COLORS = ['#6D3AED', '#F43F7A', '#FF9A3D', '#FACC15', '#34D399', '#38BDF8'];
+const COLORS = ['#A79DDB', '#D98FA3', '#E0A27F', '#E8CF8A', '#86C0A1', '#8DB6D2'];
 
-export function celebrate({ count = 70, originY = 0.35 } = {}) {
+export function celebrate({ count = 45, originY = 0.35 } = {}) {
   if (typeof document === 'undefined' || !document.body || !document.body.animate) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');

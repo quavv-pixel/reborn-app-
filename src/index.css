@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   "Sunrise" palette, light and dark (the phone's Dark Mode setting decides).
+   "Dusk" palette, light and dark (the phone's Dark Mode setting decides).
 
-   Warm cream days, deep indigo nights, and one bright color per tab:
-   Home sunrise orange, Gym coral, Routine violet, Budget mint, Notes sky.
-   The tab color is set by data-tab on .app-shell (see the block below), so
-   every button, tick and progress bar on a tab picks up that tab's color.
+   Calm and soft: warm paper days, charcoal nights, and one gentle, dusty
+   color per tab (Home peach, Gym rose, Routine lavender, Budget sage,
+   Notes slate blue). The tab color is set by data-tab on .app-shell (see
+   the block below), so every button, tick and bar on a tab picks it up.
    Every component reads these variables — no component picks its own colors.
 
    Compatibility: plain CSS variables + hex colors only (no color-mix(),
@@ -17,28 +17,28 @@
 :root {
   color-scheme: light dark;            /* native pickers, selects, scrollbars match */
 
-  --bg: #FFF7EF;                       /* warm cream page */
+  --bg: #F6F4F0;                       /* warm paper */
   --panel: #FFFFFF;                    /* cards */
-  --field: #FBF0E6;                    /* inputs, list rows */
-  --border: #F0E0D0;
-  --text: #1F1A2E;                     /* deep ink, a touch of violet */
-  --dim: #6E6680;                      /* secondary text */
-  --shadow: 0 1px 2px rgba(60, 30, 10, .05), 0 6px 18px rgba(60, 30, 10, .06);
-  --danger: #D9363E;
+  --field: #EFECE6;                    /* inputs, list rows */
+  --border: #E3DED6;
+  --text: #22212A;
+  --dim: #6B6873;                      /* secondary text */
+  --shadow: 0 1px 2px rgba(30, 25, 20, .04), 0 4px 14px rgba(30, 25, 20, .05);
+  --danger: #B9474F;
   --on-accent: #FFFFFF;
 
-  /* Brand: the sunrise gradient from the logo. */
-  --brand-1: #6D3AED;
-  --brand-2: #F43F7A;
-  --brand-3: #FF9A3D;
-  --brand-gradient: linear-gradient(135deg, #6D3AED 0%, #F43F7A 55%, #FF9A3D 100%);
+  /* Brand: the dusk gradient from the logo (used sparingly). */
+  --brand-1: #4B3F8F;
+  --brand-2: #A9566F;
+  --brand-3: #D98A5F;
+  --brand-gradient: linear-gradient(135deg, #4B3F8F 0%, #A9566F 55%, #D98A5F 100%);
 
-  /* Per-tab colors (light mode). */
-  --c-home: #EA580C;    --c-home-soft: #FFEADB;
-  --c-gym: #E11D48;     --c-gym-soft: #FFE1E8;
-  --c-routine: #7C3AED; --c-routine-soft: #EEE6FF;
-  --c-budget: #059669;  --c-budget-soft: #DDF6EC;
-  --c-notes: #0284C7;   --c-notes-soft: #DDF1FC;
+  /* Per-tab colors (light mode): deep and dusty, never neon. */
+  --c-home: #B8673F;    --c-home-soft: #F5E9E1;
+  --c-gym: #A9566F;     --c-gym-soft: #F3E4E8;
+  --c-routine: #6B5FAE; --c-routine-soft: #ECE9F6;
+  --c-budget: #4C8669;  --c-budget-soft: #E3EFE8;
+  --c-notes: #477A9C;   --c-notes-soft: #E3EDF3;
 
   --accent: var(--c-home);
   --accent-soft: var(--c-home-soft);
@@ -52,21 +52,21 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0F0D1A;                     /* deep indigo night */
-    --panel: #1A1729;
-    --field: #241F36;
-    --border: #2F2945;
-    --text: #F4F1FB;
-    --dim: #A59FBA;
-    --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 24px rgba(0, 0, 0, .25);
-    --danger: #FF6B7A;
-    --on-accent: #140F22;              /* dark text on the bright tab colors */
+    --bg: #131315;                     /* soft charcoal */
+    --panel: #1B1B1E;
+    --field: #242428;
+    --border: #2E2E33;
+    --text: #ECEBEF;
+    --dim: #9C9AA3;
+    --shadow: none;
+    --danger: #E08A8F;
+    --on-accent: #17161A;              /* dark text on the soft tab colors */
 
-    --c-home: #FF8A4C;    --c-home-soft: #33201C;
-    --c-gym: #FF5C7E;     --c-gym-soft: #351A2A;
-    --c-routine: #A78BFA; --c-routine-soft: #2A2245;
-    --c-budget: #34D399;  --c-budget-soft: #14302A;
-    --c-notes: #38BDF8;   --c-notes-soft: #142B3D;
+    --c-home: #E0A27F;    --c-home-soft: #2A231F;
+    --c-gym: #D98FA3;     --c-gym-soft: #2A2125;
+    --c-routine: #A79DDB; --c-routine-soft: #24222E;
+    --c-budget: #86C0A1;  --c-budget-soft: #1E2824;
+    --c-notes: #8DB6D2;   --c-notes-soft: #1D252B;
   }
 }
 
@@ -91,14 +91,8 @@ html, body {
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
 
-/* Text painted with the sunrise gradient (the REBORN wordmark). */
-.brand-text {
-  background: var(--brand-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: var(--brand-2);
-}
+/* The REBORN wordmark: plain, calm ink next to the logo. */
+.brand-text { color: var(--text); }
 
 /* Buttons feel springy: a quick squish when pressed. Uses the separate
    `scale` property so it never fights Tailwind's translate transforms. */

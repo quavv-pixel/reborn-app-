@@ -77,6 +77,7 @@ try {
   await A.page.getByPlaceholder('Password', { exact: true }).fill('pw1');
   await A.page.getByPlaceholder('Confirm password').fill('pw1');
   await A.page.getByRole('button', { name: 'Create' }).click();
+  await A.page.getByRole('button', { name: 'Skip' }).click();
   await nav(A.page, 'Routine');
   await A.page.getByPlaceholder('New habit').fill('Stretch');
   await A.page.getByPlaceholder('New habit').press('Enter');

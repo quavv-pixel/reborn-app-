@@ -10,7 +10,7 @@
     "build:pages": "VITE_BASE=/reborn-app-/ npm run build",
     "preview": "vite preview",
     "start": "node server/server.js",
-    "test": "node test/security.test.js && node test/middleware.test.js && node test/sync.test.js && node test/stripe-webhook.test.js && node test/telegram.test.js && node test/habits.test.js && node test/progress.test.js && node test/gym.test.js && node test/build.test.js && node test/money.test.js",
+    "test": "node test/security.test.js && node test/middleware.test.js && node test/sync.test.js && node test/stripe-webhook.test.js && node test/telegram.test.js && node test/habits.test.js && node test/progress.test.js && node test/gym.test.js && node test/build.test.js && node test/money.test.js && node test/guide.test.js",
     "test:e2e": "npm run build && node test/e2e/app.e2e.mjs && node test/e2e/gym.e2e.mjs",
     "test:e2e:sync": "node scripts/test-e2e-sync.js",
     "test:db": "bash test/db/run.sh"

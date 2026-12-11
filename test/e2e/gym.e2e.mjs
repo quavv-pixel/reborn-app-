@@ -23,6 +23,7 @@ try {
   await page.getByPlaceholder('Password', { exact: true }).fill('pw1');
   await page.getByPlaceholder('Confirm password').fill('pw1');
   await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByTitle('Switch profile').waitFor();
 
   console.log('\n--- Gym book ---');

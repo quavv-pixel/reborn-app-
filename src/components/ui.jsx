@@ -1,7 +1,7 @@
 // Shared building blocks: Panel, Stat, ProgressBar, buttons, Header, BottomNav.
 // All colors come from the CSS variables in src/index.css (one palette,
 // light or dark following the phone's setting).
-import { Bell, BellOff, ChevronRight, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
+import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
@@ -135,7 +135,7 @@ export function BtnSecondary({ children, onClick, style }) {
   );
 }
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'gym', label: 'Gym', Icon: Dumbbell },
   { id: 'routine', label: 'Routine', Icon: ListChecks },
@@ -143,12 +143,18 @@ const NAV_ITEMS = [
   { id: 'notes', label: 'Notes', Icon: StickyNote },
 ];
 
-export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild }) {
+export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
     <header className="flex-shrink-0 z-10 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between">
         <span className="text-lg font-bold" style={{ letterSpacing: 3, color: 'var(--accent)' }}>REBORN</span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {onOpenGuide && (
+            <button onClick={onOpenGuide} aria-label="Guide: how to use REBORN" title="Guide" data-testid="guide-button"
+              className="p-2" style={{ color: 'var(--dim)', background: 'transparent' }}>
+              <CircleHelp size={17} />
+            </button>
+          )}
           <button onClick={onToggleNotifs} aria-label="Reminders"
             title={notifsEnabled ? (realPushArmed ? 'Reminders on, even with the app closed. Tap to pause' : 'Reminders on while the app is open. Tap to pause') : 'Turn on reminders'}
             className="p-2"

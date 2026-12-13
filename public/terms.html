@@ -9,17 +9,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#F6F4F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
 <title>REBORN — Terms of Service</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; background: #0a0a0a; color: #EAE6DF; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  :root { color-scheme: light dark; --bg:#F6F4F0; --text:#22212A; --body:#3A3942; --dim:#6B6873; --link:#9B4F66; --line:#E3DED6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131315; --text:#ECEBEF; --body:#CFCDD4; --dim:#9C9AA3; --link:#D98FA3; --line:#2E2E33; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
   main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
-  h1 { font-size: 28px; margin: 0 0 4px; color: #D9B36C; letter-spacing: 1px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 32px 0 8px; }
-  p, li { color: #CFCAC2; }
-  .dim { color: #8A857C; font-size: 14px; }
-  a { color: #D9B36C; }
+  p, li { color: var(--body); }
+  .dim { color: var(--dim); font-size: 14px; }
+  a { color: var(--link); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 </style>
 </head>
 <body>
@@ -41,7 +45,8 @@
 <ul>
   <li>Pro costs [PRICE] per [month / year], or [PRICE] once for lifetime access, shown at checkout.</li>
   <li>Subscriptions renew automatically until you cancel. You can cancel any time with "Manage subscription", and you keep Pro until the end of the period you paid for.</li>
-  <li>Refunds: [e.g. "If you're not happy, email us within 14 days of your first payment for a full refund."]</li>
+  <li>Refunds: see our <a href="./refund.html">Refund Policy</a>.</li>
+  <li>No hidden fees: the price you see at checkout is the full price (plus any sales tax shown there). We will never charge you for anything you didn't choose.</li>
   <li>Payments are processed by Stripe. We may change prices for future periods and will tell you before a change affects you.</li>
 </ul>
 
@@ -62,7 +67,7 @@
 
 <h2>Contact</h2>
 <p><a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
-<p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./">Back to REBORN</a></p>
+<p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./privacy.html#cookies">Cookies</a> · <a href="./terms.html">Terms of Service</a> · <a href="./refund.html">Refund Policy</a> · <a href="./">Back to REBORN</a></p>
 </main>
 </body>
 </html>

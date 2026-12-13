@@ -68,6 +68,8 @@ try {
   await panel(A.page).getByText('New here? Create an account').click();
   await A.page.getByPlaceholder('Email').fill(EMAIL);
   await A.page.getByPlaceholder(/Account password/).fill(PASS);
+  check('sign-up needs the 13+ / Terms checkbox', await A.page.getByTestId('signup-consent').evaluate(e => e.required));
+  await A.page.getByTestId('signup-consent').check();
   await A.page.getByRole('button', { name: 'Create account' }).click();
   await panel(A.page).getByText(EMAIL).waitFor({ timeout: 5000 });
   check('signed in after creating the account', await panel(A.page).getByText(EMAIL).isVisible());
@@ -149,6 +151,7 @@ try {
   await panel(B.page).getByText('New here? Create an account').click();
   await B.page.getByPlaceholder('Email').fill('stranger@example.com');
   await B.page.getByPlaceholder(/Account password/).fill('stranger-pass-1');
+  await B.page.getByTestId('signup-consent').check();
   await B.page.getByRole('button', { name: 'Create account' }).click();
   await panel(B.page).getByText('stranger@example.com').waitFor({ timeout: 5000 });
   await B.page.getByRole('button', { name: 'Me' }).click();
@@ -199,6 +202,7 @@ try {
   await panel(PC.page).getByText('New here? Create an account').click();
   await PC.page.getByPlaceholder('Email').fill('pc-user@example.com');
   await PC.page.getByPlaceholder(/Account password/).fill('pc-pass-123');
+  await PC.page.getByTestId('signup-consent').check();
   await PC.page.getByRole('button', { name: 'Create account' }).click();
   await panel(PC.page).getByText('Check your email').waitFor({ timeout: 5000 }).catch(() => {});
   check('after creating an account, the PC shows "Check your email"', await panel(PC.page).getByText('Check your email').isVisible());

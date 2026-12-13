@@ -34,11 +34,11 @@
   --brand-gradient: linear-gradient(135deg, #4B3F8F 0%, #A9566F 55%, #D98A5F 100%);
 
   /* Per-tab colors (light mode): deep and dusty, never neon. */
-  --c-home: #B8673F;    --c-home-soft: #F5E9E1;
-  --c-gym: #A9566F;     --c-gym-soft: #F3E4E8;
-  --c-routine: #6B5FAE; --c-routine-soft: #ECE9F6;
-  --c-budget: #4C8669;  --c-budget-soft: #E3EFE8;
-  --c-notes: #477A9C;   --c-notes-soft: #E3EDF3;
+  --c-home: #9C5735;    --c-home-soft: #F5E9E1;
+  --c-gym: #9B4F66;     --c-gym-soft: #F3E4E8;
+  --c-routine: #695EAC; --c-routine-soft: #ECE9F6;
+  --c-budget: #41735A;  --c-budget-soft: #E3EFE8;
+  --c-notes: #3F6D8C;   --c-notes-soft: #E3EDF3;
 
   --accent: var(--c-home);
   --accent-soft: var(--c-home-soft);
@@ -154,3 +154,9 @@ html:has(.app-shell), html:has(.app-shell) body {
 /* Swiping past the end of a row stops there instead of dragging the page. */
 .no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Zoom is allowed (accessibility). iPhones zoom into any text box whose text is
+   smaller than 16px, so on iPhones/iPads text boxes use at least 16px. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: max(16px, 1em) !important; }
+}

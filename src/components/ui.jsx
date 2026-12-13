@@ -116,9 +116,10 @@ export function CheckCircle({ on, onClick, label, decorative }) {
   );
 }
 
-export function BtnPrimary({ children, onClick, style, type }) {
+export function BtnPrimary({ children, onClick, style, type, ...rest }) {
   return (
     <button
+      {...rest}
       type={type}
       onClick={onClick}
       className="text-sm font-bold px-4 py-2.5"

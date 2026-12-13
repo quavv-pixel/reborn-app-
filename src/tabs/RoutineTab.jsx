@@ -127,7 +127,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
               onKeyDown={e => { if (e.key === 'Enter') handleAddHabit(); }}
             />
             <TimeField value={newHabitTime} onChange={setNewHabitTime} label="Reminder time (optional)" />
-            <BtnPrimary onClick={handleAddHabit} style={{ padding: '10px 12px' }}><Plus size={16} /></BtnPrimary>
+            <BtnPrimary aria-label="Add habit" onClick={handleAddHabit} style={{ padding: '10px 12px' }}><Plus size={16} /></BtnPrimary>
           </div>
         </Panel>
       </div>

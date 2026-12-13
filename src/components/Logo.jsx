@@ -30,7 +30,7 @@ export function LogoMark({ size = 28, title }) {
 // Mark + the REBORN wordmark in the gradient.
 export default function Logo({ size = 28, textSize = 20 }) {
   return (
-    <span className="flex items-center gap-2" aria-label="REBORN">
+    <span className="flex items-center gap-2" role="img" aria-label="REBORN">
       <LogoMark size={size} />
       <span aria-hidden="true" className="brand-text font-display" style={{ fontSize: textSize, fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1 }}>REBORN</span>
     </span>

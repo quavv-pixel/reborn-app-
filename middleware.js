@@ -208,7 +208,8 @@ export async function verifyFailCookie(secret, value, nowMs = Date.now()) {
 // visitors deciding whether to sign up all need them), so they skip the gate.
 export function isPublicPage(pathname) {
   return pathname === '/privacy' || pathname === '/privacy.html'
-    || pathname === '/terms' || pathname === '/terms.html';
+    || pathname === '/terms' || pathname === '/terms.html'
+    || pathname === '/refund' || pathname === '/refund.html';
 }
 
 export function isStaticAsset(pathname) {

@@ -33,6 +33,7 @@
   --brand-3: #D4A84B;
   --brand-gradient: linear-gradient(135deg, #F6DD92 0%, #D4A84B 50%, #9C7428 100%);
   --brand-ink: var(--text);            /* the REBORN wordmark */
+  --brand-metal: linear-gradient(90deg, #55575F 0%, #7A7C85 40%, #A47E2C 70%, #7E5E1C 100%);
 
   /* Per-tab colors (light mode): deep and dusty, never neon. */
   --c-home: #9C5735;    --c-home-soft: #F5E9E1;
@@ -60,6 +61,7 @@
     --text: #ECEBEF;
     --dim: #9C9AA3;
     --brand-ink: #E2C27A;              /* gold wordmark at night */
+    --brand-metal: linear-gradient(90deg, #F2F3F6 0%, #B9BBC3 45%, #E7C873 70%, #C9A04A 100%);
     --shadow: none;
     --danger: #E08A8F;
     --on-accent: #17161A;              /* dark text on the soft tab colors */
@@ -98,8 +100,14 @@ html, body {
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
 
-/* The REBORN wordmark: black in light mode, soft gold in dark mode. */
-.brand-text { color: var(--brand-ink); }
+/* The REBORN wordmark: silver flowing into gold. Brighter metals at night,
+   deeper ones by day so it stays readable on the light background. */
+.brand-text {
+  color: var(--brand-ink);               /* fallback if gradients on text aren't supported */
+  background: var(--brand-metal);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
 /* Buttons feel springy: a quick squish when pressed. Uses the separate
    `scale` property so it never fights Tailwind's translate transforms. */

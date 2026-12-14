@@ -7,6 +7,7 @@
 import { chromium } from 'playwright';
 import { startStaticServer } from './static-server.mjs';
 import { startFakeSupabase } from './fake-supabase.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 export const FAKE_PORT = 54329;
 let failures = 0;
@@ -60,10 +61,18 @@ const profileOpen = page => page.getByTitle('Switch profile');
 const EMAIL = 'tester@example.com';
 const PASS = 'correct-horse-9';
 
+// The built file that holds the Supabase library (the biggest download).
+const supabaseChunk = readdirSync('.e2e-build/assets')
+  .find(f => f.endsWith('.js') && readFileSync(`.e2e-build/assets/${f}`, 'utf8').includes('GoTrueClient'));
+const loadedSupabase = page => page.evaluate(name =>
+  performance.getEntriesByType('resource').some(r => r.name.includes(name)), supabaseChunk);
+
 try {
   console.log('\n--- Phone A: create an account, then a profile ---');
   const A = await newDevice();
   await panel(A.page).waitFor({ timeout: 5000 }).catch(() => {});
+  check('found the Supabase library file in the build', !!supabaseChunk);
+  check('a phone that never signed in does not download the sync library at startup', !(await loadedSupabase(A.page)));
   check('account panel shows when sync is configured', await panel(A.page).isVisible());
   await panel(A.page).getByText('New here? Create an account').click();
   await A.page.getByPlaceholder('Email').fill(EMAIL);
@@ -103,6 +112,7 @@ try {
     B.page.getByRole('button', { name: 'Sign in' }).click(),
   ]);
   await B.page.getByRole('button', { name: 'Me' }).waitFor({ timeout: 5000 });
+  check('a signed-in phone still loads the sync library at startup', await loadedSupabase(B.page));
   check('the profile from phone A appears on phone B', await B.page.getByRole('button', { name: 'Me' }).isVisible());
   await unlock(B.page, 'Me', 'pw1');
   check('the habit from phone A is on phone B', (await habitCount(B.page)) === '0/1');
@@ -214,6 +224,20 @@ try {
   await panel(PC.page).getByRole('button', { name: 'Sign out', exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
   check('the PC signs itself in once the email is confirmed anywhere', await panel(PC.page).getByRole('button', { name: 'Sign out', exact: true }).isVisible());
   await control('/__test__/config', { requireConfirm: false });
+
+  console.log('\n--- Password-reset email link opened on a fresh phone ---');
+  // What Supabase's reset email does: open the app with the session in the address.
+  const sess = await fetch(`${fake.url}/auth/v1/token?grant_type=password`, {
+    method: 'POST', body: JSON.stringify({ email: 'pc-user@example.com', password: 'pc-pass-123' }),
+  }).then(r => r.json());
+  const R = await browser.newContext({ viewport: { width: 430, height: 1000 } });
+  const RP = await R.newPage();
+  await RP.goto(`${site.url}#access_token=${sess.access_token}&refresh_token=${sess.refresh_token}`
+    + `&expires_in=3600&expires_at=${sess.expires_at}&token_type=bearer&type=recovery`);
+  await RP.getByText('Choose a new account password').waitFor({ timeout: 8000 }).catch(() => {});
+  check('a reset-password email link still opens "Choose a new account password"',
+    await RP.getByText('Choose a new account password').isVisible());
+  await R.close();
 
   console.log('\n--- Delete my account ---');
   await PC.page.getByRole('button', { name: 'Delete my account' }).waitFor({ timeout: 5000 });

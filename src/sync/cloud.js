@@ -14,6 +14,7 @@
 //
 // UI components subscribe() to get a `state` snapshot whenever it changes.
 import { createSyncEngine, mergeProfileLists } from './engine.js';
+import { AUTH_STORAGE_KEY, mightBeSignedIn } from './session.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -46,12 +47,34 @@ function client() {
     return Promise.reject(new Error('Cloud sync is not configured'));
   }
   if (!clientPromise) {
-    clientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
-      createClient(URL_, ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'reborn-auth' },
-      }));
+    clientPromise = import('@supabase/supabase-js').then(({ createClient }) => {
+      const sb = createClient(URL_, ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: AUTH_STORAGE_KEY },
+      });
+      // Listen for sign-in / sign-out / reset-link events from the moment
+      // the library exists, whether it loaded at startup or later from the
+      // Account form.
+      sb.auth.onAuthStateChange(onAuthChange);
+      return sb;
+    });
+    // A failed download (offline) must not stick: let the next call retry.
+    clientPromise.catch(() => { clientPromise = null; });
   }
   return clientPromise;
+}
+
+// Start downloading the library early (e.g. when someone taps the Account
+// email box) so signing in doesn't wait for it. Safe to call many times.
+export function preloadCloud() {
+  if (cloudConfigured) client().catch(() => {});
+}
+
+function onAuthChange(event, session) {
+  if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
+  if (event === 'SIGNED_OUT') set({ user: null, status: 'signed-out', paid: false });
+  if (session && session.user && (!state.user || state.user.id !== session.user.id)) {
+    set({ user: { id: session.user.id, email: session.user.email } });
+  }
 }
 
 export class NeedsPaymentError extends Error {}
@@ -164,14 +187,6 @@ let started = false;
 export async function startCloud() {
   if (!cloudConfigured || started) return;
   started = true;
-  const sb = await client();
-  sb.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
-    if (event === 'SIGNED_OUT') set({ user: null, status: 'signed-out', paid: false });
-    if (session && session.user && (!state.user || state.user.id !== session.user.id)) {
-      set({ user: { id: session.user.id, email: session.user.email } });
-    }
-  });
   // Pick up changes from other devices whenever the app comes back to the
   // front, and retry when the connection returns. (syncNow does nothing
   // while signed out, so these are safe to register up front.)
@@ -180,6 +195,11 @@ export async function startCloud() {
   });
   window.addEventListener('online', () => syncNow());
 
+  // Never signed in on this device and not opening an email link: don't
+  // download the library now (see session.js). The Account form loads it.
+  if (!mightBeSignedIn(window.location, localStorage)) { bannerArmed = true; return; }
+
+  const sb = await client();
   const { data } = await sb.auth.getSession();
   const user = data.session && data.session.user;
   if (!user) { bannerArmed = true; return; }

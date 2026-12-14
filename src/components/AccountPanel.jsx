@@ -165,6 +165,7 @@ export default function AccountPanel() {
         });
       }}>
         <input type="email" required autoComplete="email" placeholder="Email" value={email}
+          onFocus={cloud.preloadCloud}
           onChange={e => setEmail(e.target.value)} className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={field} />
         {mode !== 'reset' && (
           <input type="password" required minLength={8} placeholder="Account password (8+ characters)"

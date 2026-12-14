@@ -4,6 +4,7 @@
    Run: node test/sync.test.js (also part of `npm test`). */
 import assert from 'assert';
 import { createSyncEngine, mergeProfileLists, LEGACY_T } from '../src/sync/engine.js';
+import { mightBeSignedIn } from '../src/sync/session.js';
 
 let passed = 0, failed = 0;
 const test = async (name, fn) => {
@@ -187,6 +188,30 @@ await test('old plain-string entries are kept', () => {
 });
 await test('garbage input never throws', () => {
   assert.strictEqual(mergeProfileLists('not json', '{}'), '[]');
+});
+
+console.log('\nwhen to load the sync library at startup (session.js)');
+const store = obj => ({ get length() { return Object.keys(obj).length; }, key: i => Object.keys(obj)[i] ?? null });
+const at = (hash = '', search = '') => ({ hash, search });
+await test('never signed in, plain visit: do not load', () => {
+  assert.strictEqual(mightBeSignedIn(at(), store({ 'ops-log:__all__': '{}' })), false);
+});
+await test('saved sign-in on this device: load', () => {
+  assert.strictEqual(mightBeSignedIn(at(), store({ 'reborn-auth': '{}' })), true);
+  assert.strictEqual(mightBeSignedIn(at(), store({ 'reborn-auth-code-verifier': 'x' })), true);
+});
+await test('opened from a confirm or reset email: load', () => {
+  assert.strictEqual(mightBeSignedIn(at('#access_token=abc&type=recovery'), store({})), true);
+  assert.strictEqual(mightBeSignedIn(at('', '?code=123'), store({})), true);
+  assert.strictEqual(mightBeSignedIn(at('#error_description=Link+expired'), store({})), true);
+});
+await test('unrelated address bits do not count', () => {
+  assert.strictEqual(mightBeSignedIn(at('#home', '?tab=gym&barcode=1'), store({})), false);
+});
+await test('blocked storage (private mode) does not crash', () => {
+  const blocked = { get length() { throw new Error('denied'); }, key() { throw new Error('denied'); } };
+  assert.strictEqual(mightBeSignedIn(at(), blocked), false);
+  assert.strictEqual(mightBeSignedIn(at('#access_token=x'), blocked), true);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

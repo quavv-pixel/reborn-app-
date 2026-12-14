@@ -12,6 +12,7 @@ import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
 import { overview, recordTimeline, weeklySeries } from '../lib/gymStats.js';
 import { Trash2 } from 'lucide-react';
+import RestTimer, { REST_CHOICES, fmtClock } from '../components/RestTimer.jsx';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
 import { findInBook } from '../lib/gymBook.js';
 
@@ -54,10 +55,11 @@ function Stat({ value, label }) {
   );
 }
 
-export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
+export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, restSeconds, pickRestLength, rest, adjustRest, stopRest, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
   const { catalog } = useGymBook();
   const [editWeek, setEditWeek] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
+  const [restMenu, setRestMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [pickDay, setPickDay] = useState(false);
   const today = todayStr();
@@ -207,6 +209,24 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               aria-disabled={gExercise && (!timed || parseFloat(gMinutes) > 0) ? undefined : true} className="text-sm font-semibold px-4 py-2 flex-shrink-0"
               style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise && (!timed || parseFloat(gMinutes) > 0) ? 1 : 0.5 }}>Add</button>
           </div>
+          {rest && (
+            <RestTimer inline key={rest.end - rest.length * 1000} end={rest.end} length={rest.length}
+              onAdjust={adjustRest} onStop={stopRest} onPickLength={pickRestLength} />
+          )}
+          {pickRestLength && !timed && !rest && (
+            <div className="mt-2 text-xs flex items-center gap-1.5 flex-wrap" data-testid="rest-setting">
+              <button type="button" onClick={() => setRestMenu(m => !m)} aria-expanded={restMenu} style={dimText} className="py-1">
+                ⏱ Rest timer: <span style={{ color: 'var(--text)' }}>{restSeconds ? fmtClock(restSeconds) : 'Off'}</span> ▾
+              </button>
+              {restMenu && [...REST_CHOICES, 0].map(sec => (
+                <button key={sec} type="button" onClick={() => { pickRestLength(sec); setRestMenu(false); }}
+                  aria-pressed={sec === restSeconds} className="px-2.5 py-1"
+                  style={{ borderRadius: 999, border: `1px solid ${sec === restSeconds ? 'var(--accent)' : 'var(--border)'}`, color: sec === restSeconds ? 'var(--accent)' : 'var(--text)' }}>
+                  {sec ? fmtClock(sec) : 'Off'}
+                </button>
+              ))}
+            </div>
+          )}
         </Panel>
       </div>
 

@@ -5,6 +5,7 @@
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
+import { useState } from 'react';
 import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
@@ -66,6 +67,21 @@ function GetStarted({ steps, setTab }) {
   );
 }
 
+// Cards people can hide from Home ("Edit Home" at the bottom). The greeting
+// and today's habits always stay. Saved per profile, on this phone.
+const HOME_PARTS = [
+  ['mood', 'Mood'],
+  ['gym', 'Gym row'],
+  ['money', 'Money row'],
+  ['week', 'Your week'],
+  ['pinned', 'Pinned notes'],
+  ['quote', 'Quote'],
+];
+const hiddenKey = profile => `reborn:home-hidden:${profile}`;
+function loadHidden(profile) {
+  try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+
 export default function HomeTab({ runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
@@ -80,6 +96,14 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
   const savedPct = target ? Math.min(100, Math.round((saved / target) * 100)) : 0;
   const pinned = (notes || []).filter(n => n.pinned).slice(0, 3);
   const firstName = (profile || '').split(' ')[0];
+  const [hidden, setHidden] = useState(() => loadHidden(profile));
+  const [editing, setEditing] = useState(false);
+  const shows = part => !hidden.includes(part);
+  function togglePart(part) {
+    const next = hidden.includes(part) ? hidden.filter(p => p !== part) : [...hidden, part];
+    setHidden(next);
+    try { localStorage.setItem(hiddenKey(profile), JSON.stringify(next)); } catch { /* not important */ }
+  }
 
   const steps = [
     { label: 'Add your first habit', tab: 'routine', done: routine.habits.length > 0 },
@@ -114,7 +138,7 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
       {showStart && <GetStarted steps={steps} setTab={setTab} />}
 
       {/* 2. Mood */}
-      <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">
+      {shows('mood') && <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">
         <p className="text-xs font-medium mb-2 px-1" style={dimText}>
           {mood === undefined ? 'How are you feeling today?' : `Today you're feeling: ${MOOD_LABELS[mood]}`}
         </p>
@@ -127,7 +151,7 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* 3. Today */}
       <section className="mb-3 p-4" style={glassCard(20)} data-testid="home-today">
@@ -164,21 +188,21 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
             + {habits.length - MAX_HABITS} more in Routine
           </button>
         )}
-        <LinkRow icon={Dumbbell} testid="home-gym" onClick={() => setTab('gym')}
+        {shows('gym') && <LinkRow icon={Dumbbell} testid="home-gym" onClick={() => setTab('gym')}
           title={plan && plan !== 'Rest' ? `${plan} day` : 'Gym'}
           detail={todaySets.length
             ? `${todaySets.length} logged today · last: ${todaySets[0].exercise} ${workoutLine(todaySets[0])}`
-            : plan && plan !== 'Rest' ? 'Nothing logged yet. Tap to start.' : 'Rest day on your plan. Light walk?'} />
-        <LinkRow icon={Wallet} testid="home-money" onClick={() => setTab('budget')}
+            : plan && plan !== 'Rest' ? 'Nothing logged yet. Tap to start.' : 'Rest day on your plan. Light walk?'} />}
+        {shows('money') && <LinkRow icon={Wallet} testid="home-money" onClick={() => setTab('budget')}
           title={`${fmtMoney(saved)} saved`}
-          detail={target ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Set a savings goal'} />
+          detail={target ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Set a savings goal'} />}
       </section>
 
       {/* 4. Challenge, runs, week */}
       <ChallengeCard compact progress={challenge} onOpen={() => setTab('routine')} />
       <GoalRuns compact runs={runs} onOpen={() => setTab('routine')} />
 
-      <Panel title="Your week" right={
+      {shows('week') && <Panel title="Your week" right={
         <button onClick={shareProgress} className="flex items-center gap-1 text-xs px-2.5 py-1.5"
           style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
           <Share2 size={12} /> Share
@@ -194,10 +218,10 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
             ? `Best day: ${new Date(week.bestDay + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long' })}. Keep it going!`
             : 'Tick a habit or log a workout and your week fills in here.'}
         </p>
-      </Panel>
+      </Panel>}
 
       {/* 5. Pinned notes + thought */}
-      {pinned.length > 0 && (
+      {pinned.length > 0 && shows('pinned') && (
         <Panel title="📌 Pinned" right={
           <button onClick={() => setTab('notes')} className="text-xs" style={{ color: 'var(--accent)', background: 'transparent' }}>All notes</button>
         }>
@@ -214,10 +238,34 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
         </Panel>
       )}
 
-      <section className="mb-3 px-4 py-3" style={{ ...glassCard(20), background: 'transparent' }}>
+      {shows('quote') && <section className="mb-3 px-4 py-3" style={{ ...glassCard(20), background: 'transparent' }}>
         <p className="text-sm italic leading-relaxed">“{quote.text}”</p>
         <p className="text-xs mt-1" style={dimText}>{quote.author}</p>
-      </section>
+      </section>}
+
+      {editing ? (
+        <section className="mb-3 p-4" style={glassCard(20)} data-testid="edit-home">
+          <p className="text-sm font-semibold mb-1">Show on Home</p>
+          <p className="text-xs mb-3" style={dimText}>Turn off what you don't use. Your greeting and habits always stay.</p>
+          <div className="flex flex-wrap gap-2">
+            {HOME_PARTS.map(([part, label]) => (
+              <button key={part} type="button" onClick={() => togglePart(part)} aria-pressed={shows(part)}
+                className="text-sm px-3 py-1.5"
+                style={{ borderRadius: 999, border: `1px solid ${shows(part) ? 'var(--accent)' : 'var(--border)'}`, background: shows(part) ? 'var(--accent-soft)' : 'transparent', color: shows(part) ? 'var(--accent)' : 'var(--dim)' }}>
+                {shows(part) ? '✓ ' : ''}{label}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setEditing(false)} className="mt-3 text-sm font-semibold px-4 py-2"
+            style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12 }}>Done</button>
+        </section>
+      ) : (
+        <div className="text-center mb-2">
+          <button type="button" onClick={() => setEditing(true)} className="text-xs px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>
+            ✏️ Edit Home
+          </button>
+        </div>
+      )}
     </div>
   );
 }

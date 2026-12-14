@@ -21,6 +21,16 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
+// Ask the phone to keep REBORN's data even when it runs low on space.
+// Without this, a browser may quietly clear a website's saved data to free
+// room (Safari also does this to sites not opened in a while). Most phones
+// say yes automatically for apps on the Home Screen; a "no" changes nothing.
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted()
+    .then(already => already || navigator.storage.persist())
+    .catch(() => {});
+}
+
 function render() {
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

@@ -1,6 +1,6 @@
 // The app shell: owns all state + storage, then hands each tab what it needs.
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import TabTip from './components/TabTip.jsx';
 import { celebrate as confetti } from './lib/confetti.js';
 import { playerBuild } from './lib/build.js';
@@ -17,6 +17,7 @@ import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastW
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
+import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
@@ -610,6 +611,21 @@ export default function LifeTracker() {
   // so Undo goes back to before you started typing, not just one keystroke.
   // A change without `undo` (e.g. a money goal run adding savings from the
   // Routine tab) clears any pending Undo, so Undo can never roll that back.
+  // Gym rest timer: starts after each lift you add for today.
+  const [restSeconds, setRestSeconds] = useState(loadRestSeconds); // 0 = off
+  const [rest, setRest] = useState(null); // { end, length }
+  const stopRest = useCallback(() => setRest(null), []);
+  function pickRestLength(secs) {
+    setRestSeconds(secs); saveRestSeconds(secs);
+    setRest(r => (secs && r ? { end: Date.now() + secs * 1000, length: secs } : null));
+  }
+  function adjustRest(delta) {
+    setRest(r => {
+      if (!r) return r;
+      const end = Math.max(Date.now() + 1000, r.end + delta * 1000);
+      return { end, length: Math.max(r.length, Math.ceil((end - Date.now()) / 1000)) };
+    });
+  }
   const [budgetUndo, setBudgetUndo] = useState(null); // { label, key, before }
   const budgetUndoTimer = useRef(null);
   useEffect(() => () => clearTimeout(budgetUndoTimer.current), []);
@@ -654,6 +670,10 @@ export default function LifeTracker() {
     }
     if (isPersonalRecord(gym.workouts, gExercise.trim(), gWeight)) { confetti({ count: 50 }); celebrate(`🏆 New personal record: ${gExercise.trim()} ${gWeight} lb!`); }
     addWorkout({ date: gDate, exercise: gExercise.trim(), muscle: gMuscle, sets: gSets, reps: gReps, weight: gWeight });
+    if (restSeconds && gDate === todayStr()) {
+      unlockSound(); // must happen during the tap, or iPhones block the beep later
+      setRest({ end: Date.now() + restSeconds * 1000, length: restSeconds });
+    }
     // Deliberately not clearing exercise/sets/reps/weight — at the gym you're
     // usually logging several sets of the same lift back to back.
   }
@@ -1103,7 +1123,7 @@ export default function LifeTracker() {
       <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
-      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8">
+      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
         {/* Each tab's code downloads the first time you open it (faster start). */}
         {!guideSeen.tips[tab] && !showGuide && (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
@@ -1115,7 +1135,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
         )}
 
         {tab === 'routine' && (
@@ -1136,6 +1156,10 @@ export default function LifeTracker() {
         </Suspense>
       </main>
       </div>
+      {rest && tab !== 'gym' && (
+        <RestTimer key={rest.end - rest.length * 1000} end={rest.end} length={rest.length}
+          onAdjust={adjustRest} onStop={stopRest} onPickLength={pickRestLength} />
+      )}
       <BottomNav tab={tab} setTab={setTab} />
     </div>
   );

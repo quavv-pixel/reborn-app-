@@ -32,6 +32,8 @@ async function newDevice() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // The safety rules (Content Security Policy) must never block the app itself.
+  page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|connect|apply)/i.test(m.text())) errors.push('CSP: ' + m.text()); });
   return { ctx, page, errors };
 }
 
@@ -444,6 +446,23 @@ try {
   await page.getByText('Log a set').first().waitFor({ timeout: 5000 }).catch(() => {}); // the tab loads on demand
   check('the Gym row opens the Gym tab', await page.getByText('Log a set').first().isVisible());
 
+  console.log('\n--- Edit Home ---');
+  await nav(page, 'Home');
+  await page.getByRole('button', { name: /Edit Home/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Quote/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Mood/ }).click();
+  check('hiding Mood removes it from Home', await page.getByTestId('home-mood').count() === 0);
+  check('habits always stay on Home', await page.getByTestId('home-today').count() === 1);
+  await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  await page.getByTestId('home-today').waitFor({ timeout: 8000 });
+  check('hidden cards stay hidden after reopening', await page.getByTestId('home-mood').count() === 0);
+  await page.getByRole('button', { name: /Edit Home/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Mood/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Quote/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
+  check('turning Mood back on shows it again', await page.getByTestId('home-mood').count() === 1);
+
   console.log('\n--- Weekly is gone ---');
   check('no Weekly tab', (await page.getByRole('button', { name: 'Weekly' }).count()) === 0);
 
@@ -597,6 +616,8 @@ try {
   await C.ctx.setOffline(false);
 
   check('no JavaScript errors on the first device', A.errors.length === 0);
+  check('the app has safety rules (Content Security Policy)',
+    (await A.page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') || '').includes("object-src 'none'"));
   if (A.errors.length || B.errors.length) console.log('errors:', [...A.errors, ...B.errors]);
 } catch (e) {
   failures++;

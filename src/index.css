@@ -27,11 +27,12 @@
   --danger: #B9474F;
   --on-accent: #FFFFFF;
 
-  /* Brand: the dusk gradient from the logo (used sparingly). */
-  --brand-1: #4B3F8F;
-  --brand-2: #A9566F;
-  --brand-3: #D98A5F;
-  --brand-gradient: linear-gradient(135deg, #4B3F8F 0%, #A9566F 55%, #D98A5F 100%);
+  /* Brand: the black, silver and gold of the logo (used sparingly). */
+  --brand-1: #0B0B0D;
+  --brand-2: #A9ABB3;
+  --brand-3: #D4A84B;
+  --brand-gradient: linear-gradient(135deg, #F6DD92 0%, #D4A84B 50%, #9C7428 100%);
+  --brand-ink: var(--text);            /* the REBORN wordmark */
 
   /* Per-tab colors (light mode): deep and dusty, never neon. */
   --c-home: #9C5735;    --c-home-soft: #F5E9E1;
@@ -58,6 +59,7 @@
     --border: #2E2E33;
     --text: #ECEBEF;
     --dim: #9C9AA3;
+    --brand-ink: #E2C27A;              /* gold wordmark at night */
     --shadow: none;
     --danger: #E08A8F;
     --on-accent: #17161A;              /* dark text on the soft tab colors */
@@ -76,6 +78,11 @@
 [data-tab="routine"] { --accent: var(--c-routine); --accent-soft: var(--c-routine-soft); }
 [data-tab="budget"]  { --accent: var(--c-budget);  --accent-soft: var(--c-budget-soft); }
 [data-tab="notes"]   { --accent: var(--c-notes);   --accent-soft: var(--c-notes-soft); }
+/* The welcome / profile screen wears the logo's colors: black and gold. */
+.brand-zone { --accent: #16161A; --accent-soft: #EFE6D2; --on-accent: #E9C77A; }
+@media (prefers-color-scheme: dark) {
+  .brand-zone { --accent: #D4A84B; --accent-soft: #2A2418; --on-accent: #111114; }
+}
 
 html, body {
   background: var(--bg);
@@ -91,8 +98,8 @@ html, body {
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
 
-/* The REBORN wordmark: plain, calm ink next to the logo. */
-.brand-text { color: var(--text); }
+/* The REBORN wordmark: black in light mode, soft gold in dark mode. */
+.brand-text { color: var(--brand-ink); }
 
 /* Buttons feel springy: a quick squish when pressed. Uses the separate
    `scale` property so it never fights Tailwind's translate transforms. */

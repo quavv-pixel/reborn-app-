@@ -9,7 +9,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 40% at 50% -5%, rgba(169,86,111,.10), transparent 70%), var(--bg)', color: 'var(--text)' }}>
+      <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 40% at 50% -5%, rgba(212,168,75,.10), transparent 70%), var(--bg)', color: 'var(--text)' }}>
         <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 32px))' }}>
           <LogoMark size={72} />
           <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>

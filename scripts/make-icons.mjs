@@ -1,5 +1,5 @@
-// Draws the REBORN app icons from the logo (a silver "R" whose leg is a gold
-// check mark, on black), the same drawing as src/components/Logo.jsx (both
+// Draws the REBORN app icons from the logo (a gold ring with two "level up"
+// arrows rising out of it, on black), the same drawing as src/components/Logo.jsx (both
 // read src/lib/logoMark.js).
 // Run after changing the logo:  node scripts/make-icons.mjs
 // Needs Playwright's Chromium (already used by the e2e tests).

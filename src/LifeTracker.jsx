@@ -1123,7 +1123,7 @@ export default function LifeTracker() {
       <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
-      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest ? 96 : undefined }}>
+      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
         {/* Each tab's code downloads the first time you open it (faster start). */}
         {!guideSeen.tips[tab] && !showGuide && (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
@@ -1135,7 +1135,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
         )}
 
         {tab === 'routine' && (
@@ -1156,7 +1156,7 @@ export default function LifeTracker() {
         </Suspense>
       </main>
       </div>
-      {rest && (
+      {rest && tab !== 'gym' && (
         <RestTimer key={rest.end - rest.length * 1000} end={rest.end} length={rest.length}
           onAdjust={adjustRest} onStop={stopRest} onPickLength={pickRestLength} />
       )}

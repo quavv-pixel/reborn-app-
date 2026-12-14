@@ -32,6 +32,8 @@ async function newDevice() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // The safety rules (Content Security Policy) must never block the app itself.
+  page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|connect|apply)/i.test(m.text())) errors.push('CSP: ' + m.text()); });
   return { ctx, page, errors };
 }
 
@@ -614,6 +616,8 @@ try {
   await C.ctx.setOffline(false);
 
   check('no JavaScript errors on the first device', A.errors.length === 0);
+  check('the app has safety rules (Content Security Policy)',
+    (await A.page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') || '').includes("object-src 'none'"));
   if (A.errors.length || B.errors.length) console.log('errors:', [...A.errors, ...B.errors]);
 } catch (e) {
   failures++;

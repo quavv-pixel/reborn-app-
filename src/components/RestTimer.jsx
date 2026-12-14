@@ -56,7 +56,9 @@ function beep() {
 }
 
 // end: when the rest finishes (ms). length: the full rest, in seconds.
-export default function RestTimer({ end, length, onAdjust, onStop, onPickLength }) {
+// inline: drawn inside the Gym "Log a set" card (so it never covers the Add
+// button); otherwise it floats above the bottom menu on the other tabs.
+export default function RestTimer({ end, length, onAdjust, onStop, onPickLength, inline = false }) {
   const [now, setNow] = useState(() => Date.now());
   const [picking, setPicking] = useState(false);
   const left = (end - now) / 1000;
@@ -79,18 +81,20 @@ export default function RestTimer({ end, length, onAdjust, onStop, onPickLength 
 
   // Lift any Undo bar above this one so they never cover each other.
   useEffect(() => {
+    if (inline) return undefined;
     document.documentElement.style.setProperty('--rest-bar', '64px');
     return () => document.documentElement.style.removeProperty('--rest-bar');
-  }, []);
+  }, [inline]);
 
   const pct = done ? 100 : Math.min(100, Math.max(0, (1 - left / length) * 100));
   const small = 'text-xs font-semibold px-2.5 py-1.5 flex-shrink-0';
-  const smallStyle = { borderRadius: 999, background: 'var(--field)', color: 'var(--text)' };
+  const smallStyle = { borderRadius: 999, background: inline ? 'var(--panel)' : 'var(--field)', color: 'var(--text)' };
 
-  return (
-    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
+  const box = (
       <div className="w-full max-w-md overflow-hidden" role="timer" aria-live="off" data-testid="rest-timer"
-        style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 18, boxShadow: '0 6px 24px rgba(0,0,0,.25)' }}>
+        style={inline
+          ? { background: 'var(--field)', borderRadius: 14, marginTop: 10 }
+          : { background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 18, boxShadow: '0 6px 24px rgba(0,0,0,.25)' }}>
         <div className="flex items-center gap-2 pl-4 pr-2 py-2">
           {done ? (
             <span className="flex-1 text-sm font-semibold" role="status" data-testid="rest-done" style={{ color: 'var(--accent)' }}>Rest over: next set! 💪</span>
@@ -123,6 +127,11 @@ export default function RestTimer({ end, length, onAdjust, onStop, onPickLength 
           <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', transition: 'width .25s linear' }} />
         </div>
       </div>
+  );
+  if (inline) return box;
+  return (
+    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
+      {box}
     </div>
   );
 }

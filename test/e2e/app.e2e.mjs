@@ -565,7 +565,7 @@ try {
   check('restored profile has the note', await B.page.getByText(/Remember the (oat )?milk/).first().isVisible());
   check('no JavaScript errors on the new device', B.errors.length === 0);
 
-  console.log('\n--- Follows the phone\'s light / dark mode ---');
+  console.log('\n--- Black & gold theme on every phone ---');
   const bgIn = async scheme => {
     const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 390, height: 844 } });
     const p = await ctx.newPage();
@@ -576,8 +576,8 @@ try {
     return { bg, pickers };
   };
   const light = await bgIn('light'), dark = await bgIn('dark');
-  check('light mode phone gets the light background', light.bg === 'rgb(246, 244, 240)');
-  check('dark mode phone gets the dark background', dark.bg === 'rgb(19, 19, 21)');
+  check('a phone in Light Mode still gets the black theme', light.bg === 'rgb(14, 14, 16)');
+  check('a phone in Dark Mode gets the black theme', dark.bg === 'rgb(14, 14, 16)');
   check('no theme picker any more', light.pickers === 0 && dark.pickers === 0);
 
   console.log('\n--- Fits a small phone screen (no sideways scrolling) ---');

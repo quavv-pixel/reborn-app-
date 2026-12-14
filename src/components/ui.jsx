@@ -172,7 +172,7 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
               className="text-sm font-bold flex items-center gap-1 px-3"
               style={{ height: 36, background: 'var(--field)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
               <span className="text-[10px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
-              {ovrChange > 0 && <span className="text-[10px]" style={{ color: 'var(--c-budget)' }} aria-hidden="true">▲</span>}
+              {ovrChange > 0 && <span className="text-[10px]" style={{ color: 'var(--good)' }} aria-hidden="true">▲</span>}
               {ovrChange < 0 && <span className="text-[10px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}

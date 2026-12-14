@@ -8,7 +8,7 @@ import {
   makeFailCookie, verifyFailCookie, isStaticAsset, isPublicPage, LOCKOUT_LIMIT, LOCKOUT_WINDOW_MS,
 } from '../middleware.js';
 import middleware, { clock } from '../middleware.js';
-import discordPost from '../api/discord-post.js';
+import discordPost, { cronKeyFrom } from '../api/discord-post.js';
 
 let passed = 0, failed = 0;
 const test = async (name, fn) => {
@@ -180,7 +180,7 @@ await test('pages do NOT bypass', () => {
 
 console.log('\nisPublicPage (legal pages skip the gate)');
 await test('privacy and terms are public', () => {
-  for (const p of ['/privacy', '/privacy.html', '/terms', '/terms.html']) assert.strictEqual(isPublicPage(p), true, p);
+  for (const p of ['/privacy', '/privacy.html', '/terms', '/terms.html', '/refund', '/refund.html']) assert.strictEqual(isPublicPage(p), true, p);
 });
 await test('the app itself is not', () => {
   for (const p of ['/', '/code', '/privacy-ish']) assert.strictEqual(isPublicPage(p), false, p);
@@ -256,6 +256,58 @@ await test('Discord poster refuses to post a code made without a secret', () => 
     assert.strictEqual(res.status, 500);
   } finally { delete process.env.DISCORD_WEBHOOK_URL; delete process.env.CRON_KEY; }
 }));
+
+// The Discord poster with a fake Discord: records what would be posted.
+async function withDiscord(fn) {
+  const realFetch = globalThis.fetch;
+  const posts = [];
+  globalThis.fetch = async (url, init) => { posts.push({ url, body: init && init.body }); return new Response(null, { status: 204 }); };
+  process.env.DISCORD_WEBHOOK_URL = 'https://discord.test/hook'; process.env.CRON_KEY = 'cron-key-123';
+  try {
+    return await withEnv({ REBORN_ROTATE_SECRET: 's' }, () => fn(posts));
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.DISCORD_WEBHOOK_URL; delete process.env.CRON_KEY;
+  }
+}
+await test('Discord poster: the key in an Authorization header posts, with no warning', () => withDiscord(async posts => {
+  const res = await discordPost(req('/api/discord-post', { authorization: 'Bearer cron-key-123' }));
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(await res.text(), 'posted');
+  assert.strictEqual(posts.length, 1);
+  assert.match(posts[0].body, /guest code/);
+}));
+await test('Discord poster: the old ?key= address still posts, but warns to switch', () => withDiscord(async posts => {
+  const res = await discordPost(req('/api/discord-post?key=cron-key-123'));
+  assert.strictEqual(res.status, 200);
+  assert.match(await res.text(), /^posted\nWarning: the key is in the web address/);
+  assert.strictEqual(posts.length, 1);
+}));
+await test('Discord poster: a wrong or missing key posts nothing', () => withDiscord(async posts => {
+  for (const r of [
+    req('/api/discord-post'),
+    req('/api/discord-post', { authorization: 'Bearer wrong' }),
+    req('/api/discord-post', { authorization: 'Bearer ' }),
+    req('/api/discord-post', { authorization: 'Basic cron-key-123' }),
+    req('/api/discord-post?key=wrong'),
+    req('/api/discord-post?key='),
+  ]) assert.strictEqual((await discordPost(r)).status, 403);
+  assert.strictEqual(posts.length, 0);
+}));
+await test('Discord poster: the reply never contains the guest code', () => withDiscord(async posts => {
+  const res = await discordPost(req('/api/discord-post', { authorization: 'Bearer cron-key-123' }));
+  const code = (/`([^`]+)`/.exec(posts[0].body) || [])[1];
+  assert.ok(code, 'a code was posted to Discord');
+  assert.ok(!(await res.text()).includes(code));
+}));
+await test('the site password gate lets the Discord poster\'s Bearer header through', () => withEnv({ REBORN_PASS: 'p', REBORN_ROTATE_SECRET: 's' }, async () => {
+  assert.strictEqual(await middleware(req('/api/discord-post', { authorization: 'Bearer cron-key-123' })), undefined);
+}));
+await test('cronKeyFrom: header wins over the address', () => {
+  assert.deepStrictEqual(cronKeyFrom(req('/x?key=a', { authorization: 'Bearer b' })), { key: 'b', inUrl: false });
+  assert.deepStrictEqual(cronKeyFrom(req('/x?key=a')), { key: 'a', inUrl: true });
+  assert.deepStrictEqual(cronKeyFrom(req('/x')), { key: '', inUrl: false });
+});
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

@@ -203,7 +203,8 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
                   value={value} onChange={e => set(e.target.value)} placeholder={ph} />
               </label>
             ))}
-            <button onClick={handleAddWorkout} aria-label={timed ? 'Add cardio' : 'Add lift'} className="text-sm font-semibold px-4 py-2 flex-shrink-0"
+            <button onClick={handleAddWorkout} aria-label={timed ? 'Add cardio' : 'Add lift'}
+              aria-disabled={gExercise && (!timed || parseFloat(gMinutes) > 0) ? undefined : true} className="text-sm font-semibold px-4 py-2 flex-shrink-0"
               style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise && (!timed || parseFloat(gMinutes) > 0) ? 1 : 0.5 }}>Add</button>
           </div>
         </Panel>

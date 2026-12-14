@@ -3,11 +3,16 @@
 // reads the very same on-device data — every lift logged in REBORN shows up
 // here straight away. With cloud sync on, it also pulls the latest from the
 // account first, so it's current on a device that hasn't opened REBORN today.
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/outfit';
 import '../index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import GymProgress from './GymProgress.jsx';
 import { cloudConfigured, startCloud } from '../sync/cloud.js';
+
+// Gym Progress wears the Gym tab's color.
+document.documentElement.dataset.tab = 'gym';
 
 // Same service worker as REBORN (it covers the whole site), so this app
 // opens offline too once it's been visited.

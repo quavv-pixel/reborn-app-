@@ -34,6 +34,7 @@ export default function AccountPanel() {
   const [mode, setMode] = useState('signin'); // signin | signup | reset
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false); // sign-up: 13+ and accepts Terms/Privacy
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -89,7 +90,13 @@ export default function AccountPanel() {
         </div>
         {s.status === 'needs-payment' && upgrade && (
           <a href={upgrade} className="block text-center text-sm font-medium px-3 py-2 mb-3 rounded-full"
-            style={{ background: 'var(--accent)', color: 'var(--bg)' }}>Upgrade to Pro</a>
+            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Upgrade to Pro</a>
+        )}
+        {s.status === 'needs-payment' && upgrade && (
+          <p className="text-[11px] -mt-1 mb-3 text-center" style={dimText}>
+            You'll see the full price before you pay. Cancel any time.{' '}
+            <a href={`${import.meta.env.BASE_URL}refund.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Refund policy</a>
+          </p>
         )}
         <div className="flex flex-wrap gap-3 text-xs">
           <button onClick={() => run(cloud.syncNow)} disabled={busy} style={{ color: 'var(--accent)' }}>Sync now</button>
@@ -158,11 +165,24 @@ export default function AccountPanel() {
         });
       }}>
         <input type="email" required autoComplete="email" placeholder="Email" value={email}
+          onFocus={cloud.preloadCloud}
           onChange={e => setEmail(e.target.value)} className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={field} />
         {mode !== 'reset' && (
           <input type="password" required minLength={8} placeholder="Account password (8+ characters)"
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password}
             onChange={e => setPassword(e.target.value)} className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={field} />
+        )}
+        {mode === 'signup' && (
+          <label className="flex items-start gap-2 text-xs mb-3 text-left" style={dimText}>
+            <input type="checkbox" required checked={agreed} onChange={e => setAgreed(e.target.checked)}
+              data-testid="signup-consent" className="mt-0.5" style={{ width: 18, height: 18, accentColor: 'var(--accent)', flexShrink: 0 }} />
+            <span>
+              I'm 13 or older and I agree to the{' '}
+              <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
+              {' '}and{' '}
+              <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy Policy</a>.
+            </span>
+          </label>
         )}
         <BtnPrimary style={{ width: '100%', opacity: busy ? 0.6 : 1 }}>
           {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}

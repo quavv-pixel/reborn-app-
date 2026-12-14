@@ -1,19 +1,19 @@
 // Fonts, themes, defaults, quotes and the exercise library — plain data, no React.
-// One font family everywhere (Inter, falling back to the phone's own system
-// font). The old monospace / serif / poster fonts are gone; these names stay
-// so nothing that imports them breaks.
-export const SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+// Two fonts, both bundled with the app (so they work offline): Nunito, round
+// and friendly, for reading; Outfit, bold and sporty, for headings and big
+// numbers. They fall back to the phone's own system font.
+export const SANS = "'Nunito Variable', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 export const MONO = SANS;
-export const DISPLAY = SANS;
-export const WEEK_DISPLAY = SANS;
+export const DISPLAY = "'Outfit Variable', 'Outfit', " + SANS;
+export const WEEK_DISPLAY = DISPLAY;
 
 // iOS-style shapes: soft rounded corners + a bit more breathing room than the
 // original sharp-edged layout, applied globally regardless of which color
 // theme is active. RADIUS is for card-level containers (Panel, Meter, the
 // grouped nav list); RADIUS_SM matches the global input/select/button rule
 // below so small chips, fields, and list rows all read as one consistent shape.
-export const RADIUS = 14;
-export const RADIUS_SM = 10;
+export const RADIUS = 18;
+export const RADIUS_SM = 12;
 
 // Colors now live in src/index.css: one natural palette, light + dark.
 

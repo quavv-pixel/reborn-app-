@@ -1,4 +1,6 @@
 import './storage.js'; // must run before App.jsx, which calls window.storage on load
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/outfit';
 import './index.css'; // Tailwind — the component's className utilities need this
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -6,6 +8,7 @@ import LifeTracker from './LifeTracker.jsx';
 import { ErrorBoundary, initMonitoring } from './monitoring.jsx';
 import { cloudConfigured, startCloud } from './sync/cloud.js';
 import { CloudOverlay } from './components/AccountPanel.jsx';
+import SaveProblem from './components/SaveProblem.jsx';
 
 initMonitoring();
 
@@ -24,6 +27,7 @@ function render() {
       <ErrorBoundary>
         <LifeTracker />
         <CloudOverlay />
+        <SaveProblem />
       </ErrorBoundary>
     </React.StrictMode>
   );

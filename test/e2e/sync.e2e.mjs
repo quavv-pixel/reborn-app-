@@ -7,6 +7,7 @@
 import { chromium } from 'playwright';
 import { startStaticServer } from './static-server.mjs';
 import { startFakeSupabase } from './fake-supabase.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 export const FAKE_PORT = 54329;
 let failures = 0;
@@ -60,14 +61,24 @@ const profileOpen = page => page.getByTitle('Switch profile');
 const EMAIL = 'tester@example.com';
 const PASS = 'correct-horse-9';
 
+// The built file that holds the Supabase library (the biggest download).
+const supabaseChunk = readdirSync('.e2e-build/assets')
+  .find(f => f.endsWith('.js') && readFileSync(`.e2e-build/assets/${f}`, 'utf8').includes('GoTrueClient'));
+const loadedSupabase = page => page.evaluate(name =>
+  performance.getEntriesByType('resource').some(r => r.name.includes(name)), supabaseChunk);
+
 try {
   console.log('\n--- Phone A: create an account, then a profile ---');
   const A = await newDevice();
   await panel(A.page).waitFor({ timeout: 5000 }).catch(() => {});
+  check('found the Supabase library file in the build', !!supabaseChunk);
+  check('a phone that never signed in does not download the sync library at startup', !(await loadedSupabase(A.page)));
   check('account panel shows when sync is configured', await panel(A.page).isVisible());
   await panel(A.page).getByText('New here? Create an account').click();
   await A.page.getByPlaceholder('Email').fill(EMAIL);
   await A.page.getByPlaceholder(/Account password/).fill(PASS);
+  check('sign-up needs the 13+ / Terms checkbox', await A.page.getByTestId('signup-consent').evaluate(e => e.required));
+  await A.page.getByTestId('signup-consent').check();
   await A.page.getByRole('button', { name: 'Create account' }).click();
   await panel(A.page).getByText(EMAIL).waitFor({ timeout: 5000 });
   check('signed in after creating the account', await panel(A.page).getByText(EMAIL).isVisible());
@@ -77,6 +88,7 @@ try {
   await A.page.getByPlaceholder('Password', { exact: true }).fill('pw1');
   await A.page.getByPlaceholder('Confirm password').fill('pw1');
   await A.page.getByRole('button', { name: 'Create' }).click();
+  await A.page.getByRole('button', { name: 'Skip' }).click();
   await nav(A.page, 'Routine');
   await A.page.getByPlaceholder('New habit').fill('Stretch');
   await A.page.getByPlaceholder('New habit').press('Enter');
@@ -100,6 +112,7 @@ try {
     B.page.getByRole('button', { name: 'Sign in' }).click(),
   ]);
   await B.page.getByRole('button', { name: 'Me' }).waitFor({ timeout: 5000 });
+  check('a signed-in phone still loads the sync library at startup', await loadedSupabase(B.page));
   check('the profile from phone A appears on phone B', await B.page.getByRole('button', { name: 'Me' }).isVisible());
   await unlock(B.page, 'Me', 'pw1');
   check('the habit from phone A is on phone B', (await habitCount(B.page)) === '0/1');
@@ -123,6 +136,30 @@ try {
   await A.page.getByTitle('Switch profile').waitFor();
   await nav(A.page, 'Notes');
   check('after Refresh, phone A shows phone B\'s note', await A.page.getByText('Written on phone B').isVisible());
+
+  console.log('\n--- Phone B is out of space: nothing half-saved gets uploaded ---');
+  await nav(B.page, 'Notes');
+  await waitSynced(B.page);
+  const notesRow = async () => JSON.stringify((await cloudRows(EMAIL)).find(r => r.key === 'p:Me:notes-data') || null);
+  const notesInCloud = await notesRow();
+  await B.page.evaluate(() => {
+    window.__realSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'ops-log:__all__') throw new DOMException('full', 'QuotaExceededError');
+      return window.__realSetItem.call(this, k, v);
+    };
+  });
+  await B.page.locator('textarea').first().fill('Unsaved on a full phone');
+  await B.page.getByRole('button', { name: 'Save note' }).click();
+  await B.page.waitForTimeout(5000); // well past the 0.5 s save + 2 s upload delays
+  check('a change the phone could not save is not uploaded, and the cloud copy is untouched',
+    (await notesRow()) === notesInCloud);
+  await B.page.evaluate(() => { Storage.prototype.setItem = window.__realSetItem; });
+  await B.page.getByRole('button', { name: 'Try again' }).click();
+  await waitSynced(B.page).catch(() => {});
+  await B.page.waitForFunction(() => !Object.values(JSON.parse(localStorage.getItem('ops-log:__sync_meta__') || '{}')).some(x => x.dirty), null, { timeout: 8000 }).catch(() => {});
+  await B.page.waitForTimeout(2500);
+  check('once it is saved, it uploads', (await cloudRows(EMAIL)).some(r => (r.value || '').includes('Unsaved on a full phone')));
 
   console.log('\n--- Forgot a profile password: reset with the account password ---');
   await B.page.getByTitle('Switch profile').click();
@@ -148,6 +185,7 @@ try {
   await panel(B.page).getByText('New here? Create an account').click();
   await B.page.getByPlaceholder('Email').fill('stranger@example.com');
   await B.page.getByPlaceholder(/Account password/).fill('stranger-pass-1');
+  await B.page.getByTestId('signup-consent').check();
   await B.page.getByRole('button', { name: 'Create account' }).click();
   await panel(B.page).getByText('stranger@example.com').waitFor({ timeout: 5000 });
   await B.page.getByRole('button', { name: 'Me' }).click();
@@ -198,6 +236,7 @@ try {
   await panel(PC.page).getByText('New here? Create an account').click();
   await PC.page.getByPlaceholder('Email').fill('pc-user@example.com');
   await PC.page.getByPlaceholder(/Account password/).fill('pc-pass-123');
+  await PC.page.getByTestId('signup-consent').check();
   await PC.page.getByRole('button', { name: 'Create account' }).click();
   await panel(PC.page).getByText('Check your email').waitFor({ timeout: 5000 }).catch(() => {});
   check('after creating an account, the PC shows "Check your email"', await panel(PC.page).getByText('Check your email').isVisible());
@@ -209,6 +248,20 @@ try {
   await panel(PC.page).getByRole('button', { name: 'Sign out', exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
   check('the PC signs itself in once the email is confirmed anywhere', await panel(PC.page).getByRole('button', { name: 'Sign out', exact: true }).isVisible());
   await control('/__test__/config', { requireConfirm: false });
+
+  console.log('\n--- Password-reset email link opened on a fresh phone ---');
+  // What Supabase's reset email does: open the app with the session in the address.
+  const sess = await fetch(`${fake.url}/auth/v1/token?grant_type=password`, {
+    method: 'POST', body: JSON.stringify({ email: 'pc-user@example.com', password: 'pc-pass-123' }),
+  }).then(r => r.json());
+  const R = await browser.newContext({ viewport: { width: 430, height: 1000 } });
+  const RP = await R.newPage();
+  await RP.goto(`${site.url}#access_token=${sess.access_token}&refresh_token=${sess.refresh_token}`
+    + `&expires_in=3600&expires_at=${sess.expires_at}&token_type=bearer&type=recovery`);
+  await RP.getByText('Choose a new account password').waitFor({ timeout: 8000 }).catch(() => {});
+  check('a reset-password email link still opens "Choose a new account password"',
+    await RP.getByText('Choose a new account password').isVisible());
+  await R.close();
 
   console.log('\n--- Delete my account ---');
   await PC.page.getByRole('button', { name: 'Delete my account' }).waitFor({ timeout: 5000 });

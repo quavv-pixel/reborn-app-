@@ -9,19 +9,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#F6F4F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
 <title>REBORN — Privacy Policy</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; background: #0a0a0a; color: #EAE6DF; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  :root { color-scheme: light dark; --bg:#F6F4F0; --text:#22212A; --body:#3A3942; --dim:#6B6873; --link:#9B4F66; --line:#E3DED6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131315; --text:#ECEBEF; --body:#CFCDD4; --dim:#9C9AA3; --link:#D98FA3; --line:#2E2E33; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
   main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
-  h1 { font-size: 28px; margin: 0 0 4px; color: #D9B36C; letter-spacing: 1px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 32px 0 8px; }
-  p, li { color: #CFCAC2; }
-  .dim { color: #8A857C; font-size: 14px; }
-  a { color: #D9B36C; }
+  p, li { color: var(--body); }
+  .dim { color: var(--dim); font-size: 14px; }
+  a { color: var(--link); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #2a2a2e; vertical-align: top; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 </style>
 </head>
 <body>
@@ -68,6 +70,22 @@
 </ul>
 <p>Each handles data under its own privacy policy and only for the job above.</p>
 
+<h2 id="cookies">Cookies and on-device storage</h2>
+<p>REBORN does not use advertising or tracking cookies, and we don't follow you across other websites.</p>
+<ul>
+  <li><strong>On your device (needed for the app to work):</strong> your profiles and tracker data, your sign-in session if you made an account, and small settings like "tip already seen". These are stored in your browser's local storage. You can remove them by deleting a profile, signing out and clearing the device, or clearing your browser's site data.</li>
+  <li><strong>Site password cookie:</strong> while the site is protected by a password, one cookie remembers that you entered it.</li>
+  <li><strong>Statistics:</strong> Vercel's page-view and speed statistics don't use cookies and don't identify you.</li>
+</ul>
+<p>Because we only use storage that the app needs to work, we don't show a cookie banner. If we ever add optional cookies, we'll ask first.</p>
+
+<h2>What we never do</h2>
+<ul>
+  <li>Sell or rent your data.</li>
+  <li>Show ads or share your data with advertisers.</li>
+  <li>Collect more than the app needs. We don't ask for your name, phone number, location, contacts or photos.</li>
+</ul>
+
 <h2>How long we keep it</h2>
 <p>Account and synced data are kept until you delete your account. Crash reports are deleted automatically after [90] days. Payment records are kept as long as tax law requires.</p>
 
@@ -80,14 +98,14 @@
 </ul>
 
 <h2>Children</h2>
-<p>REBORN isn't meant for children under 13 [or 16 in the EU/UK], and we don't knowingly collect their data.</p>
+<p>REBORN isn't meant for children under 13 [or 16 in the EU/UK], and we don't knowingly collect their data. Creating an account requires confirming you're old enough. If you believe a child has made an account, email us and we'll delete it.</p>
 
 <h2>Changes</h2>
 <p>If we change this policy, we'll update the date at the top. If a change is significant, we'll tell account holders by email.</p>
 
 <h2>Contact</h2>
 <p><a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
-<p class="dim"><a href="./terms.html">Terms of Service</a> · <a href="./">Back to REBORN</a></p>
+<p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./privacy.html#cookies">Cookies</a> · <a href="./terms.html">Terms of Service</a> · <a href="./refund.html">Refund Policy</a> · <a href="./">Back to REBORN</a></p>
 </main>
 </body>
 </html>

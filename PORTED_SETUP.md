@@ -42,13 +42,22 @@ and paying supporters always have the working code.
 2. Env vars on Vercel:
    - `DISCORD_WEBHOOK_URL` = that URL
    - `CRON_KEY` = another random string you invent
-3. Redeploy. Test it by visiting (once):
-   `https://reborn-app-nine.vercel.app/api/discord-post?key=<CRON_KEY>`
-   → the code should appear in the channel.
+3. Redeploy.
 4. Make it hourly, free: create an account at **cron-job.org** → Create
-   cronjob → URL = the test URL from step 3 → schedule = every hour at
-   minute 0 → save. (Vercel's own cron can't run hourly on the free plan;
-   cron-job.org can, free.)
+   cronjob →
+   - URL = `https://reborn-app-nine.vercel.app/api/discord-post`
+   - schedule = every hour at minute 0
+   - **Advanced → Headers → add**: key `Authorization`, value
+     `Bearer <CRON_KEY>` (the word Bearer, a space, then your key)
+   - save, then use **Test run**: the code should appear in the channel.
+   (Vercel's own cron can't run hourly on the free plan; cron-job.org can,
+   free.)
+
+   Keep the key in that header, not in the web address. Addresses (like
+   `...?key=<CRON_KEY>`) get saved in request logs; headers don't. The old
+   `?key=` address still works so existing jobs keep posting, but it
+   replies with a warning. If your job was set up that way, switch it:
+   remove `?key=...` from the URL and add the header above.
 
 ## 3. Patreon → Discord role (from where the other chat left off)
 

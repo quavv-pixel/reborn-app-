@@ -148,36 +148,38 @@ export const NAV_ITEMS = [
 
 export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
-    <header className="flex-shrink-0 z-10 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
-      <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between">
-        <Logo size={28} textSize={19} />
-        <div className="flex items-center gap-1.5">
+    <header className="flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
+      {/* One row, one height: every control is 36px tall and round, so the
+          bar lines up (the bell used to sit in a square, the pills varied). */}
+      <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between gap-2" style={{ minHeight: 36 }}>
+        <Logo size={30} textSize={19} />
+        <div className="flex items-center gap-1">
           {onOpenGuide && (
             <button onClick={onOpenGuide} aria-label="Guide: how to use REBORN" title="Guide" data-testid="guide-button"
-              className="p-2" style={{ color: 'var(--dim)', background: 'transparent' }}>
-              <CircleHelp size={17} />
+              className="header-btn" style={{ color: 'var(--dim)' }}>
+              <CircleHelp size={19} />
             </button>
           )}
-          <button onClick={onToggleNotifs} aria-label="Reminders"
+          <button onClick={onToggleNotifs} aria-label="Reminders" aria-pressed={!!notifsEnabled}
             title={notifsEnabled ? (realPushArmed ? 'Reminders on, even with the app closed. Tap to pause' : 'Reminders on while the app is open. Tap to pause') : 'Turn on reminders'}
-            className="p-2"
-            style={{ background: notifsEnabled ? 'var(--accent-soft)' : 'transparent', color: notifsEnabled ? 'var(--accent)' : 'var(--dim)' }}>
-            {notifsEnabled ? <Bell size={16} /> : <BellOff size={16} />}
+            className="header-btn relative" style={{ color: notifsEnabled ? 'var(--accent)' : 'var(--dim)' }}>
+            {notifsEnabled ? <Bell size={19} /> : <BellOff size={19} />}
+            {notifsEnabled && <span aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 999, background: 'var(--accent)', border: '1.5px solid var(--bg)' }} />}
           </button>
           {onOpenBuild && ovr != null && (
             <button onClick={onOpenBuild} data-testid="ovr-pill"
               aria-label={`Your build, OVR ${ovr}`} title="Your build"
-              className="text-sm px-2.5 py-1.5 font-bold flex items-center gap-1"
-              style={{ background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
+              className="text-sm font-bold flex items-center gap-1 px-3"
+              style={{ height: 36, background: 'var(--field)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
               <span className="text-[10px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
               {ovrChange > 0 && <span className="text-[10px]" style={{ color: 'var(--c-budget)' }} aria-hidden="true">▲</span>}
               {ovrChange < 0 && <span className="text-[10px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}
-          <button onClick={onSwitchProfile} title="Switch profile"
-            className="text-sm px-3 py-1.5 font-medium"
-            style={{ background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 999 }}>
-            {profile}
+          <button onClick={onSwitchProfile} title="Switch profile" aria-label={`Switch profile (${profile})`}
+            className="font-display font-bold flex items-center justify-center flex-shrink-0 ml-0.5"
+            style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 15 }}>
+            {(String(profile || '?').trim()[0] || '?').toUpperCase()}
           </button>
         </div>
       </div>
@@ -224,5 +226,46 @@ export function BottomNav({ tab, setTab }) {
         ))}
       </div>
     </nav>
+  );
+}
+
+// Small "Something changed · Undo" bar above the bottom menu. The parent
+// decides how long it stays (Notes and Budget both use 6 seconds).
+export function UndoBar({ label, onUndo, testid }) {
+  return (
+    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm" role="status" data-testid={testid}
+        style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)', maxWidth: '100%' }}>
+        <span className="truncate">{label}</span>
+        <button type="button" onClick={onUndo} className="text-sm font-semibold px-3 py-1 flex-shrink-0"
+          style={{ color: 'var(--bg)', background: 'transparent', textDecoration: 'underline' }}>Undo</button>
+      </div>
+    </div>
+  );
+}
+
+// A profile password box. It hides what you type like a password field, but
+// it is NOT an <input type="password">: iPhones treat every password field as
+// a website login and pop up "Save Password?" each time a profile is opened
+// (and can't actually save it, since there's no user name). Profile codes
+// are local PINs, not logins, so we draw the dots with CSS instead.
+// Where the browser can't draw the dots (very old ones), it falls back to a
+// normal password field so the code is never shown in plain text.
+// The real cloud ACCOUNT password stays a normal password field on purpose,
+// so the phone's password manager can save and fill that one.
+const CAN_MASK = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('-webkit-text-security', 'disc');
+export function SecretInput({ style, ...props }) {
+  return (
+    <input
+      {...props}
+      type={CAN_MASK ? 'text' : 'password'}
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      data-1p-ignore=""
+      data-lpignore="true"
+      style={CAN_MASK ? { ...style, WebkitTextSecurity: 'disc' } : style}
+    />
   );
 }

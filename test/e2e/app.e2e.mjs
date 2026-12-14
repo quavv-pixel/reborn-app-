@@ -337,6 +337,67 @@ try {
     (await page.getByTestId('goal-name').innerText()) === 'Car' && (await savedAmt()) === '$50'
     && /of \$2,000/.test(await page.getByTestId('savings-card').innerText()));
 
+  console.log('\n--- Budget: Undo ---');
+  const undoBar = () => page.getByTestId('budget-undo');
+  const undoIt = () => undoBar().getByRole('button', { name: 'Undo', exact: true }).click();
+  const recent = () => page.getByTestId('recent-deposits').innerText().catch(() => '');
+  await page.getByRole('button', { name: 'Add $25 to savings' }).click();
+  check('adding savings shows an Undo bar that says what happened', /\$25 added to savings/.test(await undoBar().innerText()));
+  await undoIt();
+  check('Undo takes the deposit back out of the total and the list',
+    (await savedAmt()) === '$50' && !/\$25/.test(await recent()));
+  check('the Undo bar goes away after undoing', (await undoBar().count()) === 0);
+
+  await page.getByRole('button', { name: 'Add $10 to savings' }).click();
+  await page.getByRole('button', { name: /^Undo \$10/ }).click(); // the x in Recent
+  check('removing a deposit offers Undo too', /\$10 removed from savings/.test(await undoBar().innerText()));
+  await undoIt();
+  check('...and Undo puts it back', (await savedAmt()) === '$60' && /\$10/.test(await recent()));
+  await page.getByRole('button', { name: /^Undo \$10/ }).click();
+
+  await page.getByLabel('Paid this week: Savings').click();
+  check('ticking the savings line can be undone...', /Savings marked paid/.test(await undoBar().innerText()));
+  await undoIt();
+  check('...which unticks it and takes the money back out',
+    (await savedAmt()) === '$50' && !(await page.getByLabel('Paid this week: Savings').getAttribute('aria-pressed') === 'true'));
+
+  await page.getByRole('button', { name: 'Edit plan' }).click();
+  await page.getByRole('button', { name: 'Delete Savings' }).click();
+  check('deleting a plan line offers Undo', /Savings deleted/.test(await undoBar().innerText()));
+  await undoIt();
+  check('...and Undo brings the line back', await page.getByRole('button', { name: 'Delete Savings' }).isVisible());
+
+  const income = page.getByLabel('Weekly income'); // only shown while editing the plan
+  await income.fill('');
+  await income.pressSequentially('950');
+  check('typing a new income shows one Undo', (await income.inputValue()) === '950' && /Income changed/.test(await undoBar().innerText()));
+  await undoIt();
+  check('Undo puts back the whole old number, not just the last keystroke', (await income.inputValue()) === '800');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Edit goal' }).click();
+  await page.getByLabel('Goal amount').fill('3000');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await undoIt();
+  check('editing the goal can be undone', /of \$2,000/.test(await page.getByTestId('savings-card').innerText()));
+
+  await page.getByRole('button', { name: 'Add $10 to savings' }).click();
+  await page.waitForTimeout(6600);
+  check('the Undo bar disappears by itself after a few seconds', (await undoBar().count()) === 0);
+  await page.getByRole('button', { name: /^Undo \$10/ }).click();
+  await nav(page, 'Home');
+  check('the Undo bar only shows on the Budget tab', (await undoBar().count()) === 0);
+  await nav(page, 'Budget');
+  await undoIt(); // put the $10 back...
+  await page.getByRole('button', { name: /^Undo \$10/ }).click(); // ...and remove it for good
+  await settle(page);
+  await page.reload();
+  await habitTile(page).waitFor({ timeout: 5000 }).catch(() => {});
+  await nav(page, 'Budget');
+  check('undone changes stay undone after reopening the app',
+    (await savedAmt()) === '$50' && /Coming in each week\s*\$800/.test(await week())
+    && /of \$2,000/.test(await page.getByTestId('savings-card').innerText()));
+
   console.log('\n--- Notes: save a note ---');
   await nav(page, 'Notes');
   await page.locator('textarea').first().fill('Remember the milk');
@@ -380,6 +441,7 @@ try {
   check('mood can be logged from Home', /feeling: Good/.test(await page.getByTestId('home-mood').innerText()));
   check('Get started is gone once everything is set up', (await page.getByTestId('get-started').count()) === 0);
   await page.getByTestId('home-gym').click();
+  await page.getByText('Log a set').first().waitFor({ timeout: 5000 }).catch(() => {}); // the tab loads on demand
   check('the Gym row opens the Gym tab', await page.getByText('Log a set').first().isVisible());
 
   console.log('\n--- Weekly is gone ---');
@@ -452,6 +514,10 @@ try {
   await page.getByPlaceholder('Password', { exact: true }).press('Enter');
   await page.getByRole('button', { name: /unlock/i }).click().catch(() => {});
   check('wrong password is refused', await page.getByText('Wrong password.').isVisible());
+  const codeBox = page.getByPlaceholder('Password', { exact: true });
+  check('the profile code is hidden as dots...', await codeBox.evaluate(e => getComputedStyle(e).webkitTextSecurity === 'disc'));
+  check('...but is not a login field, so phones stop asking "Save Password?"',
+    await codeBox.evaluate(e => e.type !== 'password' && e.autocomplete === 'off'));
   await page.getByText('Forgot password?').click();
   check('without accounts, "Forgot password?" explains it can\'t be recovered',
     await page.getByText(/can't be recovered/).isVisible());

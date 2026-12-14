@@ -16,7 +16,7 @@ import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
 import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
-import { BottomNav, Header } from './components/ui.jsx';
+import { BottomNav, Header, UndoBar } from './components/ui.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
@@ -604,9 +604,32 @@ export default function LifeTracker() {
   }
 
 
-  function updateBudget(next) {
+  // Budget changes made on the Budget tab can be undone for a few seconds.
+  // `undo` = { label: what the bar says, key: which edit it is }. Repeated
+  // edits with the same key (typing "250" into one box) count as ONE change,
+  // so Undo goes back to before you started typing, not just one keystroke.
+  // A change without `undo` (e.g. a money goal run adding savings from the
+  // Routine tab) clears any pending Undo, so Undo can never roll that back.
+  const [budgetUndo, setBudgetUndo] = useState(null); // { label, key, before }
+  const budgetUndoTimer = useRef(null);
+  useEffect(() => () => clearTimeout(budgetUndoTimer.current), []);
+  function updateBudget(next, undo) {
+    clearTimeout(budgetUndoTimer.current);
+    if (undo) {
+      setBudgetUndo(u => ({ label: undo.label, key: undo.key, before: u && u.key === undo.key ? u.before : budget }));
+      budgetUndoTimer.current = setTimeout(() => setBudgetUndo(null), 6000);
+    } else {
+      setBudgetUndo(null);
+    }
     setBudgetState(next);
     writeDebounced(pKey(profile, 'budget-data'), next);
+  }
+  function undoBudget() {
+    if (!budgetUndo) return;
+    clearTimeout(budgetUndoTimer.current);
+    setBudgetState(budgetUndo.before);
+    writeDebounced(pKey(profile, 'budget-data'), budgetUndo.before);
+    setBudgetUndo(null);
   }
 
   function addWorkout(w) {
@@ -725,7 +748,7 @@ export default function LifeTracker() {
     const before = goalRunProgress(run, { budget, gym }, todayStr());
     if (run.kind === 'money') {
       // Money runs count Budget savings, so the money goes there.
-      addToSavings(String(amount));
+      addToSavings(String(amount), { fromBudgetTab: false });
     } else {
       updateRoutine({ ...routine, runs: routine.runs.map(r => r.id === id ? { ...r, log: [...(r.log || []), { date: todayStr(), amount }] } : r) });
     }
@@ -769,23 +792,26 @@ export default function LifeTracker() {
   function setMonthlyBudget(amt) {
     updateBudget({ ...budget, monthlyBudget: amt });
   }
+  const lineName = id => ((budget.weeklyPlan.find(p => p.id === id) || {}).category || '').trim() || 'Line';
   function setWeeklyIncome(v) {
-    updateBudget({ ...budget, weeklyIncome: v });
+    updateBudget({ ...budget, weeklyIncome: v }, { label: 'Income changed', key: 'income' });
   }
   function updatePlanAmount(id, amount) {
     const weeklyPlan = budget.weeklyPlan.map(p => (p.id === id ? { ...p, amount } : p));
-    updateBudget({ ...budget, weeklyPlan });
+    updateBudget({ ...budget, weeklyPlan }, { label: `${lineName(id)} amount changed`, key: `amount:${id}` });
   }
   function updatePlanCategory(id, category) {
     const weeklyPlan = budget.weeklyPlan.map(p => (p.id === id ? { ...p, category } : p));
-    updateBudget({ ...budget, weeklyPlan });
+    updateBudget({ ...budget, weeklyPlan }, { label: 'Line renamed', key: `name:${id}` });
   }
   function addPlanLine(category, amount) {
     if (!category.trim()) return;
-    updateBudget({ ...budget, weeklyPlan: [...budget.weeklyPlan, { id: uid(), category: category.trim(), amount: Number(amount) || 0, done: false }] });
+    updateBudget({ ...budget, weeklyPlan: [...budget.weeklyPlan, { id: uid(), category: category.trim(), amount: Number(amount) || 0, done: false }] },
+      { label: `${category.trim()} added`, key: `add:${uid()}` });
   }
   function deletePlanLine(id) {
-    updateBudget({ ...budget, weeklyPlan: budget.weeklyPlan.filter(p => p.id !== id) });
+    updateBudget({ ...budget, weeklyPlan: budget.weeklyPlan.filter(p => p.id !== id) },
+      { label: `${lineName(id)} deleted`, key: `delete:${id}` });
   }
   // Tick a plan line as paid THIS week (ticks reset every Monday). Ticking
   // the savings line also puts that money into your savings goal, and
@@ -814,7 +840,8 @@ export default function LifeTracker() {
     const weeklyPlan = budget.weeklyPlan.map(p => (p.id === id
       ? { ...p, done: !wasPaid, doneWeek: wasPaid ? null : weekStart(today), goalEntryId: linkId }
       : p));
-    updateBudget({ ...budget, weeklyPlan, goal: goalNext });
+    updateBudget({ ...budget, weeklyPlan, goal: goalNext },
+      { label: `${lineName(id)} ${wasPaid ? 'unticked' : 'marked paid'}`, key: `tick:${uid()}` });
   }
   // Undo one savings deposit (the "×" next to it in Recent).
   function removeSavingsEntry(entryId) {
@@ -824,7 +851,8 @@ export default function LifeTracker() {
     const weeklyPlan = budget.weeklyPlan.map(p => (p.goalEntryId === entryId ? { ...p, done: false, doneWeek: null, goalEntryId: null } : p));
     updateBudget({ ...budget, weeklyPlan, goal: { ...budget.goal,
       saved: Math.max(0, (Number(budget.goal.saved) || 0) - (Number(entry.amount) || 0)),
-      history: history.filter(e => e.id !== entryId) } });
+      history: history.filter(e => e.id !== entryId) } },
+      { label: `${fmtMoney(entry.amount)} removed from savings`, key: `remove:${entryId}` });
   }
   // Deliberately independent from the weekly plan below — the goal's target
   // pace and someone's actual weekly plan don't have to match (they might be
@@ -885,11 +913,11 @@ export default function LifeTracker() {
     setTimeout(() => setLogConfirmed(false), 2500);
   }
   function updateGoal(field, value) {
-    updateBudget({ ...budget, goal: { ...budget.goal, [field]: value } });
+    updateBudget({ ...budget, goal: { ...budget.goal, [field]: value } }, { label: 'Goal changed', key: `goal:${field}` });
   }
   // Several goal fields in one save (the Edit goal form).
   function updateGoalFields(fields) {
-    updateBudget({ ...budget, goal: { ...budget.goal, ...fields } });
+    updateBudget({ ...budget, goal: { ...budget.goal, ...fields } }, { label: 'Goal updated', key: `goal-edit:${uid()}` });
   }
   // Adds to the running total instead of requiring you to work out and
   // retype the whole new "Saved so far" number by hand each time. Follows
@@ -898,12 +926,16 @@ export default function LifeTracker() {
   // Savings go straight to the goal. (This used to pay down a debt amount
   // first; that section is no longer on screen, so it would have looked like
   // savings weren't going up.)
-  function addToSavings(amountStr) {
+  // fromBudgetTab=false (a money goal run on Routine): no Undo, since undoing
+  // only the budget half would leave the run out of step.
+  function addToSavings(amountStr, { fromBudgetTab = true } = {}) {
     const amount = Number(amountStr);
     if (!Number.isFinite(amount) || amount <= 0) return;
-    const history = [...(budget.goal.history || []), { id: uid(), date: todayStr(), amount }];
+    const id = uid();
+    const history = [...(budget.goal.history || []), { id, date: todayStr(), amount }];
     const before = Number(budget.goal.saved) || 0;
-    updateBudget({ ...budget, goal: { ...budget.goal, saved: before + amount, history } });
+    updateBudget({ ...budget, goal: { ...budget.goal, saved: before + amount, history } },
+      fromBudgetTab ? { label: `${fmtMoney(amount)} added to savings`, key: `deposit:${id}` } : null);
     setAddSavingsAmount('');
     // Just crossed the savings goal: party.
     const target = Number(budget.goal.target) || 0;
@@ -1092,6 +1124,9 @@ export default function LifeTracker() {
 
         {tab === 'budget' && (
           <BudgetTab updateGoalFields={updateGoalFields} removeSavingsEntry={removeSavingsEntry} today={today} addPlanLine={addPlanLine} addSavingsAmount={addSavingsAmount} addToSavings={addToSavings} budget={budget} deletePlanLine={deletePlanLine} goal={goal} planAmount={planAmount} planCategory={planCategory} setAddSavingsAmount={setAddSavingsAmount} setPlanAmount={setPlanAmount} setPlanCategory={setPlanCategory} setWeeklyIncome={setWeeklyIncome} togglePlanDone={togglePlanDone} updateGoal={updateGoal} updatePlanAmount={updatePlanAmount} updatePlanCategory={updatePlanCategory} weeklyPlanTotal={weeklyPlanTotal} />
+        )}
+        {tab === 'budget' && budgetUndo && (
+          <UndoBar key={budgetUndo.label + budgetUndo.key} label={budgetUndo.label} onUndo={undoBudget} testid="budget-undo" />
         )}
 
         {tab === 'notes' && (

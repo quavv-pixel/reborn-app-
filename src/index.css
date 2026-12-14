@@ -160,3 +160,11 @@ html:has(.app-shell), html:has(.app-shell) body {
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: max(16px, 1em) !important; }
 }
+
+/* Round 36px icon buttons in the top bar (same size as the OVR pill). */
+.header-btn {
+  width: 36px; height: 36px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent;
+}
+.header-btn:hover { background: var(--field); }

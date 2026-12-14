@@ -6,7 +6,7 @@
 //     pin / edit / delete, and Undo after a delete
 // Pure view: data and changes come in as props from LifeTracker.jsx.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BtnPrimary, dimText, glassCard, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, dimText, glassCard, inputStyle, UndoBar } from '../components/ui.jsx';
 import { NOTE_TAGS, noteTagColor } from '../lib/constants.js';
 import { localDateStr } from '../lib/utils.js';
 import { Pencil, Pin, Search, Trash2, X } from 'lucide-react';
@@ -189,14 +189,7 @@ export default function NotesTab({ addNote, deleteNote, restoreNote, updateNote,
       </div>
 
       {undo && (
-        <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm" role="status"
-            style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)' }}>
-            Note deleted
-            <button onClick={() => { restoreNote(undo.note, undo.index); setUndo(null); }} className="text-sm font-semibold px-3 py-1"
-              style={{ color: 'var(--bg)', background: 'transparent', textDecoration: 'underline' }}>Undo</button>
-          </div>
-        </div>
+        <UndoBar label="Note deleted" onUndo={() => { restoreNote(undo.note, undo.index); setUndo(null); }} testid="notes-undo" />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
-// The REBORN logo: a silver "R" whose leg turns into a gold check mark, on a
-// black tile. The drawing lives in src/lib/logoMark.js, shared with the app
+// The REBORN logo: a gold ring, open at the top, with two "level up" arrows
+// rising out of it, on a black tile. The drawing lives in src/lib/logoMark.js, shared with the app
 // icons (scripts/make-icons.mjs).
 import { useId } from 'react';
 import { markSvg } from '../lib/logoMark.js';

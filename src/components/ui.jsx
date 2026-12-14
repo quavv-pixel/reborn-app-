@@ -233,7 +233,7 @@ export function BottomNav({ tab, setTab }) {
 // decides how long it stays (Notes and Budget both use 6 seconds).
 export function UndoBar({ label, onUndo, testid }) {
   return (
-    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
+    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + var(--rest-bar, 0px) + env(safe-area-inset-bottom, 0px))' }}>
       <div className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm" role="status" data-testid={testid}
         style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)', maxWidth: '100%' }}>
         <span className="truncate">{label}</span>

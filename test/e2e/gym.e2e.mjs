@@ -93,6 +93,58 @@ try {
   await app.waitForFunction(() => document.querySelector('[data-testid="records"]')?.innerText.includes('195 lb'), null, { timeout: 8000 }).catch(() => {});
   check('a new lift in REBORN appears in Gym Progress live', (await app.getByTestId('records').innerText()).includes('195 lb'));
   await shot(app, '4-progress-live');
+
+  console.log('\n--- Rest timer ---');
+  {
+    const rctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const r = await rctx.newPage();
+    r.on('pageerror', e => errors.push(e.message));
+    await r.clock.install();
+    await r.goto(BASE);
+    await r.getByText('+ New profile').click();
+    await r.getByPlaceholder('Name').fill('Rester');
+    await r.getByPlaceholder('Password', { exact: true }).fill('pw1');
+    await r.getByPlaceholder('Confirm password').fill('pw1');
+    await r.getByRole('button', { name: 'Create' }).click();
+    await r.getByRole('button', { name: 'Skip' }).click();
+    await r.locator('nav button', { hasText: 'Gym' }).last().click();
+    await r.getByRole('group', { name: 'Muscle groups', exact: true }).getByRole('button', { name: 'Chest', exact: true }).click();
+    await r.getByTestId('exercise-chips').getByRole('button', { name: 'Bench Press', exact: true }).click();
+    await r.getByPlaceholder('135').fill('135');
+    check('no rest timer before a set', await r.getByTestId('rest-timer').count() === 0);
+    await r.getByRole('button', { name: 'Add lift' }).click();
+    await r.getByTestId('rest-timer').waitFor({ timeout: 3000 });
+    check('adding a lift starts a 1:30 rest', /1:(30|29)/.test(await r.getByTestId('rest-left').innerText()));
+    await r.clock.runFor(30000);
+    check('rest counts down', /1:0\d|0:59|1:00/.test(await r.getByTestId('rest-left').innerText()));
+    await r.getByRole('button', { name: '15 seconds more' }).click();
+    check('+15 adds time', /1:(1\d|2\d)/.test(await r.getByTestId('rest-left').innerText()));
+    // Switching tabs keeps the timer on screen.
+    await r.locator('nav button', { hasText: 'Notes' }).last().click();
+    check('rest timer stays when you switch tabs', await r.getByTestId('rest-timer').isVisible());
+    await r.locator('nav button', { hasText: 'Gym' }).last().click();
+    await r.clock.runFor(60000);
+    for (let i = 0; i < 40 && !(await r.getByTestId('rest-done').count()); i++) await r.clock.runFor(1000);
+    check('says "Rest over" when time is up', await r.getByTestId('rest-done').isVisible());
+    await r.clock.runFor(6000);
+    check('hides itself after rest is over', await r.getByTestId('rest-timer').count() === 0);
+    // Change the length to 1:00 from the Gym card, then turn it off.
+    await r.getByTestId('rest-setting').getByRole('button', { name: /Rest timer/ }).click();
+    await r.getByTestId('rest-setting').getByRole('button', { name: '1:00', exact: true }).click();
+    await r.getByRole('button', { name: 'Add lift' }).click();
+    check('new rest length is used', /1:00|0:59/.test(await r.getByTestId('rest-left').innerText()));
+    await r.getByRole('button', { name: 'Skip' }).click();
+    check('Skip closes the timer', await r.getByTestId('rest-timer').count() === 0);
+    await r.getByTestId('rest-setting').getByRole('button', { name: /Rest timer/ }).click();
+    await r.getByTestId('rest-setting').getByRole('button', { name: 'Off', exact: true }).click();
+    await r.getByRole('button', { name: 'Add lift' }).click();
+    await r.clock.runFor(500);
+    check('turning it off stops it starting', await r.getByTestId('rest-timer').count() === 0);
+    await r.reload();
+    await r.getByPlaceholder('Password').fill('pw1').catch(() => {});
+    check('rest setting is remembered', (await r.evaluate(() => localStorage.getItem('reborn:rest-seconds'))) === '0');
+    await rctx.close();
+  }
   check('no page errors', errors.length === 0 || (console.log(errors), false));
 } catch (e) {
   console.log('  FAIL threw: ' + e.message); failures++;

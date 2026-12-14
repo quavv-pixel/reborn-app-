@@ -444,6 +444,23 @@ try {
   await page.getByText('Log a set').first().waitFor({ timeout: 5000 }).catch(() => {}); // the tab loads on demand
   check('the Gym row opens the Gym tab', await page.getByText('Log a set').first().isVisible());
 
+  console.log('\n--- Edit Home ---');
+  await nav(page, 'Home');
+  await page.getByRole('button', { name: /Edit Home/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Quote/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Mood/ }).click();
+  check('hiding Mood removes it from Home', await page.getByTestId('home-mood').count() === 0);
+  check('habits always stay on Home', await page.getByTestId('home-today').count() === 1);
+  await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  await page.getByTestId('home-today').waitFor({ timeout: 8000 });
+  check('hidden cards stay hidden after reopening', await page.getByTestId('home-mood').count() === 0);
+  await page.getByRole('button', { name: /Edit Home/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Mood/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: /Quote/ }).click();
+  await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
+  check('turning Mood back on shows it again', await page.getByTestId('home-mood').count() === 1);
+
   console.log('\n--- Weekly is gone ---');
   check('no Weekly tab', (await page.getByRole('button', { name: 'Weekly' }).count()) === 0);
 

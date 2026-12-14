@@ -28,5 +28,7 @@ export async function loadProfileList() {
   return list.map(p => (typeof p === 'string' ? { name: p, passHash: null, salt: uid() } : p));
 }
 export async function saveProfileList(list) {
-  try { await window.storage.set('profiles-list', JSON.stringify(list)); } catch (e) {}
+  // If the phone is full, storage.js keeps the change in memory and shows
+  // the "Not saved" banner, so nothing is silently lost here.
+  return window.storage.set('profiles-list', JSON.stringify(list));
 }

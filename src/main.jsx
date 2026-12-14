@@ -8,6 +8,7 @@ import LifeTracker from './LifeTracker.jsx';
 import { ErrorBoundary, initMonitoring } from './monitoring.jsx';
 import { cloudConfigured, startCloud } from './sync/cloud.js';
 import { CloudOverlay } from './components/AccountPanel.jsx';
+import SaveProblem from './components/SaveProblem.jsx';
 
 initMonitoring();
 
@@ -26,6 +27,7 @@ function render() {
       <ErrorBoundary>
         <LifeTracker />
         <CloudOverlay />
+        <SaveProblem />
       </ErrorBoundary>
     </React.StrictMode>
   );

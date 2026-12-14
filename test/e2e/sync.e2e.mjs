@@ -137,6 +137,30 @@ try {
   await nav(A.page, 'Notes');
   check('after Refresh, phone A shows phone B\'s note', await A.page.getByText('Written on phone B').isVisible());
 
+  console.log('\n--- Phone B is out of space: nothing half-saved gets uploaded ---');
+  await nav(B.page, 'Notes');
+  await waitSynced(B.page);
+  const notesRow = async () => JSON.stringify((await cloudRows(EMAIL)).find(r => r.key === 'p:Me:notes-data') || null);
+  const notesInCloud = await notesRow();
+  await B.page.evaluate(() => {
+    window.__realSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'ops-log:__all__') throw new DOMException('full', 'QuotaExceededError');
+      return window.__realSetItem.call(this, k, v);
+    };
+  });
+  await B.page.locator('textarea').first().fill('Unsaved on a full phone');
+  await B.page.getByRole('button', { name: 'Save note' }).click();
+  await B.page.waitForTimeout(5000); // well past the 0.5 s save + 2 s upload delays
+  check('a change the phone could not save is not uploaded, and the cloud copy is untouched',
+    (await notesRow()) === notesInCloud);
+  await B.page.evaluate(() => { Storage.prototype.setItem = window.__realSetItem; });
+  await B.page.getByRole('button', { name: 'Try again' }).click();
+  await waitSynced(B.page).catch(() => {});
+  await B.page.waitForFunction(() => !Object.values(JSON.parse(localStorage.getItem('ops-log:__sync_meta__') || '{}')).some(x => x.dirty), null, { timeout: 8000 }).catch(() => {});
+  await B.page.waitForTimeout(2500);
+  check('once it is saved, it uploads', (await cloudRows(EMAIL)).some(r => (r.value || '').includes('Unsaved on a full phone')));
+
   console.log('\n--- Forgot a profile password: reset with the account password ---');
   await B.page.getByTitle('Switch profile').click();
   await B.page.getByRole('button', { name: 'Me' }).click();

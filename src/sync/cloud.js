@@ -31,7 +31,13 @@ const DATA_KEY = 'ops-log:__all__'; // same blob storage.js uses
 // ---- local side of the engine ---------------------------------------------
 const local = {
   readAll() { try { return JSON.parse(localStorage.getItem(DATA_KEY)) || {}; } catch { return {}; } },
-  writeAll(o) { try { localStorage.setItem(DATA_KEY, JSON.stringify(o)); } catch {} },
+  // No try/catch on purpose: if the phone is full, the error stops pull()
+  // BEFORE it records the download as done, so it's retried next sync
+  // (instead of this phone silently missing data from your other devices).
+  writeAll(o) {
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(o)); }
+    catch { throw new Error('This phone is out of space, so changes from your other devices can\u2019t be saved here. Free up some space.'); }
+  },
   readMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch { return {}; } },
   writeMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch {} },
 };

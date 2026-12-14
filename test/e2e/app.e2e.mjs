@@ -396,6 +396,55 @@ try {
   await nav(page, 'Budget');
   check('fixed savings amount survived the reload', (await page.getByTestId('saved-amount').innerText()) === '$50');
 
+  console.log('\n--- Phone out of space: nothing is lost silently ---');
+  await nav(page, 'Notes');
+  await settle(page);
+  const disk = () => page.evaluate(() => localStorage.getItem('ops-log:__all__'));
+  const diskBefore = await disk();
+  // Make the phone "full": saving the app's data now fails, like a real quota error.
+  await page.evaluate(() => {
+    window.__realSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'ops-log:__all__') throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      return window.__realSetItem.call(this, k, v);
+    };
+  });
+  await page.getByLabel('New note').fill('Written while the phone was full');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await settle(page);
+  check('a "Not saved" warning appears', await page.getByTestId('save-problem').isVisible());
+  check('the new note still shows while the app is open', await page.getByText('Written while the phone was full').first().isVisible());
+  // A rename moves data: copy to the new name, then delete the old. While full
+  // that must not leave the phone with the old copy deleted and no new copy.
+  const moved = await page.evaluate(async () => {
+    const old = await window.storage.get('p:Tester:notes-data');
+    await window.storage.set('p:Renamed:notes-data', old.value);
+    await window.storage.delete('p:Tester:notes-data');
+    const seen = await window.storage.get('p:Renamed:notes-data');
+    return !!seen && seen.value === old.value;
+  });
+  check('while full, the app still sees moved data', moved);
+  check('while full, nothing is half-written to the phone', (await disk()) === diskBefore);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  check('"Try again" while still full says so', await page.getByText(/Still full/).isVisible());
+  // Space freed: put the move back the way it was, then Try again.
+  await page.evaluate(async () => {
+    Storage.prototype.setItem = window.__realSetItem;
+    const moved = await window.storage.get('p:Renamed:notes-data');
+    await window.storage.set('p:Tester:notes-data', moved.value);
+    await window.storage.delete('p:Renamed:notes-data');
+  });
+  await page.getByTestId('save-problem').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  check('the warning goes away once saving works again', (await page.getByTestId('save-problem').count()) === 0);
+  await settle(page);
+  await page.reload();
+  await habitTile(page).waitFor({ timeout: 5000 }).catch(() => {});
+  await nav(page, 'Notes');
+  check('the note written while full was saved after all', await page.getByText('Written while the phone was full').first().isVisible());
+  check('no leftover data under the temporary name', !(await disk()).includes('p:Renamed:'));
+  await page.getByTestId('note').filter({ hasText: 'Written while the phone was full' }).getByRole('button', { name: 'Delete note' }).click();
+  await settle(page);
+
   console.log('\n--- Profile lock ---');
   await page.getByTitle('Switch profile').click();
   await page.getByRole('button', { name: 'Tester' }).click();

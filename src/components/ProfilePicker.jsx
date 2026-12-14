@@ -1,5 +1,5 @@
 // The "Who's this?" screen: create, unlock, rename, delete, export and import profiles.
-import { BtnPrimary, dimText, glassCard } from './ui.jsx';
+import { BtnPrimary, SecretInput, dimText, glassCard } from './ui.jsx';
 import AccountPanel from './AccountPanel.jsx';
 import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
@@ -73,9 +73,9 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
               <div className="space-y-2 mb-2">
                 <input className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={newProfileName} onChange={e => setNewProfileName(e.target.value)} placeholder="Name" autoFocus />
-                <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
+                <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={pickerPassword} onChange={e => setPickerPassword(e.target.value)} placeholder="Password" />
-                <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
+                <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={pickerPassword2} onChange={e => setPickerPassword2(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') confirmNewProfile(); }}
                   placeholder="Confirm password" />
@@ -92,7 +92,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
             <>
               <div className="text-2xl font-bold font-display mb-1">{pickerTarget}</div>
               <p className="text-xs mb-4" style={dimText}>Enter your password.</p>
-              <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+              <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                 value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') confirmUnlock(); }}
                 placeholder="Password" autoFocus />
@@ -125,12 +125,12 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                   <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                     value={accountPassword} onChange={e => setAccountPassword(e.target.value)}
                     placeholder="Account password" autoComplete="current-password" autoFocus />
-                  <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+                  <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                     value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
-                    placeholder="New profile password" autoComplete="new-password" />
-                  <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+                    placeholder="New profile password" />
+                  <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                     value={pickerPassword2} onChange={e => setPickerPassword2(e.target.value)}
-                    placeholder="Confirm new profile password" autoComplete="new-password" />
+                    placeholder="Confirm new profile password" />
                   {pickerError && <p className="text-xs mb-2" style={{ color: 'var(--danger, #f87171)' }}>{pickerError}</p>}
                   <div className="flex gap-2">
                     <BtnPrimary onClick={() => confirmResetProfilePassword(accountPassword)}>Reset password</BtnPrimary>
@@ -154,7 +154,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
               <p className="text-xs mb-4" style={dimText}>
                 Downloads a backup file with everything in this profile. Open the app on another device or another link, tap "Import a profile from a backup file", and pick this file — your same password still protects it there.
               </p>
-              <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+              <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                 value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') confirmExportProfile(); }}
                 placeholder="Password" autoFocus />
@@ -173,7 +173,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
               <div className="space-y-2 mb-2">
                 <input className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={newProfileName} onChange={e => setNewProfileName(e.target.value)} placeholder="New name" autoFocus />
-                <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
+                <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') confirmRenameProfile(); }}
                   placeholder="Password" />
@@ -192,7 +192,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
               <p className="text-xs mb-4" style={{ color: 'var(--danger, #f87171)' }}>
                 This permanently erases everything in this profile on this device — workouts, habits, budget, all of it. There is no undo.
               </p>
-              <input type="password" className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+              <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                 value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') confirmDeleteProfile(); }}
                 placeholder="Password" autoFocus />

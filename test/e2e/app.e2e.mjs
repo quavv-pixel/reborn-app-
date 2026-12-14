@@ -514,6 +514,10 @@ try {
   await page.getByPlaceholder('Password', { exact: true }).press('Enter');
   await page.getByRole('button', { name: /unlock/i }).click().catch(() => {});
   check('wrong password is refused', await page.getByText('Wrong password.').isVisible());
+  const codeBox = page.getByPlaceholder('Password', { exact: true });
+  check('the profile code is hidden as dots...', await codeBox.evaluate(e => getComputedStyle(e).webkitTextSecurity === 'disc'));
+  check('...but is not a login field, so phones stop asking "Save Password?"',
+    await codeBox.evaluate(e => e.type !== 'password' && e.autocomplete === 'off'));
   await page.getByText('Forgot password?').click();
   check('without accounts, "Forgot password?" explains it can\'t be recovered',
     await page.getByText(/can't be recovered/).isVisible());

@@ -3,7 +3,7 @@
 // muscle balance. It only reads; logging still happens in REBORN.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
-import { Panel, Stat, dimText, inputStyle } from '../components/ui.jsx';
+import { Panel, SecretInput, Stat, dimText, inputStyle } from '../components/ui.jsx';
 import { ExerciseFigure, useGymBook, Credit } from '../components/GymBook.jsx';
 import { MONO, RADIUS_SM } from '../lib/constants.js';
 import { findInBook } from '../lib/gymBook.js';
@@ -158,7 +158,7 @@ function Lock({ profile, onUnlock, onBack }) {
   return (
     <Panel title={`${profile.name} is locked`} hint="Enter the profile password you use in REBORN.">
       <form onSubmit={submit}>
-        <input type="password" autoFocus value={pw} onChange={e => { setPw(e.target.value); setErr(''); }} aria-label="Profile password"
+        <SecretInput autoFocus value={pw} onChange={e => { setPw(e.target.value); setErr(''); }} aria-label="Profile password"
           className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={inputStyle} />
         {err && <p className="text-xs mb-2" style={{ color: 'var(--danger)' }}>{err}</p>}
         <div className="flex gap-2">

@@ -287,3 +287,15 @@ middleware.js                the shared-password gate
 public/privacy.html, terms.html
 test/                        unit tests, test/e2e browser tests, test/db database tests
 ```
+
+## Keep the cloud awake (Supabase free plan)
+
+Supabase pauses a free project after 7 days without activity, and then sign-in, sync and
+password reset stop working ("Can't reach the REBORN cloud"). `api/keep-alive.js` runs once a
+day (the `crons` entry in `vercel.json`) and asks the database one tiny read-only question so
+the project never counts as idle. It uses the Supabase URL and anon key already set for the app.
+
+- It cannot wake a project that is already paused: open the project on supabase.com and tap
+  **Restore project** once.
+- Optional: set `CRON_SECRET` in Vercel so only Vercel's scheduler can call it.
+- Check it any time: Vercel → your project → Settings → Cron Jobs → Run.

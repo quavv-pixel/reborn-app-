@@ -58,7 +58,7 @@ export const GUIDE_SECTIONS = [
       { q: 'What should I do first?', a: '1) Routine: add 2 or 3 easy habits. 2) Gym: log your next workout. 3) Budget: set what you’re saving for. That’s it. Come back each day and tick things off.' },
       { q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
       { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap your name at the top right to switch.' },
-      { q: 'How do I back up my profile?', a: 'Tap your name at the top right, then “Export backup” under your profile. Keep the file. On another phone, tap “Import a profile from a backup file”.' },
+      { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap your name at the top right, then “Export backup” under your profile. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
       { q: 'I forgot my profile password', a: 'Profile passwords stay on this phone and can’t be recovered. If you made a backup you can import it, or delete the profile and start fresh.' },
     ],
   },

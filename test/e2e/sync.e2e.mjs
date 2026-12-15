@@ -283,6 +283,21 @@ try {
   check('the deleted account can no longer sign in', await panel(PC.page).getByText(/Invalid login credentials/).isVisible());
   check('other accounts\' data is untouched', (await cloudRows(EMAIL)).some(r => r.key === 'p:Me:routine-data'));
 
+  console.log('\n--- Cloud unreachable: a clear message, not "Load failed" ---');
+  {
+    const D = await newDevice();
+    // Make every request to the cloud fail, like when the project is paused or offline.
+    await D.page.route(fake.url.replace(/\/$/, '') + '/**', r => r.abort('namenotresolved'));
+    await D.page.getByText('Forgot password?').click();
+    await D.page.getByPlaceholder('Email').fill('someone@example.com');
+    await D.page.getByRole('button', { name: 'Send reset link' }).click();
+    const msg = D.page.getByText(/Can't reach the REBORN cloud/);
+    await msg.waitFor({ timeout: 15000 }).catch(() => {});
+    check('a reset with the cloud unreachable explains what happened', await msg.isVisible());
+    check('...and never shows a bare "Load failed" / "Failed to fetch"', await D.page.getByText(/^(Load failed|Failed to fetch)$/).count() === 0);
+    await D.ctx.close();
+  }
+
   const errs = [...A.errors, ...B.errors, ...PC.errors];
   check('no JavaScript errors on either phone', errs.length === 0);
   if (errs.length) console.log(errs);

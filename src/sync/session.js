@@ -24,3 +24,17 @@ export function mightBeSignedIn(location, storage) {
   const where = `${(location && location.hash) || ''}&${(location && location.search) || ''}`;
   return EMAIL_LINK.test(where);
 }
+
+// Turns raw errors into words people understand. When the cloud can't be
+// reached at all, phones only say "Load failed" (iPhone) or "Failed to
+// fetch" (Chrome), which tells nobody anything.
+export function friendlyError(e) {
+  const msg = (e && e.message) || String(e || '');
+  const network = /load failed|failed to fetch|networkerror|network request failed|fetch failed|err_name_not_resolved|importing a module script failed|error loading dynamically imported module/i.test(msg)
+    || (e && e.name === 'AuthRetryableFetchError');
+  if (!network) return msg;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return "You're offline. Connect to the internet and try again.";
+  }
+  return "Can't reach the REBORN cloud right now, so this didn't go through. Your data on this phone is safe. Please try again later.";
+}

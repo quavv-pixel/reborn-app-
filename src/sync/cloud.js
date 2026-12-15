@@ -14,7 +14,7 @@
 //
 // UI components subscribe() to get a `state` snapshot whenever it changes.
 import { createSyncEngine, mergeProfileLists } from './engine.js';
-import { AUTH_STORAGE_KEY, mightBeSignedIn } from './session.js';
+import { AUTH_STORAGE_KEY, mightBeSignedIn, friendlyError } from './session.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -131,6 +131,7 @@ function set(patch) {
   state = { ...state, ...patch };
   listeners.forEach(fn => fn(state));
 }
+export { friendlyError };
 export function getState() { return state; }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
@@ -156,7 +157,7 @@ export async function syncNow() {
     } catch (e) {
       if (e instanceof NeedsPaymentError) set({ status: 'needs-payment' });
       else if (!navigator.onLine) set({ status: 'offline' });
-      else set({ status: 'error', error: e.message || String(e) });
+      else set({ status: 'error', error: friendlyError(e) });
       return { changed: [] };
     } finally {
       running = null;

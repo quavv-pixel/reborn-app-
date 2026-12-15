@@ -56,7 +56,7 @@ export default function AccountPanel() {
         if (!stopped) setWaiting(false);
       } catch (e) {
         // "Email not confirmed" just means: keep waiting. Anything else is a real problem.
-        if (!/not confirmed/i.test((e && e.message) || '') && !stopped) { setErr(e.message || String(e)); setWaiting(false); }
+        if (!/not confirmed/i.test((e && e.message) || '') && !stopped) { setErr(cloud.friendlyError(e)); setWaiting(false); }
       } finally { inFlight = false; }
     };
     const iv = setInterval(() => {
@@ -73,7 +73,7 @@ export default function AccountPanel() {
 
   async function run(fn) {
     setBusy(true); setErr(''); setMsg('');
-    try { await fn(); } catch (e) { setErr(e.message || String(e)); }
+    try { await fn(); } catch (e) { setErr(cloud.friendlyError(e)); }
     setBusy(false);
   }
 
@@ -226,7 +226,7 @@ export function CloudOverlay() {
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Choose a new account password</div>
           <form onSubmit={async e => {
             e.preventDefault();
-            try { await cloud.setNewPassword(pw); } catch (x) { setErr(x.message); }
+            try { await cloud.setNewPassword(pw); } catch (x) { setErr(cloud.friendlyError(x)); }
           }}>
             <input type="password" minLength={8} required value={pw} onChange={e => setPw(e.target.value)}
               placeholder="New password (8+ characters)" autoComplete="new-password"

@@ -4,7 +4,7 @@
    Run: node test/sync.test.js (also part of `npm test`). */
 import assert from 'assert';
 import { createSyncEngine, mergeProfileLists, LEGACY_T } from '../src/sync/engine.js';
-import { mightBeSignedIn } from '../src/sync/session.js';
+import { friendlyError, mightBeSignedIn } from '../src/sync/session.js';
 
 let passed = 0, failed = 0;
 const test = async (name, fn) => {
@@ -212,6 +212,15 @@ await test('blocked storage (private mode) does not crash', () => {
   const blocked = { get length() { throw new Error('denied'); }, key() { throw new Error('denied'); } };
   assert.strictEqual(mightBeSignedIn(at(), blocked), false);
   assert.strictEqual(mightBeSignedIn(at('#access_token=x'), blocked), true);
+});
+
+await test('"Load failed" becomes a clear message', () => {
+  assert.match(friendlyError(new TypeError('Load failed')), /Can't reach the REBORN cloud/);
+  assert.match(friendlyError(new TypeError('Failed to fetch')), /Can't reach the REBORN cloud/);
+  assert.match(friendlyError({ name: 'AuthRetryableFetchError', message: '' }), /Can't reach the REBORN cloud/);
+});
+await test('other errors keep their own words', () => {
+  assert.equal(friendlyError(new Error('Invalid login credentials')), 'Invalid login credentials');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

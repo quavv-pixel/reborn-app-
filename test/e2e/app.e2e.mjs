@@ -463,6 +463,33 @@ try {
   await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
   check('turning Mood back on shows it again', await page.getByTestId('home-mood').count() === 1);
 
+  console.log('\n--- Backup reminder ---');
+  check('no backup reminder on a brand-new profile', await page.getByTestId('backup-reminder').count() === 0);
+  // Pretend this profile has been on the phone for 8 days with no backup.
+  await page.evaluate(() => localStorage.setItem('reborn:backup:Tester', JSON.stringify({ first: Date.now() - 8 * 86400000 })));
+  await page.reload();
+  await page.getByTestId('home-today').waitFor({ timeout: 8000 });
+  check('after a week without a backup, Home reminds you', await page.getByTestId('backup-reminder').isVisible());
+  check('it says there has never been a backup', /Last backup: never/.test(await page.getByTestId('backup-reminder').innerText()));
+  const [backupFile] = await Promise.all([
+    page.waitForEvent('download', { timeout: 8000 }),
+    page.getByRole('button', { name: 'Back up now' }).click(),
+  ]);
+  const saved = JSON.parse(await (await import('node:fs/promises')).readFile(await backupFile.path(), 'utf8'));
+  check('"Back up now" saves a real profile backup', saved.format === 'reborn-profile-v1' && saved.name === 'Tester' && Object.keys(saved.data).length > 0);
+  await page.getByTestId('backup-reminder').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  check('the reminder goes away after backing up', await page.getByTestId('backup-reminder').count() === 0);
+  // 31 days later it comes back; "Later" hides it again.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('reborn:backup:Tester'));
+    localStorage.setItem('reborn:backup:Tester', JSON.stringify({ ...s, last: Date.now() - 31 * 86400000 }));
+  });
+  await page.reload();
+  await page.getByTestId('home-today').waitFor({ timeout: 8000 });
+  check('a month later it reminds you again', /31 days ago/.test(await page.getByTestId('backup-reminder').innerText()));
+  await page.getByTestId('backup-reminder').getByRole('button', { name: 'Later' }).click();
+  check('"Later" hides it', await page.getByTestId('backup-reminder').count() === 0);
+
   console.log('\n--- Weekly is gone ---');
   check('no Weekly tab', (await page.getByRole('button', { name: 'Weekly' }).count()) === 0);
 

@@ -13,6 +13,44 @@ import { ChevronRight, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
+import { useCloudState } from '../components/AccountPanel.jsx';
+import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
+import { ShieldCheck } from 'lucide-react';
+
+// Monthly nudge to save a backup file (only when not using cloud sync).
+function BackupReminder({ profile, hasData, backupNow }) {
+  const cloud = useCloudState();
+  const synced = !!cloud.user && cloud.status !== 'needs-payment';
+  const [state, setState] = useState(() => loadBackupState(profile));
+  const [busy, setBusy] = useState(false);
+  if (!backupDue(state, { hasData, synced })) return null;
+  async function now() {
+    setBusy(true);
+    try { if (await backupNow()) setState(loadBackupState(profile)); } finally { setBusy(false); }
+  }
+  function later() { snoozeBackup(profile); setState(loadBackupState(profile)); }
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--accent)' }} data-testid="backup-reminder">
+      <div className="flex gap-3">
+        <ShieldCheck size={22} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">Back up your REBORN</p>
+          <p className="text-xs mt-0.5" style={dimText}>
+            Everything is saved only on this phone. Save a backup file so a lost or broken phone doesn't lose it.
+            {' '}Last backup: {backupAgo(state.last)}.
+          </p>
+          <div className="flex gap-2 mt-3">
+            <button type="button" onClick={now} disabled={busy} className="text-sm font-semibold px-4 py-2"
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, opacity: busy ? 0.6 : 1 }}>
+              {busy ? 'Saving…' : 'Back up now'}
+            </button>
+            <button type="button" onClick={later} className="text-sm px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>Later</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 const MAX_HABITS = 6;
 
@@ -82,7 +120,7 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes }) {
+export default function HomeTab({ backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
@@ -136,6 +174,10 @@ export default function HomeTab({ runs, challenge, week, shareProgress, goal, gy
       </div>
 
       {showStart && <GetStarted steps={steps} setTab={setTab} />}
+      {backupNow && (
+        <BackupReminder profile={profile} backupNow={backupNow}
+          hasData={routine.habits.length > 0 || gym.workouts.length > 0 || (notes || []).length > 0 || saved > 0} />
+      )}
 
       {/* 2. Mood */}
       {shows('mood') && <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">

@@ -17,6 +17,7 @@ import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastW
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
+import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
 import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
@@ -210,32 +211,17 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    const prefix = `p:${entry.name}:`;
-    const { keys } = await window.storage.list(prefix);
-    const data = {};
-    for (const k of keys) {
-      const item = await window.storage.get(k);
-      if (item && item.value !== undefined && item.value !== null) data[k.slice(prefix.length)] = item.value;
-    }
-    const payload = {
-      format: 'reborn-profile-v1',
-      exportedAt: new Date().toISOString(),
-      name: entry.name,
-      passHash: entry.passHash,
-      salt: entry.salt,
-      data,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `reborn-${entry.name}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    if (await saveBackupFile(await buildBackup(entry))) markBackedUp(entry.name);
     setPickerMode('list');
     setPickerError('');
+  }
+  // "Back up now" on Home: the open profile is already unlocked, so no password.
+  async function backupNow() {
+    const entry = profileList.find(p => p.name === profile);
+    if (!entry) return false;
+    const ok = await saveBackupFile(await buildBackup(entry));
+    if (ok) { markBackedUp(entry.name); celebrate('✅ Backup saved. Keep the file somewhere safe.'); }
+    return ok;
   }
   async function handleImportFile(file) {
     try {
@@ -1131,7 +1117,7 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} />
+          <HomeTab backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} />
         )}
 
         {tab === 'gym' && (

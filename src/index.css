@@ -3,87 +3,55 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   "Dusk" palette, light and dark (the phone's Dark Mode setting decides).
+   "Black & Gold" theme: always dark, silver text, gold highlights — the
+   colors of the logo. Same look in the phone's Light and Dark Mode.
 
-   Calm and soft: warm paper days, charcoal nights, and one gentle, dusty
-   color per tab (Home peach, Gym rose, Routine lavender, Budget sage,
-   Notes slate blue). The tab color is set by data-tab on .app-shell (see
-   the block below), so every button, tick and bar on a tab picks it up.
-   Every component reads these variables — no component picks its own colors.
+   Every tab shares the gold accent; the --c-<tab> names are kept so older
+   code that reads them still works. Every component reads these variables —
+   no component picks its own colors.
 
    Compatibility: plain CSS variables + hex colors only (no color-mix(),
    no backdrop blur), so it renders the same on older iPhones and Androids.
    ========================================================================== */
 :root {
-  color-scheme: light dark;            /* native pickers, selects, scrollbars match */
+  color-scheme: dark;                  /* native pickers, selects, scrollbars match */
 
-  --bg: #F6F4F0;                       /* warm paper */
-  --panel: #FFFFFF;                    /* cards */
-  --field: #EFECE6;                    /* inputs, list rows */
-  --border: #E3DED6;
-  --text: #22212A;
-  --dim: #6B6873;                      /* secondary text */
-  --shadow: 0 1px 2px rgba(30, 25, 20, .04), 0 4px 14px rgba(30, 25, 20, .05);
-  --danger: #B9474F;
-  --on-accent: #FFFFFF;
+  --bg: #0E0E10;                       /* near black */
+  --panel: #18181B;                    /* cards: charcoal */
+  --field: #222226;                    /* inputs, list rows */
+  --border: #2D2D32;
+  --text: #ECECEF;                     /* bright silver */
+  --dim: #A2A4AC;                      /* silver */
+  --shadow: none;
+  --danger: #E08A8F;
+  --good: #8CC5A2;                     /* "going up" arrows */
 
-  /* Brand: the black, silver and gold of the logo (used sparingly). */
+  --gold: #D4A84B;
+  --gold-soft: #2A2418;
+  --on-accent: #121214;                /* dark text on gold buttons */
+
+  /* Brand: the black, silver and gold of the logo. */
   --brand-1: #0B0B0D;
   --brand-2: #A9ABB3;
   --brand-3: #D4A84B;
   --brand-gradient: linear-gradient(135deg, #F6DD92 0%, #D4A84B 50%, #9C7428 100%);
-  --brand-ink: var(--text);            /* the REBORN wordmark */
-  --brand-metal: linear-gradient(90deg, #55575F 0%, #7A7C85 40%, #A47E2C 70%, #7E5E1C 100%);
+  --brand-ink: #E2C27A;
+  --brand-metal: linear-gradient(90deg, #F2F3F6 0%, #B9BBC3 45%, #E7C873 70%, #C9A04A 100%);
 
-  /* Per-tab colors (light mode): deep and dusty, never neon. */
-  --c-home: #9C5735;    --c-home-soft: #F5E9E1;
-  --c-gym: #9B4F66;     --c-gym-soft: #F3E4E8;
-  --c-routine: #695EAC; --c-routine-soft: #ECE9F6;
-  --c-budget: #41735A;  --c-budget-soft: #E3EFE8;
-  --c-notes: #3F6D8C;   --c-notes-soft: #E3EDF3;
+  --c-home: var(--gold);    --c-home-soft: var(--gold-soft);
+  --c-gym: var(--gold);     --c-gym-soft: var(--gold-soft);
+  --c-routine: var(--gold); --c-routine-soft: var(--gold-soft);
+  --c-budget: var(--gold);  --c-budget-soft: var(--gold-soft);
+  --c-notes: var(--gold);   --c-notes-soft: var(--gold-soft);
 
-  --accent: var(--c-home);
-  --accent-soft: var(--c-home-soft);
+  --accent: var(--gold);
+  --accent-soft: var(--gold-soft);
 
   /* Older code still reads this; it points at the same accent. */
   --accent2: var(--accent);
 
   --font-body: 'Nunito Variable', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Outfit Variable', 'Outfit', 'Nunito Variable', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131315;                     /* soft charcoal */
-    --panel: #1B1B1E;
-    --field: #242428;
-    --border: #2E2E33;
-    --text: #ECEBEF;
-    --dim: #9C9AA3;
-    --brand-ink: #E2C27A;              /* gold wordmark at night */
-    --brand-metal: linear-gradient(90deg, #F2F3F6 0%, #B9BBC3 45%, #E7C873 70%, #C9A04A 100%);
-    --shadow: none;
-    --danger: #E08A8F;
-    --on-accent: #17161A;              /* dark text on the soft tab colors */
-
-    --c-home: #E0A27F;    --c-home-soft: #2A231F;
-    --c-gym: #D98FA3;     --c-gym-soft: #2A2125;
-    --c-routine: #A79DDB; --c-routine-soft: #24222E;
-    --c-budget: #86C0A1;  --c-budget-soft: #1E2824;
-    --c-notes: #8DB6D2;   --c-notes-soft: #1D252B;
-  }
-}
-
-/* Each tab wears its own color. */
-[data-tab="home"]    { --accent: var(--c-home);    --accent-soft: var(--c-home-soft); }
-[data-tab="gym"]     { --accent: var(--c-gym);     --accent-soft: var(--c-gym-soft); }
-[data-tab="routine"] { --accent: var(--c-routine); --accent-soft: var(--c-routine-soft); }
-[data-tab="budget"]  { --accent: var(--c-budget);  --accent-soft: var(--c-budget-soft); }
-[data-tab="notes"]   { --accent: var(--c-notes);   --accent-soft: var(--c-notes-soft); }
-/* The welcome / profile screen wears the logo's colors: black and gold. */
-.brand-zone { --accent: #16161A; --accent-soft: #EFE6D2; --on-accent: #E9C77A; }
-@media (prefers-color-scheme: dark) {
-  .brand-zone { --accent: #D4A84B; --accent-soft: #2A2418; --on-accent: #111114; }
 }
 
 html, body {

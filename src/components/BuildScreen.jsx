@@ -4,11 +4,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 
-const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#b9f227'];
+const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#E2C27A'];
 
 // Rating colour and label, like grades on a player card.
 export function grade(v) {
-  if (v >= 90) return { color: '#b9f227', label: 'Elite' };
+  if (v >= 90) return { color: '#E2C27A', label: 'Elite' };
   if (v >= 80) return { color: '#4ade80', label: 'Great' };
   if (v >= 70) return { color: '#facc15', label: 'Good' };
   if (v >= 60) return { color: '#fb923c', label: 'Okay' };
@@ -29,8 +29,8 @@ function Radar({ stats, size = 220 }) {
       role="img" aria-label={stats.map(st => `${st.name} ${st.value}`).join(', ')}>
       {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={poly(R * f)} fill="none" stroke="#27272a" strokeWidth="1" />)}
       {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#27272a" strokeWidth="1" />; })}
-      <polygon points={shape} fill="rgba(185,242,39,.18)" stroke="#b9f227" strokeWidth="2" strokeLinejoin="round" />
-      {stats.map((st, i) => { const [x, y] = pt(i, (R * st.value) / 99); return <circle key={st.code} cx={x} cy={y} r="3" fill="#b9f227" />; })}
+      <polygon points={shape} fill="rgba(226,194,122,.18)" stroke="#E2C27A" strokeWidth="2" strokeLinejoin="round" />
+      {stats.map((st, i) => { const [x, y] = pt(i, (R * st.value) / 99); return <circle key={st.code} cx={x} cy={y} r="3" fill="#E2C27A" />; })}
       {stats.map((st, i) => {
         const [x, y] = pt(i, R + 16);
         return (
@@ -52,7 +52,7 @@ function StatTile({ st, open, onTap }) {
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-bold" style={{ letterSpacing: 1.5, color: '#a1a1aa' }}>{st.code}</span>
         {st.change !== 0 && st.change != null && (
-          <span className="text-[11px] font-semibold" style={{ color: st.change > 0 ? '#b9f227' : '#f87171' }}>
+          <span className="text-[11px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
             {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
           </span>
         )}
@@ -128,7 +128,7 @@ export default function BuildScreen({ build, profile, onClose }) {
         <button onClick={onClose} aria-label="Close my build" className="p-2 -ml-2" style={{ color: '#f4f4f5', background: 'transparent' }}>
           <ArrowLeft size={20} />
         </button>
-        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#b9f227' }}>MY BUILD</span>
+        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#E2C27A' }}>MY BUILD</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -138,21 +138,21 @@ export default function BuildScreen({ build, profile, onClose }) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-2xl font-bold truncate">{profile}</p>
-                <p className="text-sm" style={{ color: '#b9f227' }} data-testid="build-archetype">{archetype}</p>
+                <p className="text-sm" style={{ color: '#E2C27A' }} data-testid="build-archetype">{archetype}</p>
                 <p className="text-xs mt-2" style={{ color: '#a1a1aa' }}>Level {level} · {xp.toLocaleString()} XP</p>
               </div>
-              <div className="text-center px-3 py-2" style={{ background: '#b9f227', color: '#0b0b0d', borderRadius: 14, minWidth: 76 }}>
+              <div className="text-center px-3 py-2" style={{ background: '#E2C27A', color: '#0b0b0d', borderRadius: 14, minWidth: 76 }}>
                 <p className="text-3xl font-black leading-none" data-testid="build-ovr">{ovr}</p>
                 <p className="text-[10px] font-bold" style={{ letterSpacing: 2 }}>OVR</p>
               </div>
             </div>
             <p className="text-xs mt-2" data-testid="build-change"
-              style={{ color: change > 0 ? '#b9f227' : change < 0 ? '#f87171' : '#a1a1aa' }}>
+              style={{ color: change > 0 ? '#E2C27A' : change < 0 ? '#f87171' : '#a1a1aa' }}>
               {change > 0 ? `▲ +${change} this week` : change < 0 ? `▼ ${change} this week. Slacking lowers your stats, so get back in.` : 'Same as last week'}
             </p>
             <div className="mt-3">
               <div style={{ height: 8, background: '#27272a', borderRadius: 999, overflow: 'hidden' }}>
-                <div style={{ width: `${levelPct}%`, height: '100%', background: '#b9f227' }} />
+                <div style={{ width: `${levelPct}%`, height: '100%', background: '#E2C27A' }} />
               </div>
               <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>{toNext.toLocaleString()} XP to level {level + 1}</p>
             </div>

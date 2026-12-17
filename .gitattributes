@@ -1,0 +1,4 @@
+# index.html holds an inline script whose security hash (CSP) is fixed.
+# CRLF line endings on Windows checkouts change that hash and block the script,
+# so HTML always stays LF.
+*.html text eol=lf

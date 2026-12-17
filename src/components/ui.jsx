@@ -151,7 +151,7 @@ export const NAV_ITEMS = [
 
 export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
-    <header className="flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
+    <header className="app-header flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       {/* One row, one height: every control is 36px tall and round, so the
           bar lines up (the bell used to sit in a square, the pills varied). */}
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between gap-2" style={{ minHeight: 36 }}>

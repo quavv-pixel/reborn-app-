@@ -151,3 +151,9 @@ html:has(.app-shell), html:has(.app-shell) body {
   background: transparent;
 }
 .header-btn:hover { background: var(--field); }
+/* Very small phones (e.g. 320px wide): the logo + REBORN word plus four
+   buttons don't fit, and the profile button slid off the right edge.
+   There, show just the logo mark. */
+@media (max-width: 359px) {
+  .app-header .brand-text { display: none; }
+}

@@ -27,6 +27,9 @@ const Guide = lazy(() => import('./components/Guide.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
+// Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
+const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
+
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
   const [loading, setLoading] = useState(true);
@@ -131,6 +134,7 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     const hash = await hashPassword(pickerPassword, entry.salt);
+    if (hash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
     if (hash === entry.passHash) {
       linkToAccount(entry.name);
       setProfile(entry.name);
@@ -148,6 +152,9 @@ export default function LifeTracker() {
     if (pickerPassword !== pickerPassword2) { setPickerError('Passwords don\'t match.'); return; }
     const salt = uid();
     const passHash = await hashPassword(pickerPassword, salt);
+    // No hash means the browser can't do passwords here (plain http://). Saving a profile with
+    // an empty hash would let ANY password open it, so refuse instead.
+    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
     const owner = cloudState().user && cloudState().user.id;
     const entry = owner ? { name: trimmed, passHash, salt, owner } : { name: trimmed, passHash, salt };
     const next = [...profileList, entry];
@@ -237,6 +244,8 @@ export default function LifeTracker() {
       }
       const name = parsed.name.trim();
       if (!name) { setPickerError('The backup has no profile name.'); return; }
+      // Same rule as New profile: a ":" would let this profile's keys collide with another profile's.
+      if (name.includes(':')) { setPickerError('That backup\'s profile name has a “:” in it, which isn\'t allowed.'); return; }
       if (profileList.some(p => p.name === name)) {
         setPickerError(`A profile named "${name}" already exists here — rename or delete it first, then import again.`);
         return;
@@ -454,6 +463,14 @@ export default function LifeTracker() {
   const [editBillName, setEditBillName] = useState('');
   const [editBillAmount, setEditBillAmount] = useState('');
 
+  // Half-typed text belongs to the person who typed it: wipe it when the profile is switched,
+  // so one profile's unsaved note can't show up (or get saved) in the next profile.
+  function clearDrafts() {
+    setNoteText(''); setNoteTag('General');
+    setNewHabitName(''); setNewHabitTime('');
+    setBillName(''); setBillAmount(''); setPlanCategory(''); setPlanAmount(''); setAddSavingsAmount('');
+    setEditingBillId(null); setCheer(null);
+  }
   function startEditBill(b) {
     setEditingBillId(b.id);
     setEditBillName(b.name);
@@ -1129,7 +1146,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>

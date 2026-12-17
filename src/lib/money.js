@@ -5,6 +5,7 @@ import { addDays, daysBetween } from './utils.js';
 import { weekStart } from './gymStats.js';
 
 
+const MAX_WEEKS_AHEAD = 52 * 100; // no finish date more than 100 years away
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
 export { weekStart };
@@ -54,6 +55,9 @@ export function savingsPace({ goal, weeklyPlan }, today) {
   if (left === 0) return { perWeek, source, left, weeksLeft: 0, eta: today, done: target > 0 };
   if (perWeek <= 0) return { perWeek: 0, source, left, weeksLeft: null, eta: null, done: false };
   const weeksLeft = Math.ceil(left / perWeek);
+  // A typo'd goal (or a tiny weekly amount) can mean millions of years. A date that far
+  // out doesn't exist, and addDays would throw and blank the whole Budget tab.
+  if (weeksLeft > MAX_WEEKS_AHEAD) return { perWeek, source, left, weeksLeft: null, eta: null, done: false };
   return { perWeek, source, left, weeksLeft, eta: addDays(today, weeksLeft * 7), done: false };
 }
 

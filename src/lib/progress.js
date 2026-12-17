@@ -83,14 +83,18 @@ export function challengeProgress(routine, today = localDateStr(new Date())) {
   if (!ch) return null;
   const dayNum = daysBetween(ch.start, today) + 1;
   const day = Math.min(Math.max(dayNum, 1), ch.days);
+  // A habit you deleted can never be ticked again, so it must not count: otherwise one
+  // deleted habit makes every day "missed" and the challenge can never be finished.
+  const alive = new Set((routine.habits || []).map(h => h.id));
+  const habitIds = ch.habitIds.filter(id => alive.has(id));
   let perfect = 0;
   for (let d = ch.start; d <= today && d < addDays(ch.start, ch.days); d = addDays(d, 1)) {
-    if (ch.habitIds.length && ch.habitIds.every(id => dayState(id, d, routine) !== 'missed')) perfect++;
+    if (habitIds.length && habitIds.every(id => dayState(id, d, routine) !== 'missed')) perfect++;
   }
-  const doneToday = ch.habitIds.filter(id => (routine.logs[today] || []).includes(id)).length;
+  const doneToday = habitIds.filter(id => (routine.logs[today] || []).includes(id)).length;
   return {
-    ...ch, day, perfect, doneToday, totalToday: ch.habitIds.length,
-    finished: dayNum > ch.days || (dayNum === ch.days && doneToday === ch.habitIds.length),
+    ...ch, habitIds, day, perfect, doneToday, totalToday: habitIds.length,
+    finished: dayNum > ch.days || (dayNum === ch.days && doneToday === habitIds.length),
   };
 }
 

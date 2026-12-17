@@ -88,14 +88,15 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                         const best = bestStreak(h.id, routine, today);
                         const skipped = skippedToday.includes(h.id);
                         return (
-                          <div key={h.id} className="flex items-center gap-2 px-2.5 py-2" style={{ background: 'var(--field)', borderRadius: 12 }}>
-                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" aria-pressed={done}>
+                          <div key={h.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1.5" style={{ background: 'var(--field)', borderRadius: 12 }}>
+                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-[9rem] text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <span className="flex items-center justify-center flex-shrink-0"
                                 style={{ width: 22, height: 22, borderRadius: 999, background: done ? 'var(--accent)' : 'transparent', border: `2px solid ${done ? 'var(--accent)' : 'var(--border)'}`, color: 'var(--on-accent)', fontSize: 12 }}>
                                 {done ? '✓' : ''}
                               </span>
-                              <span className="text-sm truncate" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
+                              <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                             </button>
+                            <div className="flex items-center gap-2 ml-auto flex-shrink-0">
                             {streak > 0 && <span className="text-xs font-medium flex-shrink-0" style={{ color: 'var(--accent)' }} title={`Best: ${best} days`}>🔥{streak}</span>}
                             {!done && !restToday && (
                               <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
@@ -108,6 +109,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                             <button onClick={() => removeHabit(h.id)} style={{ ...dimText, ...ICON_BTN }} className="flex-shrink-0" aria-label={`Delete ${h.name}`}>
                               <Trash2 size={16} />
                             </button>
+                            </div>
                           </div>
                         );
                       })}

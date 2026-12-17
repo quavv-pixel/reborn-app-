@@ -109,6 +109,25 @@ try {
     check('import says no', await page.getByText(/“:”/).first().isVisible().catch(() => false));
     check('no profile "a:b" appears', !(await page.getByRole('button', { name: 'a:b' }).isVisible().catch(() => false)));
   }
+
+  console.log('\n--- A profile saved without a password check can\'t be opened with any password ---');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    await ctx.addInitScript(() => { Object.defineProperty(window, 'crypto', { value: { getRandomValues: c => c, randomUUID: () => 'x' } }); });
+    // A profile made before the fix: its password hash is empty (null).
+    await ctx.addInitScript(() => {
+      if (localStorage.getItem('ops-log:__all__')) return;
+      localStorage.setItem('ops-log:__all__', JSON.stringify({ 'profiles-list': JSON.stringify([{ name: 'Eve', passHash: null, salt: 's' }]) }));
+    });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.getByRole('button', { name: 'Eve' }).click();
+    await page.getByPlaceholder('Password', { exact: true }).fill('any-wrong-guess');
+    await page.getByPlaceholder('Password', { exact: true }).press('Enter');
+    await page.waitForTimeout(500);
+    check('a wrong password does NOT open it', !(await page.getByTitle('Switch profile').isVisible().catch(() => false)));
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   await server.close();

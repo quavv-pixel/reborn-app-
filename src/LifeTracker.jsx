@@ -123,6 +123,7 @@ export default function LifeTracker() {
     if (!(await verifyAccountPassword(accountPassword))) { setPickerError('That account password is wrong.'); return; }
     const salt = uid();
     const passHash = await hashPassword(pickerPassword, salt);
+    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; } // same rule as New profile
     const next = profileList.map(p => (p.name === entry.name ? { ...p, salt, passHash } : p));
     setProfileList(next);
     saveProfileList(next);
@@ -135,7 +136,7 @@ export default function LifeTracker() {
     if (!entry) return;
     const hash = await hashPassword(pickerPassword, entry.salt);
     if (hash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
-    if (hash === entry.passHash) {
+    if (entry.passHash && hash === entry.passHash) { // an empty stored hash never matches
       linkToAccount(entry.name);
       setProfile(entry.name);
       window.storage.set('device:last-profile', JSON.stringify(entry.name)).catch(() => {});

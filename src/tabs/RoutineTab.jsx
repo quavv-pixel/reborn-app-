@@ -2,7 +2,7 @@
 // optional time, and a habit with a time is also a reminder (the bell at the
 // top sends a nudge at that time, and "Add to calendar" exports them).
 // Every value and handler arrives as a prop from LifeTracker.jsx.
-import { BtnPrimary, ICON_BTN, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
 import { Bell, Download, Plus, Trash2 } from 'lucide-react';
@@ -88,27 +88,30 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                         const best = bestStreak(h.id, routine, today);
                         const skipped = skippedToday.includes(h.id);
                         return (
-                          <div key={h.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1.5" style={{ background: 'var(--field)', borderRadius: 12 }}>
-                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-[9rem] text-left" style={{ minHeight: 44 }} aria-pressed={done}>
+                          // Every row has the same shape on a phone: tick + name (up to 2 lines)
+                          // on top, then streak on the left and Skip / Time / Delete on the right.
+                          // Wider screens fit it all on one line.
+                          <div key={h.id} data-testid="habit-row" className="flex flex-wrap md:flex-nowrap items-center gap-x-2 px-2.5 py-1" style={{ background: 'var(--field)', borderRadius: 12 }}>
+                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 basis-full md:basis-auto md:flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <span className="flex items-center justify-center flex-shrink-0"
                                 style={{ width: 22, height: 22, borderRadius: 999, background: done ? 'var(--accent)' : 'transparent', border: `2px solid ${done ? 'var(--accent)' : 'var(--border)'}`, color: 'var(--on-accent)', fontSize: 12 }}>
                                 {done ? '✓' : ''}
                               </span>
                               <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                             </button>
-                            <div className="flex items-center gap-2 ml-auto flex-shrink-0">
-                            {streak > 0 && <span className="text-xs font-medium flex-shrink-0" style={{ color: 'var(--accent)' }} title={`Best: ${best} days`}>🔥{streak}</span>}
-                            {!done && !restToday && (
-                              <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
-                                className="text-[11px] px-2 py-1 flex-shrink-0"
-                                style={{ background: skipped ? 'var(--accent-soft)' : 'transparent', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
-                                {skipped ? 'Skipped' : 'Skip'}
+                            <div className="flex items-center gap-2 w-full md:w-auto pl-8 md:pl-0 pb-1 md:pb-0" data-testid="habit-controls">
+                              <span className="text-xs font-medium mr-auto md:mr-0" style={{ color: 'var(--accent)', visibility: streak > 0 ? 'visible' : 'hidden' }} title={`Best: ${best} days`} aria-hidden={streak > 0 ? undefined : true}>🔥{streak}</span>
+                              {!done && !restToday && (
+                                <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
+                                  className="text-[11px] px-2.5 flex-shrink-0"
+                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : 'transparent', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
+                                  {skipped ? 'Skipped' : 'Skip'}
+                                </button>
+                              )}
+                              <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
+                              <button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px -4px' }} aria-label={`Delete ${h.name}`}>
+                                <Trash2 size={16} />
                               </button>
-                            )}
-                            <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
-                            <button onClick={() => removeHabit(h.id)} style={{ ...dimText, ...ICON_BTN }} className="flex-shrink-0" aria-label={`Delete ${h.name}`}>
-                              <Trash2 size={16} />
-                            </button>
                             </div>
                           </div>
                         );

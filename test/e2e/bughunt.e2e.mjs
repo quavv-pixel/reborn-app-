@@ -128,6 +128,32 @@ try {
     check('a wrong password does NOT open it', !(await page.getByTitle('Switch profile').isVisible().catch(() => false)));
     await ctx.close();
   }
+  console.log('\n--- Routine rows all lay out the same way on a phone ---');
+  {
+    const { page, errors } = await newDevice({ width: 375, height: 800 });
+    await page.goto(BASE);
+    await createProfile(page, 'Rows', 'pw');
+    await nav(page, 'Routine');
+    for (const name of ['Water', 'Read ten pages of a good book before bed, every single night', 'Stretch']) {
+      await page.getByPlaceholder('New habit').fill(name);
+      await page.getByPlaceholder('New habit').press('Enter');
+    }
+    await page.getByRole('button', { name: /Stretch/, pressed: false }).first().click(); // one done (no Skip button)
+    await page.waitForTimeout(300);
+    const rows = await page.getByTestId('habit-row').evaluateAll(els => els.map(r => {
+      const name = r.querySelector('button').getBoundingClientRect();
+      const ctl = r.querySelector('[data-testid="habit-controls"]').getBoundingClientRect();
+      const del = r.querySelector('[aria-label^="Delete"]').getBoundingClientRect();
+      return { nameBottom: name.bottom, ctlTop: ctl.top, ctlLeft: Math.round(ctl.left), ctlRight: Math.round(ctl.right), delW: del.width, delH: del.height };
+    }));
+    check('3 habit rows', rows.length === 3);
+    check('every row puts its buttons on a line under the name', rows.every(r => r.ctlTop >= r.nameBottom - 1));
+    check('the button line starts and ends in the same place on every row', new Set(rows.map(r => r.ctlLeft)).size === 1 && new Set(rows.map(r => r.ctlRight)).size === 1);
+    check('delete buttons are 44px to tap', rows.every(r => r.delW >= 44 && r.delH >= 44));
+    const longName = await page.getByText(/Read ten pages/).first().evaluate(el => getComputedStyle(el).webkitLineClamp);
+    check('a long habit name wraps to 2 lines instead of being cut to "Read..."', longName === '2');
+    check('no JavaScript errors', errors.length === 0);
+  }
 } finally {
   await browser.close();
   await server.close();

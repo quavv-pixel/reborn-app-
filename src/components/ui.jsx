@@ -112,9 +112,12 @@ export function CheckCircle({ on, onClick, label, decorative }) {
   if (decorative) {
     return <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>;
   }
+  // The visible circle stays 26px; the button around it is a full 44px
+  // thumb target (negative margin keeps the layout the same size).
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={on} className={cls} style={style}>
-      {on ? '✓' : ''}
+    <button onClick={onClick} aria-label={label} aria-pressed={on} className="flex items-center justify-center flex-shrink-0"
+      style={{ minWidth: 44, minHeight: 44, margin: '-9px', background: 'transparent' }}>
+      <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>
     </button>
   );
 }

@@ -7,7 +7,7 @@
 //   3. Saving rhythm: the last 8 weeks of saving.
 // All data and changes come in as props from LifeTracker.jsx.
 import { useState } from 'react';
-import { BtnPrimary, CheckCircle, dimText, glassCard, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, CheckCircle, ICON_BTN, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { fmtDate, fmtMoney } from '../lib/utils.js';
 import { isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange } from '../lib/money.js';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -142,7 +142,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
                 <span className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>+{fmtMoney(e.amount)}</span>
                 <span className="text-xs flex-1 truncate" style={dimText}>{fmtDate(e.date)}{e.from === 'plan' ? ' · from your week' : ''}</span>
                 {e.id && (
-                  <button onClick={() => removeSavingsEntry(e.id)} className="p-1" style={dimText} aria-label={`Undo ${fmtMoney(e.amount)} on ${fmtDate(e.date)}`}>
+                  <button onClick={() => removeSavingsEntry(e.id)} style={{ ...dimText, ...ICON_BTN }} aria-label={`Undo ${fmtMoney(e.amount)} on ${fmtDate(e.date)}`}>
                     <X size={15} />
                   </button>
                 )}
@@ -252,7 +252,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
             onKeyDown={e => { if (e.key === 'Enter') addLine(); }} placeholder="e.g. Groceries" aria-label="New line name" />
           <input type="number" inputMode="decimal" className={field + ' w-24'} style={inputStyle} value={planAmount} onChange={e => setPlanAmount(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') addLine(); }} placeholder="$" aria-label="New line amount" />
-          <BtnPrimary onClick={addLine} style={{ padding: '0 14px' }}><Plus size={18} aria-label="Add line" /></BtnPrimary>
+          <BtnPrimary onClick={addLine} aria-label="Add line" style={{ padding: '0 14px', minHeight: 44 }}><Plus size={18} aria-hidden="true" /></BtnPrimary>
         </div>
       ) : (
         <button onClick={() => setAdding(true)} className="w-full flex items-center justify-center gap-1.5 text-sm py-2.5 mt-3"

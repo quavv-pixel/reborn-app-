@@ -6,7 +6,7 @@
 //                   charts live on the Gym Progress page)
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
 import { useState } from 'react';
-import { Panel, dimText, inputStyle } from '../components/ui.jsx';
+import { ICON_BTN, Panel, dimText, inputStyle } from '../components/ui.jsx';
 import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType, isTimedCardio, workoutLine } from '../lib/constants.js';
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
@@ -113,7 +113,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               {todaySets.map(w => (
                 <div key={w.id} className="flex items-center justify-between text-sm px-3 py-1.5" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
                   <span>{w.exercise} <span style={dimText}>{setLine(w)}</span></span>
-                  <button onClick={() => deleteWorkout(w.id)} style={dimText} aria-label={`Delete ${w.exercise}`}><Trash2 size={14} /></button>
+                  <button onClick={() => deleteWorkout(w.id)} style={{ ...dimText, ...ICON_BTN }} aria-label={`Delete ${w.exercise}`}><Trash2 size={16} /></button>
                 </div>
               ))}
             </div>
@@ -296,7 +296,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
                       {list.map(w => (
                         <div key={w.id} className="flex items-center justify-between text-sm py-1">
                           <span>{w.exercise} <span style={dimText}>{setLine(w)}</span></span>
-                          <button onClick={() => deleteWorkout(w.id)} style={dimText} aria-label={`Delete ${w.exercise}`}><Trash2 size={14} /></button>
+                          <button onClick={() => deleteWorkout(w.id)} style={{ ...dimText, ...ICON_BTN }} aria-label={`Delete ${w.exercise}`}><Trash2 size={16} /></button>
                         </div>
                       ))}
                     </div>

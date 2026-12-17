@@ -7,11 +7,7 @@
 //   routine.restDays  ['YYYY-MM-DD', ...]               whole days off
 //   routine.challenge { id, name, days, start, habitIds } (or null)
 //   budget.goal.history [{ date, amount }]               money added to savings
-import { localDateStr } from './utils.js';
-
-const DAY = 86400000;
-const dateOf = s => new Date(s + 'T00:00:00');
-const addDays = (s, n) => localDateStr(new Date(dateOf(s).getTime() + n * DAY));
+import { localDateStr, addDays, daysBetween } from './utils.js';
 
 function dayState(habitId, date, routine) {
   if ((routine.logs[date] || []).includes(habitId)) return 'done';
@@ -85,7 +81,7 @@ export const CHALLENGES = [
 export function challengeProgress(routine, today = localDateStr(new Date())) {
   const ch = routine.challenge;
   if (!ch) return null;
-  const dayNum = Math.floor((dateOf(today) - dateOf(ch.start)) / DAY) + 1;
+  const dayNum = daysBetween(ch.start, today) + 1;
   const day = Math.min(Math.max(dayNum, 1), ch.days);
   let perfect = 0;
   for (let d = ch.start; d <= today && d < addDays(ch.start, ch.days); d = addDays(d, 1)) {
@@ -180,7 +176,7 @@ export function goalRunProgress(run, { budget, gym }, today = localDateStr(new D
     value = (run.log || []).filter(e => inRun(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   }
   const target = Math.max(Number(run.target) || 0, 0);
-  const dayNum = Math.floor((dateOf(today) - dateOf(run.start)) / DAY) + 1;
+  const dayNum = daysBetween(run.start, today) + 1;
   const day = Math.min(Math.max(dayNum, 1), run.days);
   const daysLeft = Math.max(run.days - day, 0); // full days after today
   const left = Math.max(target - value, 0);

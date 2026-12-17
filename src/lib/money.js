@@ -1,12 +1,11 @@
 // Budget math, kept separate from the screen so it can be tested:
 // which plan line is "savings", what's paid this week, how fast you're
 // saving and when you'll reach the goal.
-import { localDateStr } from './utils.js';
+import { addDays, daysBetween } from './utils.js';
 import { weekStart } from './gymStats.js';
 
-const DAY = 86400000;
+
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
-const addDays = (s, n) => localDateStr(new Date(new Date(s + 'T00:00:00').getTime() + n * DAY));
 
 export { weekStart };
 
@@ -36,7 +35,7 @@ export function savingsByWeek(history, today, weeks = 8) {
   const out = Array.from({ length: weeks }, (_, i) => ({ week: addDays(first, 7 * i), total: 0 }));
   for (const e of history || []) {
     if (!e || !e.date || e.date < first) continue;
-    const i = Math.floor((new Date(weekStart(e.date) + 'T00:00:00') - new Date(first + 'T00:00:00')) / (7 * DAY) + 0.5);
+    const i = Math.round(daysBetween(first, weekStart(e.date)) / 7);
     if (i >= 0 && i < weeks) out[i].total += num(e.amount);
   }
   return out;

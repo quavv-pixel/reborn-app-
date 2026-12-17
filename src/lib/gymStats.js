@@ -5,7 +5,7 @@
 // profile's gym log is the key "p:<profile>:gym-data", a JSON string of
 // { workouts: [{ id, date, exercise, muscle, sets, reps, weight }], split }.
 import { muscleForExercise } from './constants.js';
-import { localDateStr } from './utils.js';
+import { addDays } from './utils.js';
 
 export const DATA_KEY = 'ops-log:__all__';
 
@@ -56,17 +56,12 @@ export function groupFor(w) {
   return w.muscle || muscleForExercise(w.exercise) || 'Other';
 }
 
-// Monday of the week a date falls in, as YYYY-MM-DD.
+// Monday of the week a date falls in, as YYYY-MM-DD. Uses the shared
+// calendar-day helper (src/lib/utils.js), so clock changes can't shift it.
 export function weekStart(dateStr) {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return localDateStr(d);
-}
-
-function addDays(dateStr, n) {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setDate(d.getDate() + n);
-  return localDateStr(d);
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
+  return addDays(dateStr, -((dow + 6) % 7));
 }
 
 export function overview(workouts, today) {

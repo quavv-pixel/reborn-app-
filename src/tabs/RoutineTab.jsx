@@ -2,10 +2,11 @@
 // optional time, and a habit with a time is also a reminder (the bell at the
 // top sends a nudge at that time, and "Add to calendar" exports them).
 // Every value and handler arrives as a prop from LifeTracker.jsx.
-import { BtnPrimary, Panel, dimText, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, ICON_BTN, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
 import { Bell, Download, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { bestStreak, currentStreak } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
@@ -33,15 +34,26 @@ function TimeField({ value, onChange, label }) {
   );
 }
 
-export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+  // After a delete, offer Undo for a few seconds (the habit and its history).
+  const [undo, setUndo] = useState(null);
+  const undoTimer = useRef(null);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  const removeHabit = id => {
+    const snap = deleteHabit(id);
+    if (!snap) return;
+    setUndo(snap);
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+  };
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
   return (
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
-        <ChallengeCard progress={challenge} startChallenge={startChallenge} endChallenge={endChallenge} />
-        <GoalRuns runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} />
+        {/* Today's habits come first: ticking them is the thing you do every
+            day. Challenges and goal runs sit just below. */}
         <Panel
           title="Habits & reminders"
           right={timed.length > 0 && (
@@ -93,8 +105,8 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                               </button>
                             )}
                             <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
-                            <button onClick={() => deleteHabit(h.id)} style={dimText} className="flex-shrink-0" aria-label={`Delete ${h.name}`}>
-                              <Trash2 size={15} />
+                            <button onClick={() => removeHabit(h.id)} style={{ ...dimText, ...ICON_BTN }} className="flex-shrink-0" aria-label={`Delete ${h.name}`}>
+                              <Trash2 size={16} />
                             </button>
                           </div>
                         );
@@ -130,6 +142,8 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
             <BtnPrimary aria-label="Add habit" onClick={handleAddHabit} style={{ padding: '10px 12px' }}><Plus size={16} /></BtnPrimary>
           </div>
         </Panel>
+        <ChallengeCard progress={challenge} startChallenge={startChallenge} endChallenge={endChallenge} />
+        <GoalRuns runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} />
       </div>
 
       <div>
@@ -185,6 +199,10 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
           )}
         </Panel>
       </div>
+      {undo && (
+        <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
+          onUndo={() => { restoreHabit(undo); setUndo(null); clearTimeout(undoTimer.current); }} />
+      )}
     </div>
   );
 }

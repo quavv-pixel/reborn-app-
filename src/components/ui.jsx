@@ -6,6 +6,9 @@ import Logo from './Logo.jsx';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
+// Small icon buttons (delete, pin, edit…): the icon stays small, but the
+// tappable area is a full 44×44, the size a thumb can hit reliably.
+export const ICON_BTN = { minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', margin: '-8px -6px' };
 
 // A plain card: solid color, thin border, rounded corners. (The old version
 // used see-through "glass" with a blur, which older phones can't draw.)

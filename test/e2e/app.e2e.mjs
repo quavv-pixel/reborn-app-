@@ -264,6 +264,13 @@ try {
   await page.getByLabel('Reminder time for Drink water').fill('09:15');
   check('an existing habit can get a reminder time', (await page.getByLabel('Reminder time for Drink water').inputValue()) === '09:15');
   await page.getByLabel('Delete Take vitamins').click();
+  check('deleting a habit offers Undo', /Take vitamins.*deleted/.test(await page.getByTestId('habit-undo').innerText()));
+  await page.getByTestId('habit-undo').getByRole('button', { name: 'Undo' }).click();
+  check('Undo brings the habit back with its reminder time',
+    (await page.getByLabel('Reminder time for Take vitamins').inputValue()) === '07:30');
+  await page.getByLabel('Delete Take vitamins').click();
+  const delBox = await page.getByLabel('Delete Drink water').boundingBox();
+  check('delete buttons are big enough to tap (44px)', delBox && delBox.width >= 44 && delBox.height >= 44);
   check('no separate "Daily reminders" list any more', !(await page.getByText('Daily reminders').isVisible()) && !(await page.getByText('Daily schedule').isVisible()));
 
   console.log('\n--- Streak protection ---');
@@ -568,6 +575,19 @@ try {
   check('without accounts, "Forgot password?" explains it can\'t be recovered',
     await page.getByText(/can't be recovered/).isVisible());
   await page.getByRole('button', { name: 'Back' }).click();
+
+  console.log('\n--- Profile names ---');
+  {
+    const N = await newDevice();
+    await N.page.goto(BASE);
+    await N.page.getByText('+ New profile').click();
+    await N.page.getByPlaceholder('Name').fill('a:b');
+    await N.page.getByPlaceholder('Password', { exact: true }).fill('pw');
+    await N.page.getByPlaceholder('Confirm password').fill('pw');
+    await N.page.getByRole('button', { name: 'Create' }).click();
+    check('a name with ":" is refused (it could mix up two profiles)', await N.page.getByText(/can’t contain “:”/).isVisible());
+    await N.ctx.close();
+  }
 
   console.log('\n--- Backup file restores on a brand-new device ---');
   await page.getByText('Export backup').click();

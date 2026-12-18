@@ -60,25 +60,32 @@ export function fmtMoney(n) {
   return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US');
 }
 
+// ---- calendar dates ('YYYY-MM-DD') -------------------------------------------
+// Always move by calendar days, never by "24 hours": on the days the clocks
+// change a day is 23 or 25 hours long, and hour-based math lands on the wrong
+// date (it once froze the Routine tab in a loop). test/dates.test.js checks it.
+const ymd = s => s.split('-').map(Number);
+export function addDays(dateStr, n) {
+  const [y, m, d] = ymd(dateStr);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+// Whole calendar days from a to b (b later = positive).
+export function daysBetween(a, b) {
+  const [y1, m1, d1] = ymd(a), [y2, m2, d2] = ymd(b);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
 export function getLast7Days() {
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    days.push(localDateStr(new Date(Date.now() - i * 86400000)));
-  }
-  return days;
+  const today = localDateStr(new Date());
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
 }
 
 export function streakFor(habitId, logs) {
   let streak = 0;
-  let d = new Date();
-  while (true) {
-    const key = localDateStr(d);
-    if (logs[key] && logs[key].includes(habitId)) {
-      streak++;
-      d = new Date(d.getTime() - 86400000);
-    } else {
-      break;
-    }
+  let key = localDateStr(new Date());
+  while (logs[key] && logs[key].includes(habitId)) {
+    streak++;
+    key = addDays(key, -1);
   }
   return streak;
 }

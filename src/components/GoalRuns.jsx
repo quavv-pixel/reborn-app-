@@ -109,6 +109,11 @@ function RunRow({ p, onAdd, onEnd }) {
         </div>
       )}
       {p.kind === 'money' && canAdd && <p className="text-xs mt-1" style={dimText}>Also adds to your savings in Budget.</p>}
+      {p.kind === 'money' && (
+        <p className="text-xs mt-1" style={dimText} data-testid="run-money-note">
+          Only money you add counts here. Fixing your total with “Correct saved amount” in Budget doesn’t change this run.
+        </p>
+      )}
       <button className="text-xs mt-2" style={dimText} onClick={() => {
         if (window.confirm(p.reached || p.over ? `Close "${p.name}"?` : `End "${p.name}"? (Your savings and workouts stay.)`)) onEnd(p.id);
       }}>{p.reached || p.over ? 'Close run' : 'End run'}</button>

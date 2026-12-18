@@ -7,11 +7,7 @@
 //   routine.restDays  ['YYYY-MM-DD', ...]               whole days off
 //   routine.challenge { id, name, days, start, habitIds } (or null)
 //   budget.goal.history [{ date, amount }]               money added to savings
-import { localDateStr } from './utils.js';
-
-const DAY = 86400000;
-const dateOf = s => new Date(s + 'T00:00:00');
-const addDays = (s, n) => localDateStr(new Date(dateOf(s).getTime() + n * DAY));
+import { localDateStr, addDays, daysBetween } from './utils.js';
 
 function dayState(habitId, date, routine) {
   if ((routine.logs[date] || []).includes(habitId)) return 'done';
@@ -85,16 +81,20 @@ export const CHALLENGES = [
 export function challengeProgress(routine, today = localDateStr(new Date())) {
   const ch = routine.challenge;
   if (!ch) return null;
-  const dayNum = Math.floor((dateOf(today) - dateOf(ch.start)) / DAY) + 1;
+  const dayNum = daysBetween(ch.start, today) + 1;
   const day = Math.min(Math.max(dayNum, 1), ch.days);
+  // A habit you deleted can never be ticked again, so it must not count: otherwise one
+  // deleted habit makes every day "missed" and the challenge can never be finished.
+  const alive = new Set((routine.habits || []).map(h => h.id));
+  const habitIds = ch.habitIds.filter(id => alive.has(id));
   let perfect = 0;
   for (let d = ch.start; d <= today && d < addDays(ch.start, ch.days); d = addDays(d, 1)) {
-    if (ch.habitIds.length && ch.habitIds.every(id => dayState(id, d, routine) !== 'missed')) perfect++;
+    if (habitIds.length && habitIds.every(id => dayState(id, d, routine) !== 'missed')) perfect++;
   }
-  const doneToday = ch.habitIds.filter(id => (routine.logs[today] || []).includes(id)).length;
+  const doneToday = habitIds.filter(id => (routine.logs[today] || []).includes(id)).length;
   return {
-    ...ch, day, perfect, doneToday, totalToday: ch.habitIds.length,
-    finished: dayNum > ch.days || (dayNum === ch.days && doneToday === ch.habitIds.length),
+    ...ch, habitIds, day, perfect, doneToday, totalToday: habitIds.length,
+    finished: dayNum > ch.days || (dayNum === ch.days && doneToday === habitIds.length),
   };
 }
 
@@ -180,7 +180,7 @@ export function goalRunProgress(run, { budget, gym }, today = localDateStr(new D
     value = (run.log || []).filter(e => inRun(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   }
   const target = Math.max(Number(run.target) || 0, 0);
-  const dayNum = Math.floor((dateOf(today) - dateOf(run.start)) / DAY) + 1;
+  const dayNum = daysBetween(run.start, today) + 1;
   const day = Math.min(Math.max(dayNum, 1), run.days);
   const daysLeft = Math.max(run.days - day, 0); // full days after today
   const left = Math.max(target - value, 0);

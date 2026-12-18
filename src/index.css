@@ -151,3 +151,14 @@ html:has(.app-shell), html:has(.app-shell) body {
   background: transparent;
 }
 .header-btn:hover { background: var(--field); }
+/* Very small phones (e.g. 320px wide): the logo + REBORN word plus four
+   buttons don't fit, and the profile button slid off the right edge.
+   There, show just the logo mark. */
+@media (max-width: 359px) {
+  .app-header .brand-text { display: none; }
+}
+/* Header buttons look 36px but are tapped like 44px (the size of a fingertip):
+   an invisible ring around each one catches near-misses. */
+.app-header button { position: relative; }
+.app-header button::after { content: ''; position: absolute; inset: -4px; }
+@media (min-width: 768px) { .app-header nav button::after { display: none; } }

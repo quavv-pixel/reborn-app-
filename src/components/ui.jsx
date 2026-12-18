@@ -6,6 +6,9 @@ import Logo from './Logo.jsx';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
+// Small icon buttons (delete, pin, edit…): the icon stays small, but the
+// tappable area is a full 44×44, the size a thumb can hit reliably.
+export const ICON_BTN = { minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', margin: '-8px -6px' };
 
 // A plain card: solid color, thin border, rounded corners. (The old version
 // used see-through "glass" with a blur, which older phones can't draw.)
@@ -109,9 +112,12 @@ export function CheckCircle({ on, onClick, label, decorative }) {
   if (decorative) {
     return <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>;
   }
+  // The visible circle stays 26px; the button around it is a full 44px
+  // thumb target (negative margin keeps the layout the same size).
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={on} className={cls} style={style}>
-      {on ? '✓' : ''}
+    <button onClick={onClick} aria-label={label} aria-pressed={on} className="flex items-center justify-center flex-shrink-0"
+      style={{ minWidth: 44, minHeight: 44, margin: '-9px', background: 'transparent' }}>
+      <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>
     </button>
   );
 }
@@ -148,7 +154,7 @@ export const NAV_ITEMS = [
 
 export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
-    <header className="flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
+    <header className="app-header flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       {/* One row, one height: every control is 36px tall and round, so the
           bar lines up (the bell used to sit in a square, the pills varied). */}
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl mx-auto flex items-center justify-between gap-2" style={{ minHeight: 36 }}>

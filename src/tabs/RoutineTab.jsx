@@ -2,10 +2,11 @@
 // optional time, and a habit with a time is also a reminder (the bell at the
 // top sends a nudge at that time, and "Add to calendar" exports them).
 // Every value and handler arrives as a prop from LifeTracker.jsx.
-import { BtnPrimary, Panel, dimText, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
 import { Bell, Download, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { bestStreak, currentStreak } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
@@ -33,15 +34,26 @@ function TimeField({ value, onChange, label }) {
   );
 }
 
-export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+  // After a delete, offer Undo for a few seconds (the habit and its history).
+  const [undo, setUndo] = useState(null);
+  const undoTimer = useRef(null);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  const removeHabit = id => {
+    const snap = deleteHabit(id);
+    if (!snap) return;
+    setUndo(snap);
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+  };
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
   return (
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
-        <ChallengeCard progress={challenge} startChallenge={startChallenge} endChallenge={endChallenge} />
-        <GoalRuns runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} />
+        {/* Today's habits come first: ticking them is the thing you do every
+            day. Challenges and goal runs sit just below. */}
         <Panel
           title="Habits & reminders"
           right={timed.length > 0 && (
@@ -76,26 +88,31 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                         const best = bestStreak(h.id, routine, today);
                         const skipped = skippedToday.includes(h.id);
                         return (
-                          <div key={h.id} className="flex items-center gap-2 px-2.5 py-2" style={{ background: 'var(--field)', borderRadius: 12 }}>
-                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" aria-pressed={done}>
+                          // Every row has the same shape on a phone: tick + name (up to 2 lines)
+                          // on top, then streak on the left and Skip / Time / Delete on the right.
+                          // Wider screens fit it all on one line.
+                          <div key={h.id} data-testid="habit-row" className="flex flex-wrap md:flex-nowrap items-center gap-x-2 px-2.5 py-1" style={{ background: 'var(--field)', borderRadius: 12 }}>
+                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 basis-full md:basis-auto md:flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <span className="flex items-center justify-center flex-shrink-0"
                                 style={{ width: 22, height: 22, borderRadius: 999, background: done ? 'var(--accent)' : 'transparent', border: `2px solid ${done ? 'var(--accent)' : 'var(--border)'}`, color: 'var(--on-accent)', fontSize: 12 }}>
                                 {done ? '✓' : ''}
                               </span>
-                              <span className="text-sm truncate" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
+                              <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                             </button>
-                            {streak > 0 && <span className="text-xs font-medium flex-shrink-0" style={{ color: 'var(--accent)' }} title={`Best: ${best} days`}>🔥{streak}</span>}
-                            {!done && !restToday && (
-                              <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
-                                className="text-[11px] px-2 py-1 flex-shrink-0"
-                                style={{ background: skipped ? 'var(--accent-soft)' : 'transparent', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
-                                {skipped ? 'Skipped' : 'Skip'}
+                            <div className="flex items-center gap-2 w-full md:w-auto pl-8 md:pl-0 pb-1 md:pb-0" data-testid="habit-controls">
+                              <span className="text-xs font-medium mr-auto md:mr-0" style={{ color: 'var(--accent)', visibility: streak > 0 ? 'visible' : 'hidden' }} title={`Best: ${best} days`} aria-hidden={streak > 0 ? undefined : true}>🔥{streak}</span>
+                              {!done && !restToday && (
+                                <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
+                                  className="text-[11px] px-2.5 flex-shrink-0"
+                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : 'transparent', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
+                                  {skipped ? 'Skipped' : 'Skip'}
+                                </button>
+                              )}
+                              <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
+                              <button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px -4px' }} aria-label={`Delete ${h.name}`}>
+                                <Trash2 size={16} />
                               </button>
-                            )}
-                            <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
-                            <button onClick={() => deleteHabit(h.id)} style={dimText} className="flex-shrink-0" aria-label={`Delete ${h.name}`}>
-                              <Trash2 size={15} />
-                            </button>
+                            </div>
                           </div>
                         );
                       })}
@@ -130,6 +147,8 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
             <BtnPrimary aria-label="Add habit" onClick={handleAddHabit} style={{ padding: '10px 12px' }}><Plus size={16} /></BtnPrimary>
           </div>
         </Panel>
+        <ChallengeCard progress={challenge} startChallenge={startChallenge} endChallenge={endChallenge} />
+        <GoalRuns runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} />
       </div>
 
       <div>
@@ -185,6 +204,10 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
           )}
         </Panel>
       </div>
+      {undo && (
+        <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
+          onUndo={() => { restoreHabit(undo); setUndo(null); clearTimeout(undoTimer.current); }} />
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@
 //     by itself when you come back to it.
 //   - Cloud sync is only told about changes that actually reached the phone.
 import { noteLocalChange } from './sync/cloud.js';
+import { isNativeApp } from './platform.js';
 
 const PREFIX = 'ops-log:';
 const DATA_KEY = PREFIX + '__all__';
@@ -74,6 +75,8 @@ function commit(all, key, value) {
     try { noteLocalChange(k); } catch { /* sync bookkeeping must never break a save */ }
   }
   if (hadProblem) announce(true);
+  // Store app: also keep a copy in the app's own files (see native/durable.js).
+  if (isNativeApp) import('./native/durable.js').then(m => m.mirrorSoon()).catch(() => {});
   return true;
 }
 

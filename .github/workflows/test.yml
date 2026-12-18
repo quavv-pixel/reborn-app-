@@ -32,6 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:e2e:sync
+      - run: npm run test:e2e:native
 
   database:
     name: Database rules (supabase/schema.sql on real Postgres)

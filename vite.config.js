@@ -43,8 +43,23 @@ function contentSecurityPolicy() {
   };
 }
 
+// The App Store / Google Play build (`vite build --mode native`) has no
+// Vercel behind it, so anything marked web-only in index.html (Vercel's
+// analytics scripts) is left out.
+function stripWebOnly() {
+  let native = false;
+  return {
+    name: 'reborn-web-only',
+    configResolved(c) { native = c.mode === 'native'; },
+    transformIndexHtml: {
+      order: 'pre',
+      handler: html => (native ? html.replace(/[ \t]*<!-- web-only:start -->[\s\S]*?<!-- web-only:end -->\n?/g, '') : html),
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), stripWebOnly(), contentSecurityPolicy()],
   // Vercel (and any custom domain) serves this at its own root, so the
   // default stays "/" — unchanged from before. Only the GitHub Pages
   // workflow (via `npm run build:pages`) sets VITE_BASE, since a Pages

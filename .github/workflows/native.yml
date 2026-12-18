@@ -1,0 +1,64 @@
+# Builds the App Store / Google Play versions of REBORN (Capacitor), so a
+# change that breaks either phone app shows up on the pull request.
+#   Android: a debug .apk you can install on an Android phone
+#            (Actions -> this run -> Artifacts -> reborn-android-debug).
+#   iPhone:  a simulator build, to prove the Xcode project compiles. Real
+#            iPhone builds need Apple signing (a later step).
+# Runs only when the phone apps (or the app code they wrap) change, or by
+# hand from the Actions tab: macOS minutes cost more than Linux ones.
+name: Phone apps
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['android/**', 'ios/**', 'capacitor.config.json', 'package.json', 'package-lock.json', 'src/platform.js', 'src/main.jsx', '.github/workflows/native.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', 'ios/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/native.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android app (debug build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:native
+      - name: Build the .apk
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v6
+        with:
+          name: reborn-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  ios:
+    name: iPhone app (simulator build)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - name: Build for the iPhone simulator (no signing)
+        run: >
+          xcodebuild -project ios/App/App.xcodeproj -scheme App
+          -sdk iphonesimulator -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build | tail -40
+        shell: bash -o pipefail {0}

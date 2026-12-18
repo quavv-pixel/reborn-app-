@@ -6,22 +6,21 @@
 //     pin / edit / delete, and Undo after a delete
 // Pure view: data and changes come in as props from LifeTracker.jsx.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BtnPrimary, dimText, glassCard, inputStyle, UndoBar } from '../components/ui.jsx';
+import { BtnPrimary, ICON_BTN, dimText, glassCard, inputStyle, UndoBar } from '../components/ui.jsx';
 import { NOTE_TAGS, noteTagColor } from '../lib/constants.js';
-import { localDateStr } from '../lib/utils.js';
+import { addDays } from '../lib/utils.js';
 import { Pencil, Pin, Search, Trash2, X } from 'lucide-react';
 
 const FOLD_AT = 180; // characters before a note folds behind "more"
-const DAY = 86400000;
 
 // Which group a note falls in, relative to today.
 export function noteGroup(note, today) {
   if (note.pinned) return 'Pinned';
   const d = note.createdAt || today;
   if (d === today) return 'Today';
-  const yesterday = localDateStr(new Date(new Date(today + 'T00:00:00').getTime() - DAY));
+  const yesterday = addDays(today, -1);
   if (d === yesterday) return 'Yesterday';
-  const weekAgo = localDateStr(new Date(new Date(today + 'T00:00:00').getTime() - 6 * DAY));
+  const weekAgo = addDays(today, -6);
   if (d >= weekAgo) return 'This week';
   return 'Earlier';
 }
@@ -78,11 +77,11 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
       <div className="flex items-center gap-1 mt-2">
         <span className="text-[11px] font-medium px-2 py-0.5" style={{ background: 'var(--field)', color: noteTagColor(nt.tag), borderRadius: 999 }}>{nt.tag}</span>
         <span className="text-[11px] flex-1" style={dimText}>{when}</span>
-        <button onClick={onPin} className="p-1.5" aria-label={nt.pinned ? 'Unpin note' : 'Pin note'} aria-pressed={!!nt.pinned} style={{ background: 'transparent' }}>
+        <button onClick={onPin} aria-label={nt.pinned ? 'Unpin note' : 'Pin note'} aria-pressed={!!nt.pinned} style={ICON_BTN}>
           <Pin size={15} color={nt.pinned ? 'var(--accent)' : 'var(--dim)'} fill={nt.pinned ? 'var(--accent)' : 'none'} />
         </button>
-        <button onClick={() => { setDraft(nt.text); setTag(nt.tag); setEditing(true); }} className="p-1.5" aria-label="Edit note" style={{ ...dimText, background: 'transparent' }}><Pencil size={15} /></button>
-        <button onClick={onDelete} className="p-1.5" aria-label="Delete note" style={{ ...dimText, background: 'transparent' }}><Trash2 size={15} /></button>
+        <button onClick={() => { setDraft(nt.text); setTag(nt.tag); setEditing(true); }} aria-label="Edit note" style={{ ...dimText, ...ICON_BTN }}><Pencil size={15} /></button>
+        <button onClick={onDelete} aria-label="Delete note" style={{ ...dimText, ...ICON_BTN }}><Trash2 size={15} /></button>
       </div>
     </li>
   );

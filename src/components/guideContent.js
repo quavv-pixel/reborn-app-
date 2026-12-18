@@ -74,6 +74,7 @@ export const GUIDE_SECTIONS = [
       { q: 'How do I add a habit?', a: 'Go to Routine, type it in “New habit”, pick a category if you like, and tap +.' },
       { q: 'How do I get reminders?', a: 'Tap “Time” on a habit and pick a time. Then tap the bell at the top of the app to turn reminders on.' },
       { q: 'I can’t do a habit today', a: 'Tap Skip on that habit. Your streak stays safe. For a full day off, tap “Take a rest day”.' },
+      { q: 'I deleted a habit by mistake', a: 'Tap Undo in the bar that pops up at the bottom. The habit comes back with all its ticks and its streak.' },
       { q: 'What are challenges?', a: 'Ready-made plans like Winter Arc, 75 Soft or Monk Mode. Pick one and it adds the habits for you and counts the days.' },
       { q: 'What are goal runs?', a: 'A big target with a deadline, like “save $1,000 in 90 days” or “hit the gym 60 times”. REBORN tracks it and tells you if you’re on pace.' },
     ],

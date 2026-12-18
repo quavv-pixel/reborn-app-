@@ -8,7 +8,7 @@ import { isSavingsLine, paidThisWeek, weekStart } from './lib/money.js';
 import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
-import { defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
+import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { isNativeApp } from './platform.js';
@@ -27,6 +27,9 @@ const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
 const Guide = lazy(() => import('./components/Guide.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
+
+// Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
+const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
 
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
@@ -121,6 +124,7 @@ export default function LifeTracker() {
     if (!(await verifyAccountPassword(accountPassword))) { setPickerError('That account password is wrong.'); return; }
     const salt = uid();
     const passHash = await hashPassword(pickerPassword, salt);
+    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; } // same rule as New profile
     const next = profileList.map(p => (p.name === entry.name ? { ...p, salt, passHash } : p));
     setProfileList(next);
     saveProfileList(next);
@@ -132,7 +136,8 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     const hash = await hashPassword(pickerPassword, entry.salt);
-    if (hash === entry.passHash) {
+    if (hash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
+    if (entry.passHash && hash === entry.passHash) { // an empty stored hash never matches
       linkToAccount(entry.name);
       setProfile(entry.name);
       window.storage.set('device:last-profile', JSON.stringify(entry.name)).catch(() => {});
@@ -143,11 +148,15 @@ export default function LifeTracker() {
   async function confirmNewProfile() {
     const trimmed = newProfileName.trim();
     if (!trimmed) { setPickerError('Enter a name.'); return; }
+    if (trimmed.includes(':')) { setPickerError('Names can’t contain “:”.'); return; }
     if (profileList.some(p => p.name === trimmed)) { setPickerError('That name is taken — pick another or unlock it instead.'); return; }
     if (!pickerPassword) { setPickerError('Set a password.'); return; }
     if (pickerPassword !== pickerPassword2) { setPickerError('Passwords don\'t match.'); return; }
     const salt = uid();
     const passHash = await hashPassword(pickerPassword, salt);
+    // No hash means the browser can't do passwords here (plain http://). Saving a profile with
+    // an empty hash would let ANY password open it, so refuse instead.
+    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
     const owner = cloudState().user && cloudState().user.id;
     const entry = owner ? { name: trimmed, passHash, salt, owner } : { name: trimmed, passHash, salt };
     const next = [...profileList, entry];
@@ -168,6 +177,9 @@ export default function LifeTracker() {
     if (!entry) return;
     const trimmed = newProfileName.trim();
     if (!trimmed) { setPickerError('Enter a new name.'); return; }
+    // Storage keys look like p:<name>:<key>, so a ":" in a name could make one
+    // profile's delete or rename touch another profile's data.
+    if (trimmed.includes(':')) { setPickerError('Names can’t contain “:”.'); return; }
     if (trimmed !== entry.name && profileList.some(p => p.name === trimmed)) { setPickerError('That name is taken.'); return; }
     if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
     if (trimmed !== entry.name) {
@@ -234,6 +246,8 @@ export default function LifeTracker() {
       }
       const name = parsed.name.trim();
       if (!name) { setPickerError('The backup has no profile name.'); return; }
+      // Same rule as New profile: a ":" would let this profile's keys collide with another profile's.
+      if (name.includes(':')) { setPickerError('That backup\'s profile name has a “:” in it, which isn\'t allowed.'); return; }
       if (profileList.some(p => p.name === name)) {
         setPickerError(`A profile named "${name}" already exists here — rename or delete it first, then import again.`);
         return;
@@ -467,6 +481,14 @@ export default function LifeTracker() {
   const [editBillName, setEditBillName] = useState('');
   const [editBillAmount, setEditBillAmount] = useState('');
 
+  // Half-typed text belongs to the person who typed it: wipe it when the profile is switched,
+  // so one profile's unsaved note can't show up (or get saved) in the next profile.
+  function clearDrafts() {
+    setNoteText(''); setNoteTag('General');
+    setNewHabitName(''); setNewHabitTime('');
+    setBillName(''); setBillAmount(''); setPlanCategory(''); setPlanAmount(''); setAddSavingsAmount('');
+    setEditingBillId(null); setCheer(null);
+  }
   function startEditBill(b) {
     setEditingBillId(b.id);
     setEditBillName(b.name);
@@ -718,11 +740,30 @@ export default function LifeTracker() {
     });
     updateRoutine(withSchedule({ ...routine, habits }));
   }
+  // Deleting a habit takes its ticks out of every day, so a mis-tap would wipe
+  // its whole streak history. It returns everything it removed, so the
+  // Routine tab can offer Undo (restoreHabit puts it all back).
   function deleteHabit(id) {
+    const index = routine.habits.findIndex(h => h.id === id);
+    if (index < 0) return null;
+    const habit = routine.habits[index];
     const logs = { ...routine.logs };
-    Object.keys(logs).forEach(d => { logs[d] = logs[d].filter(h => h !== id); });
+    const days = [];
+    Object.keys(logs).forEach(d => {
+      if (logs[d].includes(id)) days.push(d);
+      logs[d] = logs[d].filter(h => h !== id);
+    });
     // Spread the existing routine first so other fields (moodLog) survive.
     updateRoutine(withSchedule({ ...routine, habits: routine.habits.filter(h => h.id !== id), logs }));
+    return { habit, index, days };
+  }
+  function restoreHabit({ habit, index, days }) {
+    if (routine.habits.some(h => h.id === habit.id)) return;
+    const habits = [...routine.habits];
+    habits.splice(Math.min(index, habits.length), 0, habit);
+    const logs = { ...routine.logs };
+    days.forEach(d => { logs[d] = [...new Set([...(logs[d] || []), habit.id])]; });
+    updateRoutine(withSchedule({ ...routine, habits, logs }));
   }
   // Streak protection: skip one habit for a day, or take a whole rest day.
   // Either way the streak survives (see currentStreak in lib/progress.js).
@@ -1060,7 +1101,7 @@ export default function LifeTracker() {
   const weeklyPlanTotal = budget.weeklyPlan.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
 
   const goal = budget.goal;
-  const daysLeft = Math.max(1, Math.ceil((new Date(goal.targetDate + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000));
+  const daysLeft = Math.max(1, daysBetween(today, goal.targetDate));
   const weeksLeft = Math.max(1, Math.ceil(daysLeft / 7));
   const goalRemaining = Math.max(0, (Number(goal.target) || 0) - (Number(goal.saved) || 0));
   const weeklyNeeded = goalRemaining / weeksLeft;
@@ -1068,7 +1109,7 @@ export default function LifeTracker() {
   const weeksLogged = paycheckTxs.length;
   const firstLogDate = paycheckTxs[0]?.date;
   const weeksElapsedSinceFirstLog = firstLogDate
-    ? Math.max(1, Math.floor((new Date(today + 'T00:00:00') - new Date(firstLogDate + 'T00:00:00')) / (7 * 86400000)) + 1)
+    ? Math.max(1, Math.floor(daysBetween(firstLogDate, today) / 7) + 1)
     : 0;
   const budgetOnTrack = weeksLogged === 0 ? null : weeksLogged >= weeksElapsedSinceFirstLog;
   const budgetPctDone = Math.min(100, Math.round((Number(goal.saved) || 0) / (Number(goal.target) || 1) * 100));
@@ -1123,7 +1164,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
@@ -1142,7 +1183,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'routine' && (
-          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
+          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
         )}
 
         {tab === 'budget' && (

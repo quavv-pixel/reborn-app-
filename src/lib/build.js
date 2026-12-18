@@ -4,14 +4,11 @@
 //
 // Stats use recent windows (last 2–4 weeks), so they rise when you show up
 // and slowly drift down when you don't, like form in a sports game.
-import { localDateStr } from './utils.js';
+import { localDateStr, addDays } from './utils.js';
 import { currentStreak } from './progress.js';
 import { recordTimeline } from './gymStats.js';
 import { muscleForExercise } from './constants.js';
 
-const DAY = 86400000;
-const dateOf = s => new Date(s + 'T00:00:00');
-const addDays = (s, n) => localDateStr(new Date(dateOf(s).getTime() + n * DAY));
 const clamp = v => Math.max(1, Math.min(99, Math.round(v)));
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; };
 

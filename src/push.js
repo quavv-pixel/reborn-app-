@@ -5,6 +5,7 @@
 // present, so the existing foreground-notification path keeps working
 // exactly as before for anyone not running the backend.
 
+import { isNativeApp } from './platform.js';
 const TOKEN_KEY = 'reborn:api-token';
 const AUTH_CACHE = 'reborn-auth';
 
@@ -68,6 +69,7 @@ function urlB64ToUint8(base64) {
  *  never throws — any failure (denied permission, network hiccup, no
  *  service-worker support) just means push stays off, same as no backend. */
 export async function armRealPush() {
+  if (isNativeApp) return false; // store app: native notifications come later
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
   if (!getToken()) return false;
 

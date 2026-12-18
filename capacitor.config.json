@@ -1,0 +1,19 @@
+{
+  "appId": "com.rebornlife.app",
+  "appName": "REBORN",
+  "webDir": "dist",
+  "backgroundColor": "#0E0E10",
+  "android": {
+    "backgroundColor": "#0E0E10"
+  },
+  "ios": {
+    "backgroundColor": "#0E0E10",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  }
+}

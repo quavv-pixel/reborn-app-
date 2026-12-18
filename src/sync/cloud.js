@@ -15,6 +15,7 @@
 // UI components subscribe() to get a `state` snapshot whenever it changes.
 import { createSyncEngine, mergeProfileLists } from './engine.js';
 import { AUTH_STORAGE_KEY, mightBeSignedIn, friendlyError } from './session.js';
+import { isNativeApp, WEB_URL } from '../platform.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -217,7 +218,7 @@ export async function startCloud() {
 }
 
 // ---- account actions (used by AccountPanel) -----------------------------------
-function siteUrl() { return window.location.origin + import.meta.env.BASE_URL; }
+function siteUrl() { return isNativeApp ? WEB_URL : window.location.origin + import.meta.env.BASE_URL; }
 
 async function afterSignIn(user) {
   set({ user: { id: user.id, email: user.email } });

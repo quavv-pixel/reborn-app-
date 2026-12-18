@@ -49,8 +49,18 @@ function render() {
 // so you never see yesterday's numbers flash and then change. Capped at
 // 3.5 seconds: on a bad connection the app opens with what's on the phone
 // and syncs in the background.
-if (cloudConfigured) {
-  Promise.race([startCloud().catch(() => {}), new Promise(r => setTimeout(r, 3500))]).then(render);
+function start() {
+  if (cloudConfigured) {
+    Promise.race([startCloud().catch(() => {}), new Promise(r => setTimeout(r, 3500))]).then(render);
+  } else {
+    render();
+  }
+}
+
+// Store app: if the phone cleared the web view's saved data, put it back from
+// the app's own file copy before anything reads it (see native/durable.js).
+if (isNativeApp) {
+  import('./native/durable.js').then(m => m.restoreIfWiped()).catch(() => {}).then(start);
 } else {
-  render();
+  start();
 }

@@ -10,18 +10,21 @@
     "build:pages": "VITE_BASE=/reborn-app-/ npm run build",
     "preview": "vite preview",
     "start": "node server/server.js",
-    "test": "node test/security.test.js && node test/middleware.test.js && node test/sync.test.js && node test/stripe-webhook.test.js && node test/telegram.test.js && node test/habits.test.js && node test/progress.test.js && node test/gym.test.js && node test/build.test.js && node test/money.test.js && node test/guide.test.js && node test/backup.test.js && node test/keep-alive.test.js",
+    "test": "node test/security.test.js && node test/middleware.test.js && node test/sync.test.js && node test/stripe-webhook.test.js && node test/telegram.test.js && node test/habits.test.js && node test/progress.test.js && node test/gym.test.js && node test/build.test.js && node test/money.test.js && node test/guide.test.js && node test/backup.test.js && node test/keep-alive.test.js && node test/native.test.js",
     "test:e2e": "npm run build && node test/e2e/app.e2e.mjs && node test/e2e/gym.e2e.mjs",
     "test:e2e:sync": "node scripts/test-e2e-sync.js",
     "test:db": "bash test/db/run.sh",
     "build:native": "vite build --mode native && cap sync",
     "open:android": "cap open android",
-    "open:ios": "cap open ios"
+    "open:ios": "cap open ios",
+    "test:e2e:native": "vite build --mode native --outDir .native-build --emptyOutDir && node test/e2e/native.e2e.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
     "@capacitor/ios": "8.6.3",
+    "@capacitor/local-notifications": "8.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1",
     "@sentry/react": "11.27.0",

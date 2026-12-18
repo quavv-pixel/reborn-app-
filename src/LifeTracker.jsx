@@ -11,6 +11,7 @@ import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
+import { isNativeApp } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
 import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
@@ -314,9 +315,20 @@ export default function LifeTracker() {
   // takes over instead: a service worker + Web Push that the OS can deliver
   // even with the app fully closed. See push.js and the self-hosted-pwa-
   // toolkit skill for how that's wired.
+  // In the App Store / Google Play app the phone itself shows reminders
+  // (native/reminders.js), even with REBORN closed.
   const [notifsEnabled, setNotifsEnabled] = useState(
-    typeof Notification !== 'undefined' && Notification.permission === 'granted'
+    !isNativeApp && typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
+  const nativeReminders = () => import('./native/reminders.js');
+  useEffect(() => {
+    if (!isNativeApp) return;
+    nativeReminders().then(m => m.nativeRemindersOn()).then(setNotifsEnabled).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!isNativeApp || !profile) return;
+    nativeReminders().then(m => (notifsEnabled ? m.syncNativeReminders(routine.schedule) : m.syncNativeReminders([]))).catch(() => {});
+  }, [notifsEnabled, profile, routine.schedule]);
   const [pushCapable, setPushCapable] = useState(false); // a backend token was found and answered
   const [realPushArmed, setRealPushArmed] = useState(false);
   const firedRef = useRef({}); // { "blockId:date:HH:MM": true } so each block fires once per day
@@ -352,6 +364,11 @@ export default function LifeTracker() {
   }, [realPushArmed, routine.schedule]);
 
   async function toggleNotifications() {
+    if (isNativeApp) {
+      const m = await nativeReminders();
+      setNotifsEnabled(await m.toggleNativeReminders(notifsEnabled));
+      return;
+    }
     if (typeof Notification === 'undefined') return;
     if (Notification.permission === 'granted') {
       setNotifsEnabled(v => !v); // toggle app-level on/off; browser permission stays granted
@@ -363,7 +380,7 @@ export default function LifeTracker() {
 
   useEffect(() => {
     // Real push already covers this when armed — firing both would double up.
-    if (!notifsEnabled || !profile || realPushArmed) return;
+    if (isNativeApp || !notifsEnabled || !profile || realPushArmed) return;
     const interval = setInterval(() => {
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, '0');
@@ -1106,7 +1123,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>

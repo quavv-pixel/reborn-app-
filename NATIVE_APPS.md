@@ -43,11 +43,23 @@ After changing the logo: `node scripts/make-native-icons.mjs`.
   own address (`capacitor://localhost`) means nothing in an email.
 - The website's password gate doesn't apply: the app's files are on the phone.
 
+## Phone features (store apps only)
+
+- **Reminders** (`src/native/reminders.js`): the bell hands the phone a daily
+  alarm for every habit with a time, so reminders show even with REBORN
+  closed or after a restart. Android may deliver them a few minutes late
+  unless the person allows "Alarms & reminders" for REBORN in Settings.
+- **File copy of the data** (`src/native/durable.js`): every save is also
+  written to the app's private files (included in the phone's iCloud /
+  Google backup). If the phone clears the web view's storage, the data is put
+  back on the next open. The cloud sign-in token is not copied.
+- Tested by `npm run test:e2e:native` (the store build in Chromium, using the
+  plugins' web fallbacks) and `test/native.test.js`.
+
 ## Still to do before the stores
 
-1. Native notifications for reminders, and native data saving.
-2. Apple Developer Program ($99/year) and Google Play Console ($25 once).
-3. A unique store name (another app is already called "ReBorn").
-4. Cloud sync working (Supabase restored), so data survives reinstalling.
-5. Pro payments through Apple / Google where their rules require it.
-6. Store listing: screenshots, description, privacy page details, age rating.
+1. Apple Developer Program ($99/year) and Google Play Console ($25 once).
+2. A unique store name (another app is already called "ReBorn").
+3. Cloud sync working (Supabase restored), so data survives reinstalling.
+4. Pro payments through Apple / Google where their rules require it.
+5. Store listing: screenshots, description, privacy page details, age rating.

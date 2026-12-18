@@ -4,6 +4,7 @@
 // install button. Hidden once installed or dismissed.
 import { useEffect, useState } from 'react';
 import { dimText, glassCard } from './ui.jsx';
+import { isNativeApp } from '../platform.js';
 
 const DISMISS_KEY = 'reborn:install-dismissed';
 
@@ -31,7 +32,8 @@ export default function InstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', on);
   }, []);
 
-  if (dismissed || isInstalled() || (!isIOS() && !canPrompt)) return null;
+  // The App Store / Google Play app is already installed.
+  if (isNativeApp || dismissed || isInstalled() || (!isIOS() && !canPrompt)) return null;
   const dismiss = () => { try { localStorage.setItem(DISMISS_KEY, '1'); } catch {} setDismissed(true); };
 
   return (

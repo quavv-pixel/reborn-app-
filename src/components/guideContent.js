@@ -56,7 +56,7 @@ export const GUIDE_SECTIONS = [
     id: 'start', title: 'Getting started', items: [
       { q: 'What is REBORN?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and OVR go up.' },
       { q: 'What should I do first?', a: '1) Routine: add 2 or 3 easy habits. 2) Gym: log your next workout. 3) Budget: set what you’re saving for. That’s it. Come back each day and tick things off.' },
-      { q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
+      { webOnly: true, q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
       { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap your name at the top right to switch.' },
       { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap your name at the top right, then “Export backup” under your profile. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
       { q: 'I forgot my profile password', a: 'Profile passwords stay on this phone and can’t be recovered. If you made a backup you can import it, or delete the profile and start fresh.' },
@@ -113,10 +113,15 @@ export const GUIDE_SECTIONS = [
 ];
 
 // Simple search over the Guide: every word must appear in the question or answer.
-export function searchGuide(query) {
+// `native`: the App Store / Google Play app, which leaves out website-only
+// answers (like adding the site to the Home Screen).
+export function searchGuide(query, { native = false } = {}) {
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return GUIDE_SECTIONS;
-  return GUIDE_SECTIONS
+  const sections = native
+    ? GUIDE_SECTIONS.map(s => ({ ...s, items: s.items.filter(it => !it.webOnly) }))
+    : GUIDE_SECTIONS;
+  if (!words.length) return sections;
+  return sections
     .map(s => ({ ...s, items: s.items.filter(it => { const hay = (it.q + ' ' + it.a + ' ' + s.title).toLowerCase(); return words.every(w => hay.includes(w)); }) }))
     .filter(s => s.items.length);
 }

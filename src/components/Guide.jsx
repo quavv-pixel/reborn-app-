@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Pin, Search, X } from 'lucide-react';
 import { NAV_ITEMS, dimText, inputStyle } from './ui.jsx';
 import { GUIDE_SECTIONS, TOUR_STEPS, searchGuide } from './guideContent.js';
+import { isNativeApp } from '../platform.js';
 
 const card = { background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 14 };
 const field = { background: 'var(--field)', border: '1px solid var(--border)', borderRadius: 10 };
@@ -187,7 +188,7 @@ function Tour({ onFinish, onSkip }) {
 function Help({ onReplay, onGoTo }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(() => new Set(['start:1']));
-  const sections = searchGuide(query);
+  const sections = searchGuide(query, { native: isNativeApp });
   const toggle = key => setOpen(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   const tabLabel = id => (NAV_ITEMS.find(t => t.id === id) || {}).label;
   return (

@@ -35,5 +35,13 @@ test('search needs every word to match', () => {
   assert.deepStrictEqual(hits, ['I forgot to log yesterday']);
 });
 
+test('the store app leaves out website-only answers', () => {
+  const qs = sections => sections.flatMap(s => s.items.map(i => i.q));
+  assert.ok(qs(searchGuide('')).includes('How do I put the app on my Home Screen?'));
+  assert.ok(!qs(searchGuide('', { native: true })).includes('How do I put the app on my Home Screen?'));
+  assert.ok(!qs(searchGuide('home screen', { native: true })).includes('How do I put the app on my Home Screen?'));
+  assert.ok(qs(searchGuide('', { native: true })).includes('How do I get reminders?'));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

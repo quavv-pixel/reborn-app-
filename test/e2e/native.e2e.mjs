@@ -15,7 +15,8 @@ const check = (label, cond) => { console.log((cond ? '  ok   ' : '  FAIL ') + la
 const server = await startStaticServer('.native-build', 0);
 const browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});
 try {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // An iPhone user agent, so the website's "add to Home Screen" banner would show if it weren't switched off.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
   await ctx.grantPermissions(['notifications'], { origin: server.url });
   const page = await ctx.newPage();
   const vercel = [];
@@ -37,6 +38,7 @@ try {
   console.log('\n--- Store build: website-only parts are off ---');
   check('no service worker', (await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0);
   check('no Vercel analytics scripts', vercel.length === 0);
+  check('no "Put REBORN on your Home Screen" banner', (await page.getByText('Put REBORN on your Home Screen').count()) === 0);
 
   console.log('\n--- Phone reminders (bell) ---');
   const bell = page.getByRole('button', { name: 'Reminders' });

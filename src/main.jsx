@@ -9,13 +9,15 @@ import { ErrorBoundary, initMonitoring } from './monitoring.jsx';
 import { cloudConfigured, startCloud } from './sync/cloud.js';
 import { CloudOverlay } from './components/AccountPanel.jsx';
 import SaveProblem from './components/SaveProblem.jsx';
+import { isNativeApp } from './platform.js';
 
 initMonitoring();
 
 // Register the service worker on every visit (not just when the bell is
 // tapped) so the app is saved for offline use from the first open.
 // Production only: in `npm run dev` a caching worker would serve stale files.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// Not in the App Store / Google Play app: its files already live on the phone.
+if (import.meta.env.PROD && !isNativeApp && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
   });

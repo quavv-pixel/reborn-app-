@@ -480,10 +480,10 @@ try {
   check('after a week without a backup, Home reminds you', await page.getByTestId('backup-reminder').isVisible());
   check('it says there has never been a backup', /Last backup: never/.test(await page.getByTestId('backup-reminder').innerText()));
   await page.getByRole('button', { name: 'Back up now' }).click();
-  check('"Back up now" asks for the profile password (it locks the file)', await page.getByLabel('Profile password for the backup').isVisible());
+  check('"Back up now" asks for the profile password (it locks the file)', await page.getByLabel('Profile password for the backup').waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.getByLabel('Profile password for the backup').fill('not-my-password');
   await page.getByRole('button', { name: 'Save backup' }).click();
-  check('a wrong password is refused', await page.getByTestId('backup-reminder').getByText('Wrong password.').isVisible());
+  check('a wrong password is refused', await page.getByTestId('backup-reminder').getByText('Wrong password.').waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.getByLabel('Profile password for the backup').fill('pw1');
   const [backupFile] = await Promise.all([
     page.waitForEvent('download', { timeout: 8000 }),
@@ -577,7 +577,8 @@ try {
   await page.getByPlaceholder('Password', { exact: true }).fill('wrong');
   await page.getByPlaceholder('Password', { exact: true }).press('Enter');
   await page.getByRole('button', { name: /unlock/i }).click().catch(() => {});
-  check('wrong password is refused', await page.getByText('Wrong password.').isVisible());
+  // PBKDF2 is slow on purpose, so the answer can take a moment.
+  check('wrong password is refused', await page.getByText('Wrong password.').waitFor({ timeout: 5000 }).then(() => true, () => false));
   const codeBox = page.getByPlaceholder('Password', { exact: true });
   check('the profile code is hidden as dots...', await codeBox.evaluate(e => getComputedStyle(e).webkitTextSecurity === 'disc'));
   check('...but is not a login field, so phones stop asking "Save Password?"',
@@ -613,10 +614,10 @@ try {
   const B = await newDevice();
   await B.page.goto(BASE);
   await B.page.locator('input[type=file]').setInputFiles(backupPath);
-  check('importing a locked backup asks for its password', await B.page.getByText('Import Tester').isVisible());
+  check('importing a locked backup asks for its password', await B.page.getByText('Import Tester').waitFor({ timeout: 5000 }).then(() => true, () => false));
   await B.page.getByLabel('Backup password').fill('wrong');
   await B.page.getByRole('button', { name: 'Unlock and import' }).click();
-  check('a wrong backup password is refused', await B.page.getByText(/Wrong password/).isVisible());
+  check('a wrong backup password is refused', await B.page.getByText(/Wrong password/).waitFor({ timeout: 5000 }).then(() => true, () => false));
   await B.page.getByLabel('Backup password').fill('pw1');
   await B.page.getByRole('button', { name: 'Unlock and import' }).click();
   await B.page.getByRole('button', { name: 'Tester' }).click();

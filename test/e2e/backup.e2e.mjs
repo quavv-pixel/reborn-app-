@@ -56,8 +56,7 @@ try {
     });
     await page.goto(BASE);
     await unlock(page, 'Oldie', 'wrong');
-    await page.waitForTimeout(400);
-    check('a wrong password is still refused', await page.getByText('Wrong password.').isVisible());
+    check('a wrong password is still refused', await page.getByText('Wrong password.').waitFor({ timeout: 5000 }).then(() => true, () => false));
     await page.getByPlaceholder('Password', { exact: true }).fill('pw1');
     await page.getByRole('button', { name: 'Unlock' }).click();
     check('the old password opens the old profile', await isIn(page));

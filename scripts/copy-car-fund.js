@@ -3,5 +3,6 @@
 // on whatever static host serves dist/ (Vercel, GitHub Pages, etc).
 import { cpSync } from 'node:fs';
 
-cpSync('car-fund', 'dist/car-fund', { recursive: true });
-console.log('Copied car-fund/ -> dist/car-fund/');
+const out = process.argv[2] || 'dist'; // test builds pass their own folder
+cpSync('car-fund', `${out}/car-fund`, { recursive: true });
+console.log(`Copied car-fund/ -> ${out}/car-fund/`);

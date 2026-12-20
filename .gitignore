@@ -4,3 +4,4 @@ data
 .env
 .e2e-build
 .native-build
+.csp-build

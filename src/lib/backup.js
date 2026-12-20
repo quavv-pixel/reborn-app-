@@ -74,11 +74,15 @@ export async function buildBackup(entry) {
 // email; elsewhere it downloads. Returns false if the person cancelled.
 export async function saveBackupFile(payload) {
   const name = `reborn-${payload.name}-${payload.exportedAt.slice(0, 10)}.json`;
-  const text = JSON.stringify(payload, null, 2);
+  return saveJsonFile(JSON.stringify(payload, null, 2), name, 'REBORN backup');
+}
+
+/** Shares a JSON file (phone share sheet) or downloads it. False if cancelled. */
+export async function saveJsonFile(text, name, title) {
   try {
     const file = new File([text], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'REBORN backup' });
+      await navigator.share({ files: [file], title });
       return true;
     }
   } catch (e) {

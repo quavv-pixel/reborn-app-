@@ -15,6 +15,7 @@ import { Trash2 } from 'lucide-react';
 import RestTimer, { REST_CHOICES, fmtClock } from '../components/RestTimer.jsx';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
 import { findInBook } from '../lib/gymBook.js';
+import { hasPlan, planForDate } from '../lib/plan.js';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const setLine = workoutLine;
@@ -55,7 +56,7 @@ function Stat({ value, label }) {
   );
 }
 
-export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, restSeconds, pickRestLength, rest, adjustRest, stopRest, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate }) {
+export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, restSeconds, pickRestLength, rest, adjustRest, stopRest, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate, weekPlan, openPlan, logFromPlan }) {
   const { catalog } = useGymBook();
   const [editWeek, setEditWeek] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
@@ -126,6 +127,28 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
           ) : (
             <p className="text-sm" style={dimText}>Nothing logged yet today. Log your first set below.</p>
           )}
+          {weekPlan && hasPlan(weekPlan) ? (() => {
+            const day = planForDate(weekPlan, today);
+            return (
+              <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }} data-testid="gym-plan">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide" style={dimText}>My plan{day && day.name ? ` · ${day.name}` : ''}</span>
+                  <button className="text-xs" style={{ color: 'var(--accent)' }} onClick={openPlan}>Open plan</button>
+                </div>
+                {day && day.items.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {day.items.map(it => (
+                      <Chip key={it.id} onClick={() => logFromPlan(it)} label={`Log ${it.name}`}>
+                        {it.name}{it.detail ? <span style={dimText}> {it.detail}</span> : null}
+                      </Chip>
+                    ))}
+                  </div>
+                ) : <p className="text-sm" style={dimText}>Nothing on your plan today.</p>}
+              </div>
+            );
+          })() : openPlan ? (
+            <button className="text-xs mt-3" style={{ color: 'var(--accent)' }} onClick={openPlan} data-testid="gym-plan-add">+ Add your own weekly plan</button>
+          ) : null}
         </Panel>
 
         {/* 2. Log a set */}

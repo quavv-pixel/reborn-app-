@@ -9,7 +9,8 @@ import { useState } from 'react';
 import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
-import { ChevronRight, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
+import { ChevronRight, ClipboardList, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
+import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
@@ -109,6 +110,7 @@ function GetStarted({ steps, setTab }) {
 // and today's habits always stay. Saved per profile, on this phone.
 const HOME_PARTS = [
   ['mood', 'Mood'],
+  ['plan', 'My plan row'],
   ['gym', 'Gym row'],
   ['money', 'Money row'],
   ['week', 'Your week'],
@@ -120,7 +122,7 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes }) {
+export default function HomeTab({ backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
@@ -230,6 +232,14 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
             + {habits.length - MAX_HABITS} more in Routine
           </button>
         )}
+        {shows('plan') && weekPlan && hasPlan(weekPlan) && (() => {
+          const day = planForDate(weekPlan, today);
+          const n = weekPlan.targets.length;
+          const bits = [day && day.items.length ? `${day.items.length} ${day.items.length === 1 ? 'exercise' : 'exercises'}` : '', n ? `${targetsDoneOn(weekPlan, today)}/${n} targets` : ''].filter(Boolean);
+          return <LinkRow icon={ClipboardList} testid="home-plan" onClick={openPlan}
+            title={`My plan · ${day && day.name ? day.name : 'Today'}`}
+            detail={bits.length ? bits.join(' · ') : 'Tap to see today'} />;
+        })()}
         {shows('gym') && <LinkRow icon={Dumbbell} testid="home-gym" onClick={() => setTab('gym')}
           title={plan && plan !== 'Rest' ? `${plan} day` : 'Gym'}
           detail={todaySets.length

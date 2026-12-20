@@ -145,6 +145,30 @@ try {
     check('rest setting is remembered', (await r.evaluate(() => localStorage.getItem('reborn:rest-seconds'))) === '0');
     await rctx.close();
   }
+  console.log('\n--- My plan ---');
+  await page.getByTestId('gym-plan-add').click();
+  await page.getByTestId('plan-screen').waitFor();
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `${d}\tPush\tBench press 3x8-10, plank 3x30 sec`).join('\n');
+  await page.getByTestId('plan-paste').fill(`Sam's weekly plan\nDaily targets\n2,000 calories · 150 g protein · 80 oz water\nWorkouts\nDay\tWorkout\tExercises\n${days}\nRule: add 5 lb when you hit the top of the range.\nALDI groceries\nItem\tBuy\tPrice\nEggs\t1 dozen\t$2.00\nRice\t1 bag\t$3.50`);
+  check('paste preview counts what it found', /3 targets, 7 days/.test(await page.getByTestId('plan-preview').innerText()));
+  await page.getByTestId('plan-save').click();
+  await page.getByTestId('plan-today').waitFor();
+  check('saved plan shows today', await page.getByTestId('plan-today').getByText('Bench press').first().isVisible());
+  check('grocery total is added up', (await page.getByTestId('plan-grocery-total').innerText()).includes('5.50'));
+  await page.getByTestId('plan-today').getByRole('button', { name: /^Log/ }).first().click();
+  await page.getByTestId('plan-screen').waitFor({ state: 'detached' });
+  check('"Log" from the plan fills in Log a set', (await page.getByTestId('picked-exercise').innerText()) === 'Bench Press');
+  check('Gym shows today from the plan', await page.getByTestId('gym-plan').isVisible());
+  await page.reload();
+  await page.getByTitle('Switch profile').waitFor().catch(() => {});
+  if (await page.getByPlaceholder('Password', { exact: true }).isVisible().catch(() => false)) {
+    await page.getByPlaceholder('Password', { exact: true }).fill('pw1');
+    await page.keyboard.press('Enter');
+  }
+  await page.getByTestId('home-plan').waitFor({ timeout: 8000 }).catch(() => {});
+  check('plan is saved and shows on Home', await page.getByTestId('home-plan').isVisible());
+  await shot(page, '3-home-plan');
+
   check('no page errors', errors.length === 0 || (console.log(errors), false));
 } catch (e) {
   console.log('  FAIL threw: ' + e.message); failures++;

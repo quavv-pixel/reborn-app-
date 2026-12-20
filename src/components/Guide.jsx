@@ -5,7 +5,7 @@
 //             ? button in the header; can replay the tour.
 // It never changes your data; it only reports when the tour was finished.
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Pin, Search, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Pin, Search, ShieldCheck, X } from 'lucide-react';
 import { NAV_ITEMS, dimText, inputStyle } from './ui.jsx';
 import { GUIDE_SECTIONS, TOUR_STEPS, searchGuide } from './guideContent.js';
 import { isNativeApp } from '../platform.js';
@@ -111,6 +111,13 @@ function TourPicture({ id }) {
         ))}
       </div>
     );
+  } else if (id === 'backup') {
+    body = (
+      <div className="w-full p-4 flex items-center gap-3" style={card}>
+        <span className="flex items-center justify-center flex-shrink-0" style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)' }}><ShieldCheck size={24} /></span>
+        <div><div className="text-sm font-semibold">Back up your REBORN</div><div className="text-[11px]" style={dimText}>Save a backup file to Files or iCloud.</div></div>
+      </div>
+    );
   } else if (id === 'ovr') {
     body = (
       <div className="w-full p-3" style={{ ...card, background: '#0b0b0d', borderColor: '#27272a', color: '#f4f4f5' }}>
@@ -147,16 +154,16 @@ function Tour({ onFinish, onSkip }) {
     <div className="flex-1 min-h-0 flex flex-col" data-testid="guide-tour"
       onTouchStart={e => setTouchX(e.touches[0].clientX)} onTouchEnd={onTouchEnd}>
       <div className="flex-shrink-0 flex justify-end px-4 pt-2">
-        {!last && <button onClick={onSkip} className="text-sm px-2 py-1" style={dimText}>Skip</button>}
+        <button onClick={onSkip} className="text-sm px-3" style={{ ...dimText, minHeight: 44 }}>Skip</button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-6">
         <div key={step.id} className="max-w-sm mx-auto pt-2 pb-6" style={{ animation: 'guideIn .25s ease-out' }}>
           <TourPicture id={step.id} />
-          <p className="text-xs mt-6 mb-1" style={dimText} aria-live="polite">Step {i + 1} of {TOUR_STEPS.length}</p>
+          <p className="text-xs mt-6 mb-1" style={dimText} aria-live="polite">{i + 1} of {TOUR_STEPS.length}</p>
           <h2 className="text-2xl font-bold mb-2" data-testid="tour-title">{step.title}</h2>
           <p className="text-sm mb-4" style={dimText}>{step.text}</p>
           <ul className="space-y-2.5">
-            {step.points.map(pt => (
+            {(step.points || []).map(pt => (
               <li key={pt} className="flex gap-2.5 text-sm">
                 <span className="flex-shrink-0 mt-0.5 flex items-center justify-center" style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Check size={12} strokeWidth={3} /></span>
                 <span>{pt}</span>
@@ -177,7 +184,7 @@ function Tour({ onFinish, onSkip }) {
           )}
           <button onClick={() => (last ? onFinish() : setI(i + 1))} className="flex-1 py-3 text-sm font-semibold"
             style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 10 }}>
-            {last ? 'Let’s go' : i === 0 ? 'Show me around' : 'Next'}
+            {last ? 'Let’s go' : 'Next'}
           </button>
         </div>
       </div>

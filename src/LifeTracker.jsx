@@ -2,6 +2,7 @@
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import TabTip from './components/TabTip.jsx';
+import OvrTip from './components/OvrTip.jsx';
 import { celebrate as confetti } from './lib/confetti.js';
 import { playerBuild } from './lib/build.js';
 import { isSavingsLine, paidThisWeek, weekStart } from './lib/money.js';
@@ -19,6 +20,7 @@ import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, isWee
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
+import { getAnimate, preloadMotion, useTabSlide } from './lib/motion.js';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
 import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
 import { emptyPlan, normalizePlan, setsReps } from './lib/plan.js';
@@ -33,6 +35,8 @@ const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
 const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
+
+const TAB_ORDER = ['home', 'gym', 'routine', 'budget', 'notes'];
 
 // "Weekly target hit" confetti fires once per habit per week. Remembered on this
 // phone only (a small list of "profile|habit|week" keys, newest 200 kept).
@@ -49,6 +53,15 @@ function markWeeklyCheered(key) {
 
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
+  // Motion (the animation helper) loads quietly once the app is idle, so the
+  // first screen isn't slowed down. The new tab slides in from its side.
+  const mainRef = useRef(null);
+  useEffect(() => {
+    const go = () => preloadMotion();
+    if (window.requestIdleCallback) { const id = window.requestIdleCallback(go, { timeout: 2000 }); return () => window.cancelIdleCallback(id); }
+    const t = setTimeout(go, 800); return () => clearTimeout(t);
+  }, []);
+  useTabSlide(mainRef, tab, TAB_ORDER);
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState('noir');
   const writeDebounced = useDebouncedStorage(500);
@@ -355,7 +368,8 @@ export default function LifeTracker() {
   const [showBuild, setShowBuild] = useState(false);
   // Beginner guide: which one-time tips this profile has hidden, whether it
   // has seen the welcome tour, and which guide view is open ('tour' | 'help').
-  const [guideSeen, setGuideSeen] = useState({ tour: true, tips: {} });
+  const [guideSeen, setGuideSeen] = useState({ tour: true, tips: {}, ovr: true });
+  const [ovrTipDue, setOvrTipDue] = useState(false);
   const [showGuide, setShowGuide] = useState(null);
   // "My plan" (weekly targets, workouts, meals, groceries): lib/plan.js.
   const [showPlan, setShowPlan] = useState(false);
@@ -647,7 +661,7 @@ export default function LifeTracker() {
         // (it's one tap away under ?), but still get each tab's tip once.
         const fresh = !g.workouts.length && !n.notes.length && !(b.goal.history || []).length
           && !Object.keys(r.logs || {}).length && !(r.habits || []).length;
-        const seen = gd && typeof gd === 'object' ? { tour: !!gd.tour, tips: gd.tips || {} } : { tour: !fresh, tips: {} };
+        const seen = gd && typeof gd === 'object' ? { tour: !!gd.tour, tips: gd.tips || {}, ovr: !!gd.ovr } : { tour: !fresh, tips: {} };
         setGuideSeen(seen);
         setShowGuide(seen.tour ? null : 'tour');
         setLoading(false);
@@ -1161,6 +1175,7 @@ export default function LifeTracker() {
       if (cheerTimer.current && document.querySelector('[data-cheer]')) { /* skip */ }
       else if (seen && buildLevel > seen.level) { confetti({ count: 50 }); celebrate(`⬆️ Level up! You're now level ${buildLevel}.`); }
       else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your OVR went up to ${buildOvr}!`);
+      if (seen && seen.ovr !== buildOvr) setOvrTipDue(true);
       if (!seen || seen.ovr !== buildOvr || seen.level !== buildLevel) {
         window.storage.set(key, JSON.stringify({ ovr: buildOvr, level: buildLevel })).catch(() => {});
       }
@@ -1291,15 +1306,18 @@ export default function LifeTracker() {
       <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
-      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
+      <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
         {/* Each tab's code downloads the first time you open it (faster start). */}
+        {ovrTipDue && !guideSeen.ovr && !showGuide && (
+          <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
+        )}
         {!guideSeen.tips[tab] && !showGuide && (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
         )}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
+          <HomeTab addHabit={addHabit} removeHabit={deleteHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
         )}
 
         {tab === 'gym' && (

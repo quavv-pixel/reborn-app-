@@ -90,8 +90,7 @@ try {
 
   console.log('\n--- Beginner guide ---');
   await page.getByTestId('guide-tour').waitFor({ timeout: 5000 });
-  check('a new profile opens on the welcome tour', /Welcome to REBORN/.test(await page.getByTestId('tour-title').innerText()));
-  await page.getByRole('button', { name: 'Show me around' }).click();
+  check('a new profile opens on the welcome tour', /Tick a habit/.test(await page.getByTestId('tour-title').innerText()));
   const titles = [];
   for (let i = 0; i < 10; i++) {
     titles.push(await page.getByTestId('tour-title').innerText());
@@ -99,9 +98,9 @@ try {
     if (!(await next.count())) break;
     await next.click();
   }
-  check('the tour walks through every tab and the OVR', ['Home', 'Routine', 'Gym', 'Budget', 'Notes', 'OVR'].every(w => titles.some(t => t.includes(w))));
+  check('the tour is 3 short cards', titles.length === 3 && /ring/i.test(titles[0]) && /Gym, Budget and Notes/.test(titles[1]) && /stay on this phone/.test(titles[2]));
   await page.getByRole('button', { name: 'Back' }).click();
-  check('Back goes to the previous card', /Notes/.test(await page.getByTestId('tour-title').innerText()));
+  check('Back goes to the previous card', /Gym, Budget and Notes/.test(await page.getByTestId('tour-title').innerText()));
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Let’s go' }).click();
   check('"Let’s go" closes the tour', (await page.getByTestId('guide').count()) === 0);
@@ -127,7 +126,7 @@ try {
     && await page.getByPlaceholder('New habit').isVisible());
   await page.getByTestId('guide-button').click();
   await page.getByRole('button', { name: 'Take the tour' }).click();
-  check('the tour can be replayed from the guide', /Welcome to REBORN/.test(await page.getByTestId('tour-title').innerText()));
+  check('the tour can be replayed from the guide', /Tick a habit/.test(await page.getByTestId('tour-title').innerText()));
   await page.getByRole('button', { name: 'Skip' }).click();
   await settle(page);
   await page.reload();
@@ -138,7 +137,14 @@ try {
     && (await page.getByTestId('tab-tip').count()) === 0);
   check('home shows 0 habits for a brand-new profile (no seeded data)',
     (await habitCount(page)) === '0/0');
-  check('a new profile gets a Get started checklist', /0 of 3 done/.test(await page.getByTestId('get-started').innerText()));
+  check('a new profile with no habits is offered "Pick 3 easy ones to start"', /Pick 3 easy ones to start/.test(await page.getByTestId('starters').innerText())
+    && /0 of 3 picked/.test(await page.getByTestId('starters-count').innerText()));
+  await page.getByRole('button', { name: 'Add habit: Drink a glass of water' }).click();
+  check('tapping a chip adds that habit and turns it into a tick', (await habitCount(page)) === '0/1'
+    && /1 of 3 picked/.test(await page.getByTestId('starters-count').innerText())
+    && (await page.getByRole('button', { name: 'Added: Drink a glass of water' }).getAttribute('aria-pressed')) === 'true');
+  await page.getByRole('button', { name: 'Added: Drink a glass of water' }).click();
+  check('tapping it again takes it back off', (await habitCount(page)) === '0/0' && /0 of 3 picked/.test(await page.getByTestId('starters-count').innerText()));
 
   const ovrPill = () => page.getByTestId('ovr-pill');
   check('the OVR badge sits next to the profile button', /OVR\s*40/.test(await ovrPill().innerText()));

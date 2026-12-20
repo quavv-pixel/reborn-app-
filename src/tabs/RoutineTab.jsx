@@ -2,7 +2,8 @@
 // optional time, and a habit with a time is also a reminder (the bell at the
 // top sends a nudge at that time, and "Add to calendar" exports them).
 // Every value and handler arrives as a prop from LifeTracker.jsx.
-import { BtnPrimary, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, CheckCircle, Panel, StreakBadge, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
+import { slideIn, slideOut } from '../lib/motion.js';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
 import { Bell, CalendarDays, Download, Plus, Trash2 } from 'lucide-react';
@@ -41,7 +42,7 @@ function OftenField({ value, onChange, label }) {
   return (
     <label className="relative flex items-center px-2.5 py-1.5 flex-shrink-0 text-xs font-medium"
       style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : 'transparent', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
-      <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[360px]:inline"> a week</span><span className="min-[360px]:hidden">/wk</span></> : 'Daily'}</span>
+      <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[400px]:inline"> a week</span><span className="min-[400px]:hidden">/wk</span></> : 'Daily'}</span>
       <select value={value || 0} onChange={e => onChange(Number(e.target.value))} aria-label={label}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
         <option value={0}>Every day</option>
@@ -84,13 +85,21 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
   const [undo, setUndo] = useState(null);
   const undoTimer = useRef(null);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
-  const removeHabit = id => {
+  // The row slides away first, then the habit is really deleted (Undo slides it back).
+  const [restored, setRestored] = useState(null);
+  const removeHabit = async id => {
+    await slideOut(document.querySelector(`[data-habit-id="${id}"]`));
     const snap = deleteHabit(id);
     if (!snap) return;
     setUndo(snap);
     clearTimeout(undoTimer.current);
     undoTimer.current = setTimeout(() => setUndo(null), 6000);
   };
+  useEffect(() => {
+    if (!restored) return;
+    slideIn(document.querySelector(`[data-habit-id="${restored}"]`));
+    setRestored(null);
+  }, [restored, routine.habits]);
   // History sheet (30/90-day calendar) for one habit, by id.
   const [historyId, setHistoryId] = useState(null);
   const historyHabit = historyId ? routine.habits.find(h => h.id === historyId) : null;
@@ -143,16 +152,15 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                           // Every row has the same shape on a phone: tick + name (up to 2 lines)
                           // on top, then streak on the left and Skip / Time / Delete on the right.
                           // Wider screens fit it all on one line.
-                          <div key={h.id} data-testid="habit-row" className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: 'var(--field)', borderRadius: 12 }}>
-                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 basis-full md:basis-auto md:flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
-                              <span className="flex items-center justify-center flex-shrink-0"
-                                style={{ width: 22, height: 22, borderRadius: 999, background: done ? 'var(--accent)' : 'transparent', border: `2px solid ${done ? 'var(--accent)' : 'var(--border)'}`, color: 'var(--on-accent)', fontSize: 12 }}>
-                                {done ? '✓' : ''}
-                              </span>
+                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: 'var(--field)', borderRadius: 12 }}>
+                            <div className="flex items-center gap-2 basis-full md:basis-auto md:flex-1 min-w-0">
+                            <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
+                              <CheckCircle on={done} decorative size={22} />
                               <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                             </button>
-                            <div className="flex flex-wrap items-center justify-end gap-x-1.5 min-[360px]:gap-x-2 gap-y-1 w-full md:w-auto pl-0 min-[360px]:pl-8 md:pl-0 pb-1 md:pb-0" data-testid="habit-controls">
-                              <span className={`text-xs font-medium mr-auto md:mr-0 ${streak > 0 ? "" : "hidden min-[360px]:inline"}`} style={{ color: 'var(--accent)', visibility: streak > 0 ? 'visible' : 'hidden' }} title={`Best: ${best} ${unit}`} aria-hidden={streak > 0 ? undefined : true}>🔥{streak}{weekly ? ' wk' : ''}</span>
+                              <span className={`flex-shrink-0 ${streak > 0 || best >= 2 ? "" : "hidden"}`}><StreakBadge streak={streak} best={best} unit={unit} /></span>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-x-1.5 min-[360px]:gap-x-2 gap-y-1 w-full md:w-auto pl-0 pb-1 md:pb-0" data-testid="habit-controls">
                               {!done && !restToday && (
                                 <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
                                   className="text-[11px] px-2.5 flex-shrink-0"
@@ -286,7 +294,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
       {historyHabit && <HistorySheet habit={historyHabit} routine={routine} today={today} onClose={() => setHistoryId(null)} />}
       {undo && (
         <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
-          onUndo={() => { restoreHabit(undo); setUndo(null); clearTimeout(undoTimer.current); }} />
+          onUndo={() => { restoreHabit(undo); setRestored(undo.habit.id); setUndo(null); clearTimeout(undoTimer.current); }} />
       )}
     </div>
   );

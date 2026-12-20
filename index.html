@@ -27,17 +27,9 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <!-- web-only:start -->
-    <!-- Vercel Web Analytics + Speed Insights (injected at runtime by Vercel;
-         appended via JS instead of a static tag so Vite's build doesn't try
-         to resolve these as local assets — they only exist once deployed). -->
-    <script>
-      ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js'].forEach(src => {
-        var s = document.createElement('script');
-        s.defer = true;
-        s.src = src;
-        document.body.appendChild(s);
-      });
-    </script>
+    <!-- Vercel Web Analytics + Speed Insights. A separate file (not inline) so the
+         Content-Security-Policy needs no inline-script exception. -->
+    <script defer src="%BASE_URL%vercel-scripts.js"></script>
     <!-- web-only:end -->
   </body>
 </html>

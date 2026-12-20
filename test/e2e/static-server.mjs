@@ -10,7 +10,8 @@ const TYPES = {
   '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
 };
 
-export function startStaticServer(root, port = 0) {
+// `extraHeaders(urlPath)` (optional) returns more response headers, e.g. the ones from vercel.json.
+export function startStaticServer(root, port = 0, extraHeaders = null) {
   const abs = path.resolve(root);
   const server = http.createServer((req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -21,7 +22,7 @@ export function startStaticServer(root, port = 0) {
     // host without them would, instead of answering with index.html.
     if (urlPath.startsWith('/_vercel/')) { res.writeHead(404).end(); return; }
     if (!fs.existsSync(file)) file = path.join(abs, 'index.html');
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...(extraHeaders ? extraHeaders(urlPath) : {}) });
     fs.createReadStream(file).pipe(res);
   });
   return new Promise(resolve => {

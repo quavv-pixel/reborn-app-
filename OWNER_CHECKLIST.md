@@ -5,7 +5,7 @@ The team never sees or handles your keys. Do the steps **in order**; you can sto
 the app keeps working. The full click-by-click instructions are in `SETUP_GUIDE.md` (the "Guide" column
 says which part).
 
-**Last updated:** 2026-12-17 · **Where Vercel settings go:** vercel.com → your project → Settings →
+**Last updated:** 2026-12-20 · **Where Vercel settings go:** vercel.com → your project → Settings →
 Environment Variables → Add → then Deployments → ⋯ → **Redeploy** (settings only apply after a redeploy).
 
 **Legend:** 💲 = costs money · ✅ = free · Times are rough.
@@ -104,6 +104,29 @@ Only when Steps 2, 5 and 7 are done and tested.
 
 - [ ] Vercel → add `REBORN_GATE` = `off`. Redeploy. Strangers can now sign up; each person's data is
   protected by their own account.
+
+## Step 10 — Lock down the code on GitHub (20 min, ✅) — *OWNER_SECURITY_CLICKS.md*
+
+- [ ] Part A: turn on Dependabot alerts + security updates (3 min).
+- [ ] Part B: ruleset "Protect main": pull request + the four Tests checks required, no force-push (10 min).
+  Do it after the CodeQL/Tests files are merged and have run once.
+- [ ] Part C: Actions safety switches for a public repo (3 min).
+- [ ] Part D: look at the first CodeQL results (2 min).
+- [ ] Read the "private or public?" table and decide (no rush). Short version: stay public for now;
+  private would cost money to keep the same protections.
+
+## Step 11 — Nightly encrypted database backup (15 min + 20 min practice, ✅) — *SUPABASE_BACKUP.md*
+
+Supabase's free plan keeps no backups.
+
+- [ ] On your computer: `winget install FiloSottile.age`, then `age-keygen -o reborn-backup-key.txt`.
+  Put the key file in your password manager + one offline copy. Lose it = backups unreadable.
+- [ ] Supabase → Connect → **Session pooler** string (with your database password filled in).
+- [ ] GitHub → Settings → Secrets and variables → Actions → add `SUPABASE_DB_URL` and
+  `BACKUP_AGE_PUBLIC_KEY` (the public `age1…` half only).
+- [ ] Actions → "Supabase backup" → Run workflow → must go green.
+- [ ] Practice restore into a throwaway Supabase project (steps in the file). Don't skip.
+- 💲 Free. (Supabase Pro, $25/month, adds daily backups; only when you have customers.)
 
 ## Later / optional
 

@@ -33,12 +33,15 @@ export function hasPlan(plan) {
 export function normalizePlan(raw) {
   const p = raw && typeof raw === 'object' ? raw : {};
   const base = emptyPlan();
+  // Two rows that share an id (a hand-edited file) would tick together and confuse React: every row gets its own.
+  const seen = new Set();
+  const idOf = v => { let id = str(v, 40); if (!id || seen.has(id)) id = uid(); seen.add(id); return id; };
   const days = DAYS.map((day, i) => {
     const d = list(p.days).find(x => x && DAY_NAMES[String(x.day).toLowerCase()] === i) || list(p.days)[i] || {};
     return {
       day,
       name: str(d.name, 60),
-      items: list(d.items).map(it => ({ id: str(it && it.id, 40) || uid(), name: str(it && it.name, 80), detail: str(it && it.detail, 60) })).filter(it => it.name),
+      items: list(d.items).map(it => ({ id: idOf(it && it.id), name: str(it && it.name, 80), detail: str(it && it.detail, 60) })).filter(it => it.name),
     };
   });
   const checks = {};
@@ -49,10 +52,10 @@ export function normalizePlan(raw) {
     ...base,
     title: str(p.title, 60) || base.title,
     goal: str(p.goal), rule: str(p.rule), prep: str(p.prep, MAX.long), note: str(p.note, MAX.long),
-    targets: list(p.targets).map(t => ({ id: str(t && t.id, 40) || uid(), label: str(t && t.label, 60) })).filter(t => t.label),
+    targets: list(p.targets).map(t => ({ id: idOf(t && t.id), label: str(t && t.label, 60) })).filter(t => t.label),
     days,
-    meals: list(p.meals).map(m => ({ id: str(m && m.id, 40) || uid(), when: str(m && m.when, 60), what: str(m && m.what), cook: !!(m && m.cook) })).filter(m => m.what || m.when),
-    groceries: list(p.groceries).map(g => ({ id: str(g && g.id, 40) || uid(), item: str(g && g.item, 60), qty: str(g && g.qty, 30), price: priceOf(g && g.price), got: !!(g && g.got) })).filter(g => g.item),
+    meals: list(p.meals).map(m => ({ id: idOf(m && m.id), when: str(m && m.when, 60), what: str(m && m.what), cook: !!(m && m.cook) })).filter(m => m.what || m.when),
+    groceries: list(p.groceries).map(g => ({ id: idOf(g && g.id), item: str(g && g.item, 60), qty: str(g && g.qty, 30), price: priceOf(g && g.price), got: !!(g && g.got) })).filter(g => g.item),
     checks,
   };
 }
@@ -150,7 +153,8 @@ export function planFromText(text) {
       plan.targets = parts.slice(0, 12).map(label => ({ id: uid(), label: str(label.replace(/\.$/, ''), 60) }));
       continue;
     }
-    const dayIdx = DAY_NAMES[(c[0] || '').toLowerCase().replace(/[.:]$/, '')];
+    // Inside a food or grocery table a first cell like "Sat" is a meal time, not a workout day.
+    const dayIdx = section === 'food' || section === 'groceries' ? undefined : DAY_NAMES[(c[0] || '').toLowerCase().replace(/[.:]$/, '')];
     if (dayIdx !== undefined && c.length >= 2) {
       const rest = c.length >= 3 ? c.slice(2).join(', ') : '';
       plan.days[dayIdx] = {

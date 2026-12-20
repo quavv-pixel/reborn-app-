@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CheckCircle, dimText, inputStyle } from './ui.jsx';
-import { dayIndex, emptyPlan, groceryTotal, hasPlan, planFromFile, planFromText, planToFile, splitExercise, toggleTarget } from '../lib/plan.js';
+import { dayIndex, emptyPlan, groceryTotal, hasPlan, planFromFile, planFromText, planToFile, priceOf, splitExercise, toggleTarget } from '../lib/plan.js';
 import { saveJsonFile } from '../lib/backup.js';
 import { uid } from '../lib/utils.js';
 
@@ -37,7 +37,8 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
   const fileRef = useRef(null);
 
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    // Leaving the field first makes it save what was typed (the edit boxes save when you leave them).
+    const onKey = e => { if (e.key === 'Escape') { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); onClose(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -91,7 +92,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-        <div className="max-w-md mx-auto px-4 py-4 space-y-3">
+        <div className="max-w-md mx-auto px-4 py-4 space-y-3" style={{ overflowWrap: 'anywhere' }}>
           {msg && <p className="text-sm text-center" role="status" style={{ color: 'var(--accent)' }}>{msg}</p>}
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={openFile} hidden data-testid="plan-file" />
 
@@ -171,7 +172,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
               {editing && (
                 <Section title="Daily targets">
                   <textarea rows={4} aria-label="Daily targets, one per line" defaultValue={plan.targets.map(t => t.label).join('\n')}
-                    onBlur={e => set({ targets: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12).map(label => ({ id: (plan.targets.find(t => t.label === label) || {}).id || uid(), label })) })}
+                    onBlur={e => set({ targets: e.target.value.split('\n').map(s => s.trim().slice(0, 60)).filter(Boolean).slice(0, 12).map(label => ({ id: (plan.targets.find(t => t.label === label) || {}).id || uid(), label })) })}
                     placeholder={'One per line, e.g.\n2,000 calories\n150 g protein'} style={{ ...field, resize: 'vertical' }} />
                 </Section>
               )}
@@ -186,7 +187,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
                         <input value={d.name} onChange={e => setDay(i, { name: e.target.value })} placeholder="Push, Legs, Rest…" aria-label={`${DAY_LONG[i]} workout`} style={field} />
                       </div>
                       <textarea rows={3} aria-label={`${DAY_LONG[i]} exercises, one per line`} defaultValue={d.items.map(it => `${it.name}${it.detail ? ' ' + it.detail : ''}`).join('\n')}
-                        onBlur={e => setDay(i, { items: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => ({ id: uid(), ...splitExercise(s) })) })}
+                        onBlur={e => setDay(i, { items: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => { const x = splitExercise(s); return { id: uid(), name: x.name.slice(0, 80), detail: x.detail.slice(0, 60) }; }) })}
                         placeholder="One per line, e.g. Bench 4x6-8" style={{ ...field, resize: 'vertical' }} />
                     </div>
                   ) : (
@@ -254,7 +255,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
                       <div key={g.id} className="flex gap-1.5 items-center">
                         <input value={g.item} onChange={e => setRow('groceries', g.id, { item: e.target.value })} placeholder="Item" aria-label="Item" style={{ ...field, flex: 3 }} />
                         <input value={g.qty} onChange={e => setRow('groceries', g.id, { qty: e.target.value })} placeholder="Qty" aria-label="Quantity" style={{ ...field, flex: 1.4 }} />
-                        <input value={g.price || ''} inputMode="decimal" onChange={e => setRow('groceries', g.id, { price: parseFloat(e.target.value) || 0 })} placeholder="$" aria-label="Price" style={{ ...field, flex: 1.2 }} />
+                        <input defaultValue={g.price || ''} inputMode="decimal" onChange={e => setRow('groceries', g.id, { price: priceOf(e.target.value) })} placeholder="$" aria-label="Price" style={{ ...field, flex: 1.2 }} />
                         <button onClick={() => delRow('groceries', g.id)} aria-label="Delete grocery" style={{ ...dimText, background: 'transparent' }}><Trash2 size={16} /></button>
                       </div>
                     ) : (

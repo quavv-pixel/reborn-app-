@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 
 const md = readFileSync(new URL('../store/LISTING.md', import.meta.url), 'utf8');
 const field = name => {
-  const m = md.match(new RegExp(`<!-- ${name} -->\\n([\\s\\S]*?)\\n<!-- /${name} -->`));
+  const m = md.match(new RegExp(`<!-- ${name} -->\\r?\\n([\\s\\S]*?)\\r?\\n<!-- /${name} -->`));
   assert.ok(m, `missing <!-- ${name} --> section`);
   return m[1].trim();
 };

@@ -137,6 +137,75 @@ export function habitStreak(habit, routine, today = localDateStr(new Date())) {
     : { unit: 'days', current: currentStreak(habit.id, routine, today), best: bestStreak(habit.id, routine, today) };
 }
 
+// ---- history calendar (30 / 90 days per habit) ------------------------------
+// Read-only views of logs / skips / restDays for the History sheet.
+// Day states: 'done' | 'rest' | 'skip' | 'missed' | 'before' | 'future'.
+// 'before' = before the habit's first tick or skip (habits have no "created"
+// date), 'future' = after today. A miss is just 'missed': no red, no "failed".
+function firstActivity(habitId, routine) {
+  const skipDays = Object.keys(routine.skips || {}).filter(d => (routine.skips[d] || []).includes(habitId));
+  return [firstLog(habitId, routine), ...skipDays].filter(Boolean).sort()[0] || null;
+}
+
+function stateOn(habitId, date, routine, first, today) {
+  if (date > today) return 'future';
+  if (!first || date < first) return 'before';
+  return dayState(habitId, date, routine);
+}
+
+// The last `days` days, oldest first, today last.
+export function habitHistory(habitId, routine, days = 30, today = localDateStr(new Date())) {
+  const n = Math.max(1, Math.min(366, Math.floor(Number(days)) || 30));
+  const first = firstActivity(habitId, routine);
+  return Array.from({ length: n }, (_, i) => {
+    const date = addDays(today, i - (n - 1));
+    return { date, state: stateOn(habitId, date, routine, first, today) };
+  });
+}
+
+// The same days laid out as Monday-first weeks for the grid. Cells outside
+// the window are 'before' (older) or 'future' (later this week).
+export function historyGrid(habitId, routine, days = 30, today = localDateStr(new Date())) {
+  const list = habitHistory(habitId, routine, days, today);
+  const inWindow = new Map(list.map(c => [c.date, c.state]));
+  const weeks = [];
+  for (let wk = weekStartOf(list[0].date); wk <= today; wk = addDays(wk, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(wk, i);
+      return { date, state: inWindow.get(date) || (date > today ? 'future' : 'before') };
+    }));
+  }
+  return weeks;
+}
+
+// Weekly-target habits: one row per week (newest last), each with its 7 day
+// states and the same numbers/status as the Routine list's weekly line.
+export function historyWeeks(habit, routine, weeks = 5, today = localDateStr(new Date())) {
+  const n = Math.max(1, Math.min(53, Math.floor(Number(weeks)) || 5));
+  const first = firstActivity(habit.id, routine);
+  const thisWeek = weekStartOf(today);
+  return Array.from({ length: n }, (_, i) => {
+    const wk = addDays(thisWeek, -7 * (n - 1 - i));
+    const p = weeklyProgress(habit, routine, today, wk);
+    const days = p.days.map(date => ({ date, state: stateOn(habit.id, date, routine, first, today) }));
+    const before = days.every(c => c.state === 'before' || c.state === 'future');
+    return { start: wk, days, done: p.done, need: p.need, target: p.target, status: p.status, finished: p.finished, before };
+  });
+}
+
+// The three numbers at the top of the sheet. `doneIn` counts 'done' days in
+// the window; `outOf` is the days the habit existed in that window.
+export function historySummary(habit, routine, days = 30, today = localDateStr(new Date())) {
+  const list = habitHistory(habit.id, routine, days, today);
+  const s = habitStreak(habit, routine, today);
+  return {
+    ...s,
+    doneIn: list.filter(c => c.state === 'done').length,
+    outOf: list.filter(c => c.state !== 'before' && c.state !== 'future').length,
+    days: list.length,
+  };
+}
+
 // ---- challenges -------------------------------------------------------------
 // Ready-made resets. Starting one adds its habits (or reuses ones with the
 // same name) and shows "Day N of X".

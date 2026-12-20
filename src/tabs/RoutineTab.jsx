@@ -5,11 +5,12 @@
 import { BtnPrimary, Panel, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
-import { Bell, Download, Plus, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, Download, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { habitStreak, isWeekly, weeklyProgress, weeklyStatusLabel } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
+import HistorySheet from '../components/HistorySheet.jsx';
 
 // "18:30" -> "6:30 PM" (the phone's own clock style).
 function fmtTime(hhmm) {
@@ -90,6 +91,9 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
     clearTimeout(undoTimer.current);
     undoTimer.current = setTimeout(() => setUndo(null), 6000);
   };
+  // History sheet (30/90-day calendar) for one habit, by id.
+  const [historyId, setHistoryId] = useState(null);
+  const historyHabit = historyId ? routine.habits.find(h => h.id === historyId) : null;
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
@@ -158,6 +162,9 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                               )}
                               <OftenField value={h.weeklyTarget} onChange={n => setHabitTarget(h.id, n)} label={`How often: ${h.name}`} />
                               <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
+                              <button onClick={() => setHistoryId(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px' }} aria-label={`History: ${h.name}`} title="History">
+                                <CalendarDays size={16} />
+                              </button>
                               <button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px -4px' }} aria-label={`Delete ${h.name}`}>
                                 <Trash2 size={16} />
                               </button>
@@ -276,6 +283,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
           )}
         </Panel>
       </div>
+      {historyHabit && <HistorySheet habit={historyHabit} routine={routine} today={today} onClose={() => setHistoryId(null)} />}
       {undo && (
         <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
           onUndo={() => { restoreHabit(undo); setUndo(null); clearTimeout(undoTimer.current); }} />

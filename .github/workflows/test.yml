@@ -33,6 +33,7 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:e2e:sync
       - run: npm run test:e2e:native
+      - run: npm run test:e2e:csp
 
   database:
     name: Database rules (supabase/schema.sql on real Postgres)

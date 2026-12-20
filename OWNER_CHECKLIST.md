@@ -128,6 +128,52 @@ Supabase's free plan keeps no backups.
 - [ ] Practice restore into a throwaway Supabase project (steps in the file). Don't skip.
 - 💲 Free. (Supabase Pro, $25/month, adds daily backups; only when you have customers.)
 
+## Step 12 — Anonymous usage counts with Umami (20 min, ✅ $0) — *growth/stats-plan.md*
+
+**What you get:** five simple numbers (do people come back after 1 and 7 days? tick a habit in the first
+minute? set a weekly target? make a backup?). **No cookies, no names, nothing typed into the app is
+sent.** It stays **switched off** until you do this step. Do it **after** Reborn's stats code is merged
+and released (the team will say when), because the website ID has nothing to plug into before that.
+
+**Money:** Umami's free "Hobby" plan is **$0, 100K events a month, 1 website, 6 months of history**
+(checked on umami.is/pricing, 2026-12-20; re-check when you sign up). At the limit Hobby **pauses
+collecting** — it does not bill you. Our design sends about 2 events per active phone per day, so
+100K is enough for roughly 1,500 daily users. **Pro ($20/month) is NOT needed.**
+
+- [ ] Go to **umami.is** → **Sign up** → choose the **Hobby** plan ($0).
+  ⚠️ **Do NOT click "Try 14-day free trial"** (that's Pro) and **stop if it asks for a card.** Hobby
+  should not need one; if it does, tell Hermes before typing anything.
+  Use your password manager for the Umami password.
+- [ ] In Umami: **Websites → Add website** → name `REBORN`, domain = your live address (for example
+  `reborn-app-nine.vercel.app`, or your own domain from Step 6) → **Save**.
+  Hobby allows **one** website, so don't add a second.
+- [ ] Open the website's **Settings** and copy the **Website ID** (a long code like
+  `1a2b3c4d-…`). It is **not a secret**: it appears in the page of any site that uses Umami. Still, keep
+  it out of chat if you can; it goes only into Vercel.
+- [ ] **Vercel → Settings → Environment Variables → Add** `VITE_UMAMI_WEBSITE_ID` = the ID.
+  Tick **Preview only** first (not Production). Don't add `VITE_UMAMI_SRC`; the default is right.
+- [ ] Redeploy a **preview**. Open the preview link on your phone, then in Umami → **Realtime**: you should
+  see a visit. Under **Events** you should see `first_open`. Tap a habit → `first_habit_ticked` appears.
+- [ ] Test the off-switch: profile menu → **"Share anonymous usage counts"** → off. Open the app again;
+  no new event should show up.
+- [ ] When happy: edit the variable and also tick **Production**, then **Redeploy** production.
+  (Variables starting with `VITE_` only take effect after a new build.)
+- [ ] **Privacy Policy** (`public/privacy.html`; do together with Step 7). Add a short section like:
+  "REBORN counts how the app is used with Umami, a privacy-friendly service with no cookies. It
+  receives only anonymous counts, for example that the app was opened on day 1 or 7, or that a first
+  habit was ticked. It never receives your habits, notes, money, goals, profile names, email or any
+  account ID. You can switch this off any time in the profile menu ('Share anonymous usage counts').
+  Your habits, notes and money stay on your device (and in your own account if you turn on sync)."
+  Also change any place that says "nothing leaves your phone" (the Guide's "Where is my data saved?",
+  App Store text, ads). Hermes/Growth will list them.
+- [ ] **If the app goes in the App Store / Google Play:** declare "Usage Data → Product Interaction", not
+  linked to the user, not used for tracking. Confirm at submission time. (Not a lawyer.)
+- [ ] Watch **Settings → Usage** in Umami once a month. If it nears 100K events, the team can send
+  fewer events. Do **not** upgrade to Pro for this.
+- Fallback if you ever dislike a third-party cloud: self-host Umami (free software, needs a small server
+  and database; Ops would write that plan; not now).
+- Don't read anything into fewer than ~30 first opens in a period; the numbers are for trends.
+
 ## Later / optional
 
 - [ ] Obsidian Git sync for your notes (only if you still want it).
@@ -141,10 +187,11 @@ Supabase's free plan keeps no backups.
 
 | Item | Cost |
 |---|---|
-| Vercel Hobby, Supabase Free, Sentry Free, Resend Free, Stripe (no monthly) | $0 |
+| Vercel Hobby, Supabase Free, Sentry Free, Resend Free, Umami Hobby, GitHub backups/CodeQL, Stripe (no monthly) | $0 |
 | Custom domain | ~$10–15 / year |
 | Stripe fee per sale | ~2.9% + 30¢ |
 | *Maybe later:* Vercel Pro (if you sell) | ~$20 / month |
 | *Maybe later:* Supabase Pro (many users) | $25 / month |
+| *Not needed:* Umami Pro (we stay under 100K events) | $20 / month |
 
 Nothing above is turned on without your yes.

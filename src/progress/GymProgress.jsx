@@ -7,7 +7,7 @@ import { Panel, SecretInput, Stat, dimText, inputStyle } from '../components/ui.
 import { ExerciseFigure, useGymBook, Credit } from '../components/GymBook.jsx';
 import { MONO, RADIUS_SM } from '../lib/constants.js';
 import { findInBook } from '../lib/gymBook.js';
-import { hashPassword } from '../lib/profiles.js';
+import { verifyPassword } from '../lib/profiles.js';
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { DATA_KEY, exerciseHistory, heatmap, muscleSplit, overview, readProfiles, recordTimeline, toCSV, weeklySeries } from '../lib/gymStats.js';
 import { getState as cloudState, subscribe as cloudSubscribe, syncNow } from '../sync/cloud.js';
@@ -151,8 +151,8 @@ function Lock({ profile, onUnlock, onBack }) {
   const [err, setErr] = useState('');
   async function submit(e) {
     e.preventDefault();
-    const h = await hashPassword(pw, profile.salt);
-    if (h && h === profile.passHash) onUnlock();
+    const v = await verifyPassword(profile, pw);
+    if (v && v.ok) onUnlock();
     else setErr('That password doesn\'t match this profile in REBORN.');
   }
   return (

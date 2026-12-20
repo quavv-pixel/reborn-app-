@@ -5,7 +5,7 @@ import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
 
-export default function ProfilePicker({ confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
+export default function ProfilePicker({ confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmImportLocked, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
@@ -152,7 +152,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
             <>
               <div className="text-2xl font-bold font-display mb-1">Export {pickerTarget}</div>
               <p className="text-xs mb-4" style={dimText}>
-                Downloads a backup file with everything in this profile. Open the app on another device or another link, tap "Import a profile from a backup file", and pick this file — your same password still protects it there.
+                Saves a backup file with everything in this profile, locked with this profile's password, so nobody who finds the file can read it. To restore it on another phone or link, tap "Import a profile from a backup file", pick the file and type the same password.
               </p>
               <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
                 value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
@@ -162,6 +162,24 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
               <div className="flex gap-2">
                 <BtnPrimary onClick={confirmExportProfile}>Download backup</BtnPrimary>
                 <button onClick={() => { setPickerError(''); setPickerMode('unlock'); }} className="text-sm px-3 py-2" style={dimText}>Back</button>
+              </div>
+            </>
+          )}
+
+          {pickerMode === 'import' && (
+            <>
+              <div className="text-2xl font-bold font-display mb-1">Import {pickerTarget}</div>
+              <p className="text-xs mb-4" style={dimText}>
+                This backup is locked. Type the password of the profile that made it.
+              </p>
+              <SecretInput className="w-full text-sm px-3 py-2 focus:outline-none mb-2" style={pwInputStyle}
+                value={pickerPassword} onChange={e => setPickerPassword(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') confirmImportLocked(); }}
+                placeholder="Password" aria-label="Backup password" autoFocus />
+              {pickerError && <p className="text-xs mb-2" style={{ color: 'var(--danger, #f87171)' }}>{pickerError}</p>}
+              <div className="flex gap-2">
+                <BtnPrimary onClick={confirmImportLocked}>Unlock and import</BtnPrimary>
+                <button onClick={() => { setPickerError(''); setPickerMode('list'); }} className="text-sm px-3 py-2" style={dimText}>Back</button>
               </div>
             </>
           )}

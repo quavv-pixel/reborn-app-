@@ -44,6 +44,24 @@ test('snapshot keeps everything except the sign-in token', () => {
   assert.deepEqual(snapshotOf(s), { 'ops-log:__all__': '{"p:A:x":1}', 'reborn:rest-seconds': '90' });
 });
 
+test('snapshot also leaves out Supabase helper keys and the backend token', () => {
+  const s = memStore({
+    'ops-log:__all__': '{}',
+    'reborn-auth-code-verifier': 'pkce-secret',
+    'reborn-auth-user': '{"id":"u"}',
+    'reborn:api-token': 'backend-token',
+    'reborn:theme': 'dark',
+  });
+  assert.deepEqual(snapshotOf(s), { 'ops-log:__all__': '{}', 'reborn:theme': 'dark' });
+});
+
+test('restore never writes sign-in keys back, even from an old file', () => {
+  const s = memStore();
+  restoreInto(s, { 'ops-log:__all__': '{}', 'reborn-auth-code-verifier': 'x', 'reborn:api-token': 'y' });
+  assert.equal(s.getItem('reborn-auth-code-verifier'), null);
+  assert.equal(s.getItem('reborn:api-token'), null);
+});
+
 test('restores into an emptied store', () => {
   const s = memStore();
   assert.equal(restoreInto(s, { 'ops-log:__all__': '{"p:A:x":1}', 'reborn:rest-seconds': '90', 'reborn-auth': 'old' }), true);

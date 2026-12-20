@@ -11,6 +11,7 @@ import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.
 import { fmtMoney, greeting } from '../lib/utils.js';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
+import { isWeekly, weeklyProgress } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
@@ -126,7 +127,10 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
-  const counted = habits.filter(h => !skipped.has(h.id));
+  // A weekly habit ("4 times a week") is only due today when it's ticked or every
+  // remaining day is needed; otherwise it's optional and doesn't lower the ring.
+  const counted = habits.filter(h => !skipped.has(h.id)
+    && (!isWeekly(h) || habitsToday.includes(h.id) || weeklyProgress(h, routine, today).status === 'needs-today'));
   const doneCount = counted.filter(h => habitsToday.includes(h.id)).length;
   const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
   const mood = routine.moodLog ? routine.moodLog[today] : undefined;

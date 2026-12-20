@@ -14,7 +14,7 @@ import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './p
 import { isNativeApp } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
-import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastWorkoutDay, weekSummary } from './lib/progress.js';
+import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, isWeekly, lastWorkoutDay, weekSummary, weeklyProgress } from './lib/progress.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
@@ -32,6 +32,19 @@ const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
 const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
+
+// "Weekly target hit" confetti fires once per habit per week. Remembered on this
+// phone only (a small list of "profile|habit|week" keys, newest 200 kept).
+const CHEER_KEY = 'reborn:weekly-cheered';
+function weeklyCheered(key) {
+  try { return (JSON.parse(localStorage.getItem(CHEER_KEY)) || []).includes(key); } catch { return false; }
+}
+function markWeeklyCheered(key) {
+  try {
+    const list = (JSON.parse(localStorage.getItem(CHEER_KEY)) || []).filter(k => k !== key);
+    localStorage.setItem(CHEER_KEY, JSON.stringify([...list, key].slice(-200)));
+  } catch { /* storage full or blocked: worst case it cheers again */ }
+}
 
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
@@ -475,6 +488,7 @@ export default function LifeTracker() {
   const [newHabitName, setNewHabitName] = useState('');
   const [newHabitCategory, setNewHabitCategory] = useState('personal');
   const [newHabitTime, setNewHabitTime] = useState(''); // optional reminder time, "HH:MM"
+  const [newHabitTarget, setNewHabitTarget] = useState(0); // 0 = every day, 1–6 = times a week
 
   const [billName, setBillName] = useState('');
   const [billAmount, setBillAmount] = useState('');
@@ -490,7 +504,7 @@ export default function LifeTracker() {
   // so one profile's unsaved note can't show up (or get saved) in the next profile.
   function clearDrafts() {
     setNoteText(''); setNoteTag('General');
-    setNewHabitName(''); setNewHabitTime('');
+    setNewHabitName(''); setNewHabitTime(''); setNewHabitTarget(0);
     setBillName(''); setBillAmount(''); setPlanCategory(''); setPlanAmount(''); setAddSavingsAmount('');
     setEditingBillId(null); setCheer(null);
   }
@@ -751,10 +765,21 @@ export default function LifeTracker() {
   function withSchedule(r) {
     return { ...r, schedule: scheduleFromHabits(r.habits) };
   }
-  function addHabit(name, category, time) {
+  function addHabit(name, category, time, weeklyTarget) {
     const habit = { id: uid(), name, category: category || 'personal' };
     if (time) habit.time = time;
+    if (Number.isInteger(weeklyTarget) && weeklyTarget >= 1 && weeklyTarget <= 6) habit.weeklyTarget = weeklyTarget;
     updateRoutine(withSchedule({ ...routine, habits: [...routine.habits, habit] }));
+  }
+  // "How often?": 0 = every day (the field is removed), 1–6 = times a week.
+  function setHabitTarget(id, target) {
+    const habits = routine.habits.map(h => {
+      if (h.id !== id) return h;
+      const next = { ...h };
+      if (Number.isInteger(target) && target >= 1 && target <= 6) next.weeklyTarget = target; else delete next.weeklyTarget;
+      return next;
+    });
+    updateRoutine({ ...routine, habits });
   }
   function setHabitTime(id, time) {
     const habits = routine.habits.map(h => {
@@ -857,10 +882,24 @@ export default function LifeTracker() {
     const adding = !current.includes(id);
     const next = adding ? [...current, id] : current.filter(h => h !== id);
     updateRoutine({ ...routine, logs: { ...routine.logs, [date]: next } });
-    // Ticked the last habit of the day (skipped ones don't count): party.
     if (adding && date === todayStr()) {
+      const habit = routine.habits.find(h => h.id === id);
+      // A weekly habit just reached its target: celebrate once per habit per week.
+      if (isWeekly(habit)) {
+        const after = weeklyProgress(habit, { ...routine, logs: { ...routine.logs, [date]: next } }, date);
+        const before = weeklyProgress(habit, routine, date);
+        const key = `${profile}|${id}|${after.start}`;
+        if (after.status === 'done' && before.status !== 'done' && !weeklyCheered(key)) {
+          markWeeklyCheered(key);
+          confetti();
+          celebrate(`🎉 Weekly target hit: ${habit.name} ${after.done} of ${after.target}`);
+          return;
+        }
+      }
+      // Ticked the last daily habit of the day (skipped ones don't count): party.
+      // Weekly habits never block this, since they aren't due every day.
       const skipped = routine.skips[date] || [];
-      const due = routine.habits.filter(h => !skipped.includes(h.id));
+      const due = routine.habits.filter(h => !isWeekly(h) && !skipped.includes(h.id));
       if (due.length && due.every(h => next.includes(h.id))) confetti();
     }
   }
@@ -872,9 +911,10 @@ export default function LifeTracker() {
   }
   function handleAddHabit() {
     if (!newHabitName.trim()) return;
-    addHabit(newHabitName.trim(), newHabitCategory, newHabitTime);
+    addHabit(newHabitName.trim(), newHabitCategory, newHabitTime, newHabitTarget);
     setNewHabitName('');
     setNewHabitTime('');
+    setNewHabitTarget(0);
   }
 
 
@@ -1213,7 +1253,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'routine' && (
-          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
+          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} newHabitTarget={newHabitTarget} setNewHabitTarget={setNewHabitTarget} setHabitTarget={setHabitTarget} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
         )}
 
         {tab === 'budget' && (

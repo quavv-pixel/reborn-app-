@@ -18,6 +18,7 @@ import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, lastW
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
+import { getAnimate, preloadMotion, useTabSlide } from './lib/motion.js';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
 import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
 import { emptyPlan, normalizePlan, setsReps } from './lib/plan.js';
@@ -33,8 +34,19 @@ const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
 const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
 
+const TAB_ORDER = ['home', 'gym', 'routine', 'budget', 'notes'];
+
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
+  // Motion (the animation helper) loads quietly once the app is idle, so the
+  // first screen isn't slowed down. The new tab slides in from its side.
+  const mainRef = useRef(null);
+  useEffect(() => {
+    const go = () => preloadMotion();
+    if (window.requestIdleCallback) { const id = window.requestIdleCallback(go, { timeout: 2000 }); return () => window.cancelIdleCallback(id); }
+    const t = setTimeout(go, 800); return () => clearTimeout(t);
+  }, []);
+  useTabSlide(mainRef, tab, TAB_ORDER);
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState('noir');
   const writeDebounced = useDebouncedStorage(500);
@@ -1197,7 +1209,7 @@ export default function LifeTracker() {
       <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
-      <main key={tab} className="tab-in max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8" style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
+      <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
         {/* Each tab's code downloads the first time you open it (faster start). */}
         {!guideSeen.tips[tab] && !showGuide && (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
@@ -1205,7 +1217,7 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
+          <HomeTab addHabit={addHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
         )}
 
         {tab === 'gym' && (

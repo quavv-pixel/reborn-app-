@@ -90,7 +90,6 @@ try {
   console.log('\n--- Beginner guide ---');
   await page.getByTestId('guide-tour').waitFor({ timeout: 5000 });
   check('a new profile opens on the welcome tour', /Welcome to REBORN/.test(await page.getByTestId('tour-title').innerText()));
-  await page.getByRole('button', { name: 'Show me around' }).click();
   const titles = [];
   for (let i = 0; i < 10; i++) {
     titles.push(await page.getByTestId('tour-title').innerText());
@@ -98,9 +97,9 @@ try {
     if (!(await next.count())) break;
     await next.click();
   }
-  check('the tour walks through every tab and the OVR', ['Home', 'Routine', 'Gym', 'Budget', 'Notes', 'OVR'].every(w => titles.some(t => t.includes(w))));
+  check('the tour is 3 short cards', titles.length === 3 && /ring/i.test(titles[0]) && /Gym, Budget and Notes/.test(titles[1]) && /backup/i.test(titles[2]));
   await page.getByRole('button', { name: 'Back' }).click();
-  check('Back goes to the previous card', /Notes/.test(await page.getByTestId('tour-title').innerText()));
+  check('Back goes to the previous card', /Gym, Budget and Notes/.test(await page.getByTestId('tour-title').innerText()));
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Let’s go' }).click();
   check('"Let’s go" closes the tour', (await page.getByTestId('guide').count()) === 0);

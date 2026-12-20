@@ -5,39 +5,19 @@
 // The welcome tour a new profile sees once (it can be replayed from the Guide).
 export const TOUR_STEPS = [
   {
-    id: 'welcome', title: 'Welcome to REBORN',
-    text: 'One app for your habits, your workouts, your money and your notes. Small steps every day add up.',
-    points: ['Everything saves on this phone, in your profile.', 'Five tabs at the bottom. This tour shows each one in a few seconds.'],
+    id: 'home', tab: 'home', title: 'Tick a habit. Watch the ring fill.',
+    text: 'That’s the whole idea. Add a few easy habits, tap a circle when one is done, and your day fills in on Home.',
+    points: ['New here? Home has easy habits you can add with one tap.', 'Busy day? Skip a habit or take a rest day. Your streak stays safe.'],
   },
   {
-    id: 'home', tab: 'home', title: 'Home: your day at a glance',
-    text: 'Open the app and Home tells you how today is going.',
-    points: ['The ring fills as you tick off today’s habits.', 'Tap an emoji to log how you feel.', 'Tick habits right here, no need to switch tabs.'],
+    id: 'welcome', title: 'Gym, Budget and Notes are there when you want them.',
+    text: 'Open any tab when you’re ready. Each one shows a short how-to the first time you visit.',
+    points: ['Gym: log a set in three taps.', 'Budget: plan your week’s money and save for a goal.', 'Notes: write it down, pin it to Home.'],
   },
   {
-    id: 'routine', tab: 'routine', title: 'Routine: build habits',
-    text: 'Habits are the small things you want to do every day.',
-    points: ['Type a habit (like “Drink water”) and tap +.', 'Give it a time to get a reminder.', 'Busy day? Skip a habit or take a rest day. Your streak stays safe.'],
-  },
-  {
-    id: 'gym', tab: 'gym', title: 'Gym: log your workouts',
-    text: 'Three taps to log a set.',
-    points: ['Tap a muscle, then an exercise.', 'Enter weight, reps and sets, then tap Add.', 'Not sure how to do a move? The Gym book has drawings of 302 exercises.'],
-  },
-  {
-    id: 'budget', tab: 'budget', title: 'Budget: save with a plan',
-    text: 'Plan your week’s money and watch your savings grow.',
-    points: ['Set what you’re saving for and how much.', 'Enter your weekly pay and list where it goes.', 'Tick a line when it’s paid this week.'],
-  },
-  {
-    id: 'notes', tab: 'notes', title: 'Notes: never forget',
-    text: 'Write down ideas, reminders and anything on your mind.',
-    points: ['Tap “Write a note…”, pick a tag, Save.', 'Pin a note and it shows on Home.', 'Search or filter by tag to find it later.'],
-  },
-  {
-    id: 'ovr', title: 'Your OVR: level up in real life',
-    text: 'The OVR badge at the top is your overall score, like a player rating.',
-    points: ['It goes up when you train, tick habits, save money and write notes.', 'Tap it to see your 6 stats and how to raise each one.', 'Lost? Tap the ? at the top any time for the full guide.'],
+    id: 'backup', title: 'Everything stays on your phone. Make a backup any time.',
+    text: 'Your data is saved in your profile on this phone, not on someone else’s server.',
+    points: ['Tap “Back up now” on Home when it reminds you, or tap your name at the top and export a backup file.', 'Lost? Tap the ? at the top any time for the full guide.'],
   },
 ];
 

@@ -2,7 +2,9 @@
 // All colors come from the CSS variables in src/index.css (one palette,
 // light or dark following the phone's setting).
 import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import Logo from './Logo.jsx';
+import { getAnimate, riseIn, useBumpWhenUp, usePopWhenOn } from '../lib/motion.js';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
@@ -101,24 +103,45 @@ export function ProgressBar({ value, max }) {
 // Round tick box used for habits, bills and plan lines. `decorative` draws
 // just the circle (for use inside a bigger button — a button can't contain
 // another button).
-export function CheckCircle({ on, onClick, label, decorative }) {
+export function CheckCircle({ on, onClick, label, decorative, size = 26 }) {
+  const ref = useRef(null);
+  usePopWhenOn(ref, on);
   const style = {
-    width: 26, height: 26, borderRadius: 999,
+    width: size, height: size, borderRadius: 999,
     background: on ? 'var(--accent)' : 'transparent',
     border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
-    color: 'var(--on-accent)', fontSize: 14, fontWeight: 800, lineHeight: 1,
+    color: 'var(--on-accent)', fontSize: size >= 26 ? 14 : 12, fontWeight: 800, lineHeight: 1,
   };
-  const cls = `flex items-center justify-center flex-shrink-0${on ? ' tick-pop' : ''}`;
+  // The pop comes from Motion; if it isn't available, the old CSS pop is the fallback.
+  const cls = `flex items-center justify-center flex-shrink-0${on && !getAnimate() ? ' tick-pop' : ''}`;
   if (decorative) {
-    return <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>;
+    return <span ref={ref} aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>;
   }
   // The visible circle stays 26px; the button around it is a full 44px
   // thumb target (negative margin keeps the layout the same size).
   return (
     <button onClick={onClick} aria-label={label} aria-pressed={on} className="flex items-center justify-center flex-shrink-0"
       style={{ minWidth: 44, minHeight: 44, margin: '-9px', background: 'transparent' }}>
-      <span aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>
+      <span ref={ref} aria-hidden="true" className={cls} style={style}>{on ? '✓' : ''}</span>
     </button>
+  );
+}
+
+// The flame next to a habit: the current streak, and the best run ever beside
+// it, so a bad week never looks like the record is gone. `unit` is "days" for
+// daily habits (and "weeks" for weekly ones). Shows nothing for a brand-new habit.
+export function StreakBadge({ streak = 0, best = 0, unit = 'days' }) {
+  const flame = useRef(null);
+  useBumpWhenUp(flame, streak);
+  const show = streak > 0 || best > 0;
+  const one = unit.replace(/s$/, '');
+  const label = `${streak} ${streak === 1 ? one : unit} in a row. Best: ${best} ${best === 1 ? one : unit}`;
+  return (
+    <span className="text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap" data-testid="streak-badge"
+      style={{ visibility: show ? 'visible' : 'hidden' }} title={label} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
+      {streak > 0 && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block' }}>🔥{streak}</span>}
+      {best > 0 && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>Best {best}</span>}
+    </span>
   );
 }
 
@@ -238,9 +261,11 @@ export function BottomNav({ tab, setTab }) {
 // Small "Something changed · Undo" bar above the bottom menu. The parent
 // decides how long it stays (Notes and Budget both use 6 seconds).
 export function UndoBar({ label, onUndo, testid }) {
+  const bar = useRef(null);
+  useEffect(() => { riseIn(bar.current); }, []);
   return (
     <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + var(--rest-bar, 0px) + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm" role="status" data-testid={testid}
+      <div ref={bar} className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm" role="status" data-testid={testid}
         style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)', maxWidth: '100%' }}>
         <span className="truncate">{label}</span>
         <button type="button" onClick={onUndo} className="text-sm font-semibold px-3 py-1 flex-shrink-0"

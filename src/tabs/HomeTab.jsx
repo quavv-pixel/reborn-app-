@@ -5,7 +5,7 @@
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
@@ -17,6 +17,9 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
+import { useRingMotion } from '../lib/motion.js';
+import { bestStreak } from '../lib/progress.js';
+import { freeStarters, missedDaysAway, wantsStarters, welcomeBackText } from '../lib/firstwin.js';
 
 // Monthly nudge to save a backup file (only when not using cloud sync).
 function BackupReminder({ profile, hasData, backupNow }) {
@@ -55,16 +58,17 @@ function BackupReminder({ profile, hasData, backupNow }) {
 
 const MAX_HABITS = 6;
 
-// Today's progress ring in the Home color.
+// Today's progress ring in the Home color. It fills and counts up with Motion
+// (nothing moves for people who chose "Reduce motion"; it just shows the number).
 function Ring({ pct, size = 72 }) {
   const r = (size - 9) / 2, c = 2 * Math.PI * r;
+  const { circle, label } = useRingMotion(pct, c);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dashoffset 500ms ease' }} />
-      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }}>{pct}%</text>
+      <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }} />
     </svg>
   );
 }
@@ -106,6 +110,69 @@ function GetStarted({ steps, setTab }) {
   );
 }
 
+// "Pick 3 easy ones to start": tappable habit chips for a brand-new Home, so the
+// first tick is seconds away. The person chooses; nothing is added for them.
+const startersKey = profile => `reborn:starters-hidden:${profile}`;
+function Starters({ profile, routine, addHabit, doneCount }) {
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(startersKey(profile)) === '1'; } catch { return false; } });
+  if (hidden) return null;
+  const n = routine.habits.length;
+  const help = doneCount > 0 ? 'Your ring just moved. 🎉'
+    : n > 0 ? 'Done one? Tap its circle below. Your ring will move.'
+    : 'Tap to add. You can change or delete them any time.';
+  function hide() { setHidden(true); try { localStorage.setItem(startersKey(profile), '1'); } catch { /* not important */ } }
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--accent)' }} data-testid="starters">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-lg font-bold">Pick 3 easy ones to start</h2>
+        <button type="button" onClick={hide} className="text-xs flex-shrink-0 px-2" style={{ ...dimText, background: 'transparent', minHeight: 44, margin: '-12px -8px' }}>Not now</button>
+      </div>
+      <p className="text-xs mt-0.5 mb-3" style={dimText} aria-live="polite">{help}</p>
+      <div className="flex flex-wrap gap-2">
+        {freeStarters(routine).map(st => (
+          <button key={st.name} type="button" onClick={() => addHabit(st.name, st.category)} data-testid="starter-chip"
+            className="text-sm font-medium px-3.5"
+            style={{ minHeight: 44, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>
+            + {st.name}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// A calm "welcome back" after a few days away: no guilt, no "you lost…". It stays
+// for the rest of that day (even after the first tick) until it's closed.
+const wbKey = profile => `reborn:welcome-back:${profile}`;
+function loadWb(profile) { try { return JSON.parse(localStorage.getItem(wbKey(profile)) || '{}') || {}; } catch { return {}; } }
+function WelcomeBack({ profile, routine, today, workoutDays }) {
+  const [st, setSt] = useState(() => loadWb(profile));
+  const away = missedDaysAway(routine, today, workoutDays);
+  const showing = st.day === today ? !st.dismissed : away >= 2;
+  useEffect(() => {
+    if (showing && st.day !== today) {
+      const next = { day: today };
+      setSt(next);
+      try { localStorage.setItem(wbKey(profile), JSON.stringify(next)); } catch { /* not important */ }
+    }
+  }, [showing, st.day, today, profile]);
+  if (!showing) return null;
+  const bestRun = Math.max(0, ...routine.habits.map(h => bestStreak(h.id, routine, today)));
+  function close() {
+    const next = { day: today, dismissed: true };
+    setSt(next);
+    try { localStorage.setItem(wbKey(profile), JSON.stringify(next)); } catch { /* not important */ }
+  }
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--border)' }} data-testid="welcome-back">
+      <h2 className="text-lg font-bold">Welcome back 👋</h2>
+      <p className="text-sm mt-1" style={dimText}>{welcomeBackText(bestRun)}</p>
+      <button type="button" onClick={close} className="text-sm font-semibold px-4 mt-2"
+        style={{ minHeight: 44, borderRadius: 12, border: '1px solid var(--accent)', color: 'var(--accent)', background: 'transparent' }}>Thanks</button>
+    </section>
+  );
+}
+
 // Cards people can hide from Home ("Edit Home" at the bottom). The greeting
 // and today's habits always stay. Saved per profile, on this phone.
 const HOME_PARTS = [
@@ -122,7 +189,7 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
+export default function HomeTab({ addHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
@@ -175,6 +242,8 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
         <div className="relative"><Ring pct={pct} /></div>
       </div>
 
+      <WelcomeBack profile={profile} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />
+      {wantsStarters(routine, today) && <Starters profile={profile} routine={routine} addHabit={addHabit} doneCount={doneCount} />}
       {showStart && <GetStarted steps={steps} setTab={setTab} />}
       {backupNow && (
         <BackupReminder profile={profile} backupNow={backupNow}

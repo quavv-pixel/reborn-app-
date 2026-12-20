@@ -5,7 +5,7 @@
 //             ? button in the header; can replay the tour.
 // It never changes your data; it only reports when the tour was finished.
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Pin, Search, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Pin, Search, ShieldCheck, X } from 'lucide-react';
 import { NAV_ITEMS, dimText, inputStyle } from './ui.jsx';
 import { GUIDE_SECTIONS, TOUR_STEPS, searchGuide } from './guideContent.js';
 import { isNativeApp } from '../platform.js';
@@ -111,6 +111,13 @@ function TourPicture({ id }) {
         ))}
       </div>
     );
+  } else if (id === 'backup') {
+    body = (
+      <div className="w-full p-4 flex items-center gap-3" style={card}>
+        <span className="flex items-center justify-center flex-shrink-0" style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)' }}><ShieldCheck size={24} /></span>
+        <div><div className="text-sm font-semibold">Back up your REBORN</div><div className="text-[11px]" style={dimText}>Save a backup file to Files or iCloud.</div></div>
+      </div>
+    );
   } else if (id === 'ovr') {
     body = (
       <div className="w-full p-3" style={{ ...card, background: '#0b0b0d', borderColor: '#27272a', color: '#f4f4f5' }}>
@@ -177,7 +184,7 @@ function Tour({ onFinish, onSkip }) {
           )}
           <button onClick={() => (last ? onFinish() : setI(i + 1))} className="flex-1 py-3 text-sm font-semibold"
             style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 10 }}>
-            {last ? 'Let’s go' : i === 0 ? 'Show me around' : 'Next'}
+            {last ? 'Let’s go' : 'Next'}
           </button>
         </div>
       </div>

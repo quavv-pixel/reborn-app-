@@ -20,11 +20,13 @@ import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
 import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
+import { emptyPlan, normalizePlan, setsReps } from './lib/plan.js';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
 const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
 const Guide = lazy(() => import('./components/Guide.jsx'));
+const PlanScreen = lazy(() => import('./components/PlanScreen.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 
@@ -288,6 +290,9 @@ export default function LifeTracker() {
   // has seen the welcome tour, and which guide view is open ('tour' | 'help').
   const [guideSeen, setGuideSeen] = useState({ tour: true, tips: {} });
   const [showGuide, setShowGuide] = useState(null);
+  // "My plan" (weekly targets, workouts, meals, groceries): lib/plan.js.
+  const [showPlan, setShowPlan] = useState(false);
+  const [plan, setPlanState] = useState(() => emptyPlan());
   const cheerTimer = useRef(null);
   useEffect(() => () => { if (cheerTimer.current) clearTimeout(cheerTimer.current); }, []);
 
@@ -523,6 +528,7 @@ export default function LifeTracker() {
         loadKey(pKey(profile, 'notes-data'), { notes: [] }),
         loadKey(pKey(profile, 'guide'), null),
       ]);
+      loadKey(pKey(profile, 'plan-data'), null).then(pl => { if (mounted) setPlanState(normalizePlan(pl)); });
       if (!n.notes) n.notes = [];
 
       if (!g.split) g.split = DEFAULT_SPLIT;
@@ -600,6 +606,25 @@ export default function LifeTracker() {
   function updateRoutine(next) {
     setRoutineState(next);
     writeDebounced(pKey(profile, 'routine-data'), next);
+  }
+  function updatePlan(next) {
+    setPlanState(next);
+    writeDebounced(pKey(profile, 'plan-data'), next);
+  }
+  // "Log" next to an exercise in the plan: open Gym with it filled in, using
+  // REBORN's own spelling when it knows the exercise ("Bench" -> "Bench Press").
+  function logFromPlan(item) {
+    const low = item.name.toLowerCase();
+    const name = ALL_EXERCISES.find(n => n.toLowerCase() === low)
+      || ALL_EXERCISES.find(n => n.toLowerCase().startsWith(low + ' '))
+      || item.name;
+    fillExercise(name);
+    setGMuscle(muscleForExercise(name) || '');
+    const sr = setsReps(item.detail);
+    if (sr) { setGSets(sr.sets); setGReps(sr.reps); }
+    setShowPlan(false);
+    setTab('gym');
+    setTimeout(() => { const el = document.getElementById('log-a-set'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 300);
   }
   function updateNotes(next) {
     setNotesState(next);
@@ -1152,6 +1177,11 @@ export default function LifeTracker() {
           <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} />
         </Suspense>
       )}
+      {showPlan && (
+        <Suspense fallback={null}>
+          <PlanScreen plan={plan} onChange={updatePlan} onClose={() => setShowPlan(false)} today={today} onLog={logFromPlan} />
+        </Suspense>
+      )}
       {showGuide && (
         <Suspense fallback={null}>
           <Guide mode={showGuide} onClose={() => setShowGuide(null)} onTourDone={finishTour} onGoTo={setTab} />
@@ -1175,11 +1205,11 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} />
+          <HomeTab backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
         )}
 
         {tab === 'gym' && (
-          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} />
+          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} weekPlan={plan} openPlan={() => setShowPlan(true)} logFromPlan={logFromPlan} />
         )}
 
         {tab === 'routine' && (

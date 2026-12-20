@@ -6,11 +6,12 @@
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
 import { useState } from 'react';
-import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
+import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
+import { isWeekly, weeklyProgress } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
@@ -24,10 +25,22 @@ function BackupReminder({ profile, hasData, backupNow }) {
   const synced = !!cloud.user && cloud.status !== 'needs-payment';
   const [state, setState] = useState(() => loadBackupState(profile));
   const [busy, setBusy] = useState(false);
+  // The file is locked with the profile password, so "Back up now" first
+  // opens a password box, then saves.
+  const [asking, setAsking] = useState(false);
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
   if (!backupDue(state, { hasData, synced })) return null;
-  async function now() {
+  async function now(e) {
+    if (e) e.preventDefault();
+    if (!asking) { setAsking(true); setErr(''); return; }
+    if (!pw) { setErr('Type your profile password.'); return; }
     setBusy(true);
-    try { if (await backupNow()) setState(loadBackupState(profile)); } finally { setBusy(false); }
+    try {
+      const res = await backupNow(pw);
+      if (res === 'wrong-password') { setErr('Wrong password.'); return; }
+      if (res) { setPw(''); setAsking(false); setState(loadBackupState(profile)); }
+    } finally { setBusy(false); }
   }
   function later() { snoozeBackup(profile); setState(loadBackupState(profile)); }
   return (
@@ -40,13 +53,23 @@ function BackupReminder({ profile, hasData, backupNow }) {
             Everything is saved only on this phone. Save a backup file so a lost or broken phone doesn't lose it.
             {' '}Last backup: {backupAgo(state.last)}.
           </p>
-          <div className="flex gap-2 mt-3">
-            <button type="button" onClick={now} disabled={busy} className="text-sm font-semibold px-4 py-2"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, opacity: busy ? 0.6 : 1 }}>
-              {busy ? 'Saving…' : 'Back up now'}
-            </button>
-            <button type="button" onClick={later} className="text-sm px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>Later</button>
-          </div>
+          <form onSubmit={now}>
+            {asking && (
+              <>
+                <p className="text-xs mt-3 mb-1.5" style={dimText}>Your profile password locks the file, so only you can open it.</p>
+                <SecretInput autoFocus value={pw} onChange={e => { setPw(e.target.value); setErr(''); }} aria-label="Profile password for the backup"
+                  placeholder="Profile password" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} />
+                {err && <p className="text-xs mt-1.5" style={{ color: 'var(--danger)' }}>{err}</p>}
+              </>
+            )}
+            <div className="flex gap-2 mt-3">
+              <button type="submit" disabled={busy} className="text-sm font-semibold px-4 py-2"
+                style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, opacity: busy ? 0.6 : 1 }}>
+                {busy ? 'Saving…' : asking ? 'Save backup' : 'Back up now'}
+              </button>
+              <button type="button" onClick={later} className="text-sm px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>Later</button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -126,7 +149,10 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
-  const counted = habits.filter(h => !skipped.has(h.id));
+  // A weekly habit ("4 times a week") is only due today when it's ticked or every
+  // remaining day is needed; otherwise it's optional and doesn't lower the ring.
+  const counted = habits.filter(h => !skipped.has(h.id)
+    && (!isWeekly(h) || habitsToday.includes(h.id) || weeklyProgress(h, routine, today).status === 'needs-today'));
   const doneCount = counted.filter(h => habitsToday.includes(h.id)).length;
   const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
   const mood = routine.moodLog ? routine.moodLog[today] : undefined;

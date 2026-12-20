@@ -24,6 +24,7 @@ import { getAnimate, preloadMotion, useTabSlide } from './lib/motion.js';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
 import RestTimer, { loadRestSeconds, saveRestSeconds, unlockSound } from './components/RestTimer.jsx';
 import { emptyPlan, normalizePlan, setsReps } from './lib/plan.js';
+import { statsAppOpen, statsBackupExported, statsHabitTicked, statsWeeklyTargetSet } from './stats.js';
 const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
@@ -78,6 +79,8 @@ export default function LifeTracker() {
   // The scrolling middle of the app; a new tab opens at its top.
   const scrollRef = useRef(null);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [tab]);
+  // Anonymous usage counts (does nothing unless the owner set a stats key).
+  useEffect(() => { statsAppOpen(todayStr()); }, []);
   const [pickerPassword, setPickerPassword] = useState('');
   const [pickerPassword2, setPickerPassword2] = useState('');
   const [pickerError, setPickerError] = useState('');
@@ -264,7 +267,7 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    if (await saveBackupFile(await encryptBackup(await buildBackup(entry), pickerPassword))) markBackedUp(entry.name);
+    if (await saveBackupFile(await encryptBackup(await buildBackup(entry), pickerPassword))) { markBackedUp(entry.name); statsBackupExported(todayStr()); }
     setPickerMode('list');
     setPickerError('');
   }
@@ -275,7 +278,7 @@ export default function LifeTracker() {
     if (!entry) return false;
     if (!(await passwordMatches(entry, password))) return 'wrong-password';
     const ok = await saveBackupFile(await encryptBackup(await buildBackup(entry), password));
-    if (ok) { markBackedUp(entry.name); celebrate('✅ Backup saved. Keep the file somewhere safe.'); }
+    if (ok) { markBackedUp(entry.name); statsBackupExported(todayStr()); celebrate('✅ Backup saved. Keep the file somewhere safe.'); }
     return ok;
   }
   // Step 1: read the file. A locked backup asks for its password first
@@ -836,7 +839,7 @@ export default function LifeTracker() {
   function addHabit(name, category, time, weeklyTarget) {
     const habit = { id: uid(), name, category: category || 'personal' };
     if (time) habit.time = time;
-    if (Number.isInteger(weeklyTarget) && weeklyTarget >= 1 && weeklyTarget <= 6) habit.weeklyTarget = weeklyTarget;
+    if (Number.isInteger(weeklyTarget) && weeklyTarget >= 1 && weeklyTarget <= 6) { habit.weeklyTarget = weeklyTarget; statsWeeklyTargetSet(todayStr()); }
     updateRoutine(withSchedule({ ...routine, habits: [...routine.habits, habit] }));
   }
   // "How often?": 0 = every day (the field is removed), 1–6 = times a week.
@@ -847,6 +850,7 @@ export default function LifeTracker() {
       if (Number.isInteger(target) && target >= 1 && target <= 6) next.weeklyTarget = target; else delete next.weeklyTarget;
       return next;
     });
+    if (Number.isInteger(target) && target >= 1 && target <= 6) statsWeeklyTargetSet(todayStr());
     updateRoutine({ ...routine, habits });
   }
   function setHabitTime(id, time) {
@@ -950,6 +954,7 @@ export default function LifeTracker() {
     const adding = !current.includes(id);
     const next = adding ? [...current, id] : current.filter(h => h !== id);
     updateRoutine({ ...routine, logs: { ...routine.logs, [date]: next } });
+    if (adding) statsHabitTicked();
     if (adding && date === todayStr()) {
       const habit = routine.habits.find(h => h.id === id);
       // A weekly habit just reached its target: celebrate once per habit per week.

@@ -36,7 +36,7 @@ profiles on the same device. It tracks:
 
 ## 3. Architecture facts that matter
 
-- **All data lives on the device.** Nothing is uploaded anywhere. Each profile's data is
+- **All data lives on the device.** Habits, notes, workouts and money are never uploaded (except to the owner's own Supabase when cloud sync is on). Optional anonymous usage counts (Umami, off unless `VITE_UMAMI_WEBSITE_ID` is set, see `src/stats.js`) send only fixed event names with a small day/time bucket. Each profile's data is
   namespaced under `p:<ProfileName>:<key>` inside one localStorage blob (`ops-log:__all__`).
   Keys per profile: `gym-data`, `routine-data`, `meals-data`, `budget-data`, `theme`.
   Device-level key: `device:theme` (picker screen theme). Profile registry: `profiles-list`.

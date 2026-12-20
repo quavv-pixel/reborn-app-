@@ -1,6 +1,7 @@
 // The "Who's this?" screen: create, unlock, rename, delete, export and import profiles.
 import { BtnPrimary, SecretInput, dimText, glassCard } from './ui.jsx';
 import AccountPanel from './AccountPanel.jsx';
+import StatsSwitch from './StatsSwitch.jsx';
 import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
@@ -54,6 +55,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                     onChange={e => { const f = e.target.files && e.target.files[0]; if (f) handleImportFile(f); e.target.value = ''; }} />
                   {pickerError && <p className="text-xs mt-2 text-center" style={{ color: 'var(--danger, #f87171)' }}>{pickerError}</p>}
                   <AccountPanel />
+                  <StatsSwitch />
                   <p className="text-xs mt-6 text-center" style={dimText}>
                     <a href={`${import.meta.env.BASE_URL}privacy.html`} style={{ textDecoration: 'underline' }}>Privacy</a>
                     {' · '}

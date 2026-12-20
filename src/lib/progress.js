@@ -46,6 +46,97 @@ export function bestStreak(habitId, routine, today = localDateStr(new Date())) {
   return best;
 }
 
+// ---- weekly targets ("Gym 4 times a week") ----------------------------------
+// A habit with `weeklyTarget` (1–6) is done "some days a week" instead of every
+// day. Weeks run Monday–Sunday. All date math goes through addDays (calendar
+// days), so clock-change weeks still have exactly 7 days.
+export const isWeekly = h => !!h && Number.isInteger(h.weeklyTarget) && h.weeklyTarget >= 1 && h.weeklyTarget <= 6;
+
+// Monday of the week a 'YYYY-MM-DD' date falls in.
+export function weekStartOf(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
+  return addDays(dateStr, -((dow + 6) % 7));
+}
+
+// How one week is going for a weekly habit.
+//   need: the target, lowered by rest days and skips in that week (never below
+//         0, never more than the days still available)
+//   left: days still possible this week (today onward, not done/rest/skipped)
+//   status: 'done' | 'on-track' | 'needs-today' | 'missed'
+// `today` decides which days are "still to come"; for a past week pass any
+// date after it and nothing is left.
+export function weeklyProgress(habit, routine, today = localDateStr(new Date()), weekOf = today) {
+  const start = weekStartOf(weekOf);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const states = days.map(d => dayState(habit.id, d, routine));
+  const done = states.filter(s => s === 'done').length;
+  const off = states.filter(s => s === 'rest' || s === 'skip').length;
+  const target = habit.weeklyTarget;
+  const need = Math.max(0, Math.min(target, 7 - off));
+  const left = days.filter((d, i) => d >= today && states[i] === 'missed').length;
+  const doneToday = states[days.indexOf(today)] === 'done';
+  let status;
+  if (done >= need) status = 'done';
+  else if (left < need - done) status = 'missed';
+  else if (left === need - done) status = 'needs-today';
+  else status = 'on-track';
+  return { start, days, states, done, need, target, left, status, doneToday, finished: addDays(start, 6) < today };
+}
+
+// The one-line label shown on the Routine list.
+export function weeklyStatusLabel(p) {
+  if (p.status === 'done') return 'Done';
+  if (p.status === 'missed') return 'Fresh start Monday';
+  if (p.status === 'needs-today') return p.doneToday ? 'Every day left' : 'Needs today';
+  return 'On track';
+}
+
+// Weeks in a row where the target was hit. The current week only counts once
+// it's hit; while it's still open it never breaks the streak. A week made up
+// only of rest days (need 0) is skipped over, like a rest day.
+export function currentWeekStreak(habit, routine, today = localDateStr(new Date())) {
+  const first = firstLog(habit.id, routine);
+  if (!first) return 0;
+  let streak = 0;
+  let wk = weekStartOf(today);
+  const now = weeklyProgress(habit, routine, today, wk);
+  if (now.status === 'done' && now.need > 0) streak++;
+  wk = addDays(wk, -7);
+  for (let i = 0; i < 520 && addDays(wk, 6) >= first; i++, wk = addDays(wk, -7)) {
+    const p = weeklyProgress(habit, routine, today, wk);
+    if (p.need === 0) continue;
+    if (p.done >= p.need) streak++;
+    else break;
+  }
+  return streak;
+}
+
+export function bestWeekStreak(habit, routine, today = localDateStr(new Date())) {
+  const first = firstLog(habit.id, routine);
+  if (!first) return 0;
+  let best = 0, run = 0;
+  const thisWeek = weekStartOf(today);
+  for (let wk = weekStartOf(first), i = 0; wk <= thisWeek && i < 520; wk = addDays(wk, 7), i++) {
+    const p = weeklyProgress(habit, routine, today, wk);
+    if (p.need === 0) continue;
+    if (p.done >= p.need) { run++; best = Math.max(best, run); }
+    else if (wk !== thisWeek) run = 0;
+  }
+  return best;
+}
+
+function firstLog(habitId, routine) {
+  return Object.keys(routine.logs || {}).filter(d => (routine.logs[d] || []).includes(habitId)).sort()[0] || null;
+}
+
+// One streak number for any habit: days for daily habits, weeks for weekly ones.
+export function habitStreak(habit, routine, today = localDateStr(new Date())) {
+  return isWeekly(habit)
+    ? { unit: 'weeks', current: currentWeekStreak(habit, routine, today), best: bestWeekStreak(habit, routine, today) }
+    : { unit: 'days', current: currentStreak(habit.id, routine, today), best: bestStreak(habit.id, routine, today) };
+}
+
 // ---- challenges -------------------------------------------------------------
 // Ready-made resets. Starting one adds its habits (or reuses ones with the
 // same name) and shows "Day N of X".
@@ -101,23 +192,35 @@ export function challengeProgress(routine, today = localDateStr(new Date())) {
 // ---- the week at a glance --------------------------------------------------
 export function weekSummary({ routine, gym, budget }, today = localDateStr(new Date())) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const habits = routine.habits.length;
+  // Daily habits get one chance per day. A weekly habit ("4 times a week")
+  // gets its target as chances for the week, not 7, so the % isn't unfairly low.
+  const daily = routine.habits.filter(h => !isWeekly(h));
+  const weekly = routine.habits.filter(isWeekly);
+  const dailyIds = new Set(daily.map(h => h.id));
   // Only count days since you started tracking, so a new user doesn't see
   // "3% this week" on day one.
   const firstLog = Object.keys(routine.logs).filter(d => (routine.logs[d] || []).length).sort()[0] || today;
   let done = 0, possible = 0, bestDay = null, bestCount = -1;
+  let tracked = 0;
   for (const d of days) {
-    const count = (routine.logs[d] || []).filter(id => routine.habits.some(h => h.id === id)).length;
-    done += count;
-    if (d >= firstLog && !(routine.restDays || []).includes(d)) possible += habits;
-    if (count > bestCount) { bestCount = count; bestDay = d; }
+    const ids = (routine.logs[d] || []).filter(id => routine.habits.some(h => h.id === id));
+    done += ids.filter(id => dailyIds.has(id)).length;
+    if (d >= firstLog && !(routine.restDays || []).includes(d)) { possible += daily.length; tracked++; }
+    if (ids.length > bestCount) { bestCount = ids.length; bestDay = d; }
   }
+  for (const h of weekly) {
+    const chances = Math.round(h.weeklyTarget * (tracked / 7));
+    const ticks = days.filter(d => (routine.logs[d] || []).includes(h.id)).length;
+    possible += chances;
+    done += Math.min(ticks, chances);
+  }
+  const habitsDone = days.reduce((s, d) => s + (routine.logs[d] || []).filter(id => routine.habits.some(h => h.id === id)).length, 0);
   const workouts = new Set(gym.workouts.filter(w => days.includes(w.date)).map(w => w.date)).size;
   const saved = ((budget.goal && budget.goal.history) || [])
     .filter(e => days.includes(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   return {
-    habitPct: possible ? Math.round((done / possible) * 100) : 0,
-    habitsDone: done, workouts, saved,
+    habitPct: possible ? Math.min(100, Math.round((done / possible) * 100)) : 0,
+    habitsDone, workouts, saved,
     bestDay: bestCount > 0 ? bestDay : null,
   };
 }

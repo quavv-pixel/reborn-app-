@@ -12,6 +12,7 @@
    at it instead. */
 import { chromium } from 'playwright';
 import { startStaticServer } from './static-server.mjs';
+import { decryptBackup } from '../../src/lib/backupCrypto.js';
 
 let failures = 0;
 const check = (label, cond) => {
@@ -478,12 +479,22 @@ try {
   await page.getByTestId('home-today').waitFor({ timeout: 8000 });
   check('after a week without a backup, Home reminds you', await page.getByTestId('backup-reminder').isVisible());
   check('it says there has never been a backup', /Last backup: never/.test(await page.getByTestId('backup-reminder').innerText()));
+  await page.getByRole('button', { name: 'Back up now' }).click();
+  check('"Back up now" asks for the profile password (it locks the file)', await page.getByLabel('Profile password for the backup').isVisible());
+  await page.getByLabel('Profile password for the backup').fill('not-my-password');
+  await page.getByRole('button', { name: 'Save backup' }).click();
+  check('a wrong password is refused', await page.getByTestId('backup-reminder').getByText('Wrong password.').isVisible());
+  await page.getByLabel('Profile password for the backup').fill('pw1');
   const [backupFile] = await Promise.all([
     page.waitForEvent('download', { timeout: 8000 }),
-    page.getByRole('button', { name: 'Back up now' }).click(),
+    page.getByRole('button', { name: 'Save backup' }).click(),
   ]);
-  const saved = JSON.parse(await (await import('node:fs/promises')).readFile(await backupFile.path(), 'utf8'));
-  check('"Back up now" saves a real profile backup', saved.format === 'reborn-profile-v1' && saved.name === 'Tester' && Object.keys(saved.data).length > 0);
+  const savedText = await (await import('node:fs/promises')).readFile(await backupFile.path(), 'utf8');
+  const lockedFile = JSON.parse(savedText);
+  check('"Back up now" saves a LOCKED backup file', lockedFile.format === 'reborn-backup-encrypted-v1' && lockedFile.name === 'Tester');
+  check('nothing private is readable in the file', !/habits|notes-data|passHash|pbkdf2/.test(savedText));
+  const saved = await decryptBackup(lockedFile, 'pw1');
+  check('it unlocks with the profile password into a real profile backup', saved.format === 'reborn-profile-v1' && saved.name === 'Tester' && Object.keys(saved.data).length > 0);
   await page.getByTestId('backup-reminder').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   check('the reminder goes away after backing up', await page.getByTestId('backup-reminder').count() === 0);
   // 31 days later it comes back; "Later" hides it again.
@@ -602,6 +613,12 @@ try {
   const B = await newDevice();
   await B.page.goto(BASE);
   await B.page.locator('input[type=file]').setInputFiles(backupPath);
+  check('importing a locked backup asks for its password', await B.page.getByText('Import Tester').isVisible());
+  await B.page.getByLabel('Backup password').fill('wrong');
+  await B.page.getByRole('button', { name: 'Unlock and import' }).click();
+  check('a wrong backup password is refused', await B.page.getByText(/Wrong password/).isVisible());
+  await B.page.getByLabel('Backup password').fill('pw1');
+  await B.page.getByRole('button', { name: 'Unlock and import' }).click();
   await B.page.getByRole('button', { name: 'Tester' }).click();
   await B.page.getByPlaceholder('Password', { exact: true }).fill('pw1');
   await B.page.getByPlaceholder('Password', { exact: true }).press('Enter');

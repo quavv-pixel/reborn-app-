@@ -6,7 +6,8 @@ import { celebrate as confetti } from './lib/confetti.js';
 import { playerBuild } from './lib/build.js';
 import { isSavingsLine, paidThisWeek, weekStart } from './lib/money.js';
 import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
-import { hashPassword, loadProfileList, pKey, saveProfileList } from './lib/profiles.js';
+import { isLegacyHash, loadProfileList, makePassword, pKey, saveProfileList, verifyPassword } from './lib/profiles.js';
+import { decryptBackup, encryptBackup, isEncryptedBackup } from './lib/backupCrypto.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
@@ -39,13 +40,13 @@ export default function LifeTracker() {
   const [theme, setThemeState] = useState('noir');
   const writeDebounced = useDebouncedStorage(500);
 
-  // Profile switcher with a password gate. See the hashPassword comment
+  // Profile switcher with a password gate. See the verifyPassword comment
   // above for exactly what this does and doesn't protect against.
   const [profile, setProfile] = useState(null);
   const [profileList, setProfileList] = useState([]);
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');
-  const [pickerMode, setPickerMode] = useState('list'); // list | new | unlock | rename | delete | export
+  const [pickerMode, setPickerMode] = useState('list'); // list | new | unlock | rename | delete | export | import
   const [pickerTarget, setPickerTarget] = useState(null); // profile name being unlocked
   const importFileRef = useRef(null);
   // The scrolling middle of the app; a new tab opens at its top.
@@ -54,6 +55,7 @@ export default function LifeTracker() {
   const [pickerPassword, setPickerPassword] = useState('');
   const [pickerPassword2, setPickerPassword2] = useState('');
   const [pickerError, setPickerError] = useState('');
+  const [pendingImport, setPendingImport] = useState(null); // a locked backup waiting for its password
 
   // Theme for the "Who's this?" screen, before any profile is open. Lives at
   // the device level (not per-profile, since no profile is picked yet) and
@@ -124,10 +126,9 @@ export default function LifeTracker() {
     if (!pickerPassword) { setPickerError('Choose a new profile password.'); return; }
     if (pickerPassword !== pickerPassword2) { setPickerError('New passwords don\'t match.'); return; }
     if (!(await verifyAccountPassword(accountPassword))) { setPickerError('That account password is wrong.'); return; }
-    const salt = uid();
-    const passHash = await hashPassword(pickerPassword, salt);
-    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; } // same rule as New profile
-    const next = profileList.map(p => (p.name === entry.name ? { ...p, salt, passHash } : p));
+    const made = await makePassword(pickerPassword);
+    if (made === null) { setPickerError(NO_CRYPTO_MESSAGE); return; } // same rule as New profile
+    const next = profileList.map(p => (p.name === entry.name ? { ...p, ...made } : p));
     setProfileList(next);
     saveProfileList(next);
     setPickerError('');
@@ -137,9 +138,10 @@ export default function LifeTracker() {
   async function confirmUnlock() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
-    const hash = await hashPassword(pickerPassword, entry.salt);
-    if (hash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
-    if (entry.passHash && hash === entry.passHash) { // an empty stored hash never matches
+    const v = await verifyPassword(entry, pickerPassword); // an empty stored hash never matches
+    if (v === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
+    if (v.ok) {
+      if (v.upgrade) await upgradePassword(entry.name, pickerPassword);
       linkToAccount(entry.name);
       setProfile(entry.name);
       window.storage.set('device:last-profile', JSON.stringify(entry.name)).catch(() => {});
@@ -154,13 +156,12 @@ export default function LifeTracker() {
     if (profileList.some(p => p.name === trimmed)) { setPickerError('That name is taken — pick another or unlock it instead.'); return; }
     if (!pickerPassword) { setPickerError('Set a password.'); return; }
     if (pickerPassword !== pickerPassword2) { setPickerError('Passwords don\'t match.'); return; }
-    const salt = uid();
-    const passHash = await hashPassword(pickerPassword, salt);
+    const made = await makePassword(pickerPassword);
     // No hash means the browser can't do passwords here (plain http://). Saving a profile with
     // an empty hash would let ANY password open it, so refuse instead.
-    if (passHash === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
+    if (made === null) { setPickerError(NO_CRYPTO_MESSAGE); return; }
     const owner = cloudState().user && cloudState().user.id;
-    const entry = owner ? { name: trimmed, passHash, salt, owner } : { name: trimmed, passHash, salt };
+    const entry = owner ? { name: trimmed, ...made, owner } : { name: trimmed, ...made };
     const next = [...profileList, entry];
     setProfileList(next);
     saveProfileList(next);
@@ -171,8 +172,19 @@ export default function LifeTracker() {
   // Both rename and delete are gated on the profile's own password — knowing
   // a name on the list must never be enough to take over or destroy it.
   async function passwordMatches(entry, password) {
-    const hash = await hashPassword(password, entry.salt);
-    return hash !== null && hash === entry.passHash;
+    const v = await verifyPassword(entry, password);
+    return !!v && v.ok;
+  }
+  // Older profiles used a fast one-round hash. Once the right password is
+  // typed, swap it for the slow PBKDF2 one (same password, new salt).
+  async function upgradePassword(name, password) {
+    const made = await makePassword(password);
+    if (made === null) return;
+    setProfileList(list => {
+      const next = list.map(p => (p.name === name ? { ...p, ...made } : p));
+      saveProfileList(next);
+      return next;
+    });
   }
   async function confirmRenameProfile() {
     const entry = profileList.find(p => p.name === pickerTarget);
@@ -226,21 +238,54 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    if (await saveBackupFile(await buildBackup(entry))) markBackedUp(entry.name);
+    if (await saveBackupFile(await encryptBackup(await buildBackup(entry), pickerPassword))) markBackedUp(entry.name);
     setPickerMode('list');
     setPickerError('');
   }
-  // "Back up now" on Home: the open profile is already unlocked, so no password.
-  async function backupNow() {
+  // "Back up now" on Home: the file is locked with the profile password, so
+  // it's asked for again here. Returns 'wrong-password' if it doesn't match.
+  async function backupNow(password) {
     const entry = profileList.find(p => p.name === profile);
     if (!entry) return false;
-    const ok = await saveBackupFile(await buildBackup(entry));
+    if (!(await passwordMatches(entry, password))) return 'wrong-password';
+    const ok = await saveBackupFile(await encryptBackup(await buildBackup(entry), password));
     if (ok) { markBackedUp(entry.name); celebrate('✅ Backup saved. Keep the file somewhere safe.'); }
     return ok;
   }
+  // Step 1: read the file. A locked backup asks for its password first
+  // (pickerMode 'import'); an older plain backup imports straight away.
   async function handleImportFile(file) {
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); } catch { setPickerError('Could not read that file.'); return; }
+    if (isEncryptedBackup(parsed)) {
+      const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
+      if (name && profileList.some(p => p.name === name)) {
+        setPickerError(`A profile named "${name}" already exists here — rename or delete it first, then import again.`);
+        return;
+      }
+      setPendingImport(parsed);
+      setPickerTarget(name || 'backup');
+      setPickerPassword('');
+      setPickerError('');
+      setPickerMode('import');
+      return;
+    }
+    await importBackup(parsed, null);
+  }
+  // Step 2 for a locked backup: unlock it with the password, then import.
+  async function confirmImportLocked() {
+    if (!pendingImport) { setPickerMode('list'); return; }
+    let plain;
     try {
-      const parsed = JSON.parse(await file.text());
+      plain = await decryptBackup(pendingImport, pickerPassword);
+    } catch (e) {
+      setPickerError(e && e.code === 'wrong-password' ? 'Wrong password (use the password of the profile that made this backup).' : 'That file is not a REBORN profile backup.');
+      return;
+    }
+    if (await importBackup(plain, pickerPassword)) { setPendingImport(null); setPickerMode('list'); }
+  }
+  async function importBackup(parsed, password) {
+    try {
       if (!parsed || parsed.format !== 'reborn-profile-v1' || typeof parsed.name !== 'string'
         || typeof parsed.salt !== 'string' || typeof parsed.data !== 'object' || parsed.data === null) {
         setPickerError('That file is not a REBORN profile backup.');
@@ -254,15 +299,24 @@ export default function LifeTracker() {
         setPickerError(`A profile named "${name}" already exists here — rename or delete it first, then import again.`);
         return;
       }
+      let entry = { name, passHash: typeof parsed.passHash === 'string' ? parsed.passHash : null, salt: parsed.salt };
+      // Unlocked with the right password and it's an older hash: upgrade it now.
+      if (password && isLegacyHash(entry.passHash)) {
+        const v = await verifyPassword(entry, password);
+        const made = v && v.ok ? await makePassword(password) : null;
+        if (made) entry = { ...entry, ...made };
+      }
       for (const [k, v] of Object.entries(parsed.data)) {
         if (typeof v === 'string') await window.storage.set(`p:${name}:${k}`, v);
       }
-      const next = [...profileList, { name, passHash: typeof parsed.passHash === 'string' ? parsed.passHash : null, salt: parsed.salt }];
+      const next = [...profileList, entry];
       setProfileList(next);
       saveProfileList(next);
       setPickerError('');
+      return true;
     } catch (e) {
       setPickerError('Could not read that file.');
+      return false;
     }
   }
 
@@ -1075,7 +1129,7 @@ export default function LifeTracker() {
   }, [profile, buildOvr, buildLevel]);
 
   if (!profile) {
-    return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
+    return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
   }
 
   if (loading) {

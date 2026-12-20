@@ -14,7 +14,7 @@ console.log('\nbeginner guide');
 test('the tour is short: 3 cards, each with a title and a picture id', () => {
   assert.strictEqual(TOUR_STEPS.length, 3);
   assert.strictEqual(new Set(TOUR_STEPS.map(s => s.id)).size, 3);
-  for (const s of TOUR_STEPS) assert.ok(s.title && s.text && s.points.length >= 2, s.id);
+  for (const s of TOUR_STEPS) assert.ok(s.title && s.text && Array.isArray(s.points), s.id);
 });
 test('every tab has a 3-step tip', () => {
   for (const t of TABS) assert.strictEqual(TAB_TIPS[t].steps.length, 3, t);

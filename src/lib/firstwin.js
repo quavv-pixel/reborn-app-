@@ -1,31 +1,41 @@
 // Words and rules for a brand-new person's first minute, and for coming back
 // after a break. Plain functions, no screen code, so they are easy to test.
+// The wording is the team's agreed copy (growth/ui-copy-round2.md).
 import { addDays, daysBetween } from './utils.js';
 
 // "Pick 3 easy ones to start": small habits anyone can do today. The person
 // chooses; nothing is added behind their back.
 export const STARTERS = [
-  { name: 'Drink water', category: 'health' },
-  { name: '10-minute walk', category: 'health' },
+  { name: 'Drink a glass of water', category: 'health' },
+  { name: 'Walk for 10 minutes', category: 'health' },
   { name: 'Read 10 pages', category: 'personal' },
-  { name: 'Stretch', category: 'health' },
+  { name: 'Stretch for 5 minutes', category: 'health' },
   { name: 'Make my bed', category: 'personal' },
-  { name: 'No phone after 11pm', category: 'sleep' },
-  { name: 'Plan tomorrow', category: 'work' },
-  { name: 'Tidy up for 5 minutes', category: 'personal' },
+  { name: 'Phone away 30 min before bed', category: 'sleep' },
+  { name: 'Write one line in Notes', category: 'personal' },
 ];
 
-// The starter chips are for people just beginning: fewer than 3 habits, and no
-// ticks from any earlier day yet.
-export function wantsStarters(routine, today) {
-  if ((routine.habits || []).length >= 3) return false;
-  return !Object.keys(routine.logs || {}).some(d => d < today && (routine.logs[d] || []).length > 0);
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// The starter chips are only for a profile with no habits at all.
+export function wantsStarters(routine) {
+  return (routine.habits || []).length === 0;
 }
 
-// Starters not already in the list (same name, ignoring capital letters).
-export function freeStarters(routine) {
-  const have = new Set((routine.habits || []).map(h => h.name.trim().toLowerCase()));
-  return STARTERS.filter(s => !have.has(s.name.toLowerCase()));
+// For each starter: the habit that was made from it (matched by name, ignoring
+// capital letters), or null. A picked chip shows a tick; tapping it again removes that habit.
+export function starterPicks(routine) {
+  return STARTERS.map(s => ({ ...s, habit: (routine.habits || []).find(h => same(h.name, s.name)) || null }));
+}
+
+// "0 of 3 picked" … "3 of 3 picked", then "4 picked". Picking more than 3 is fine.
+export function pickedText(n) {
+  return n > 3 ? `${n} picked` : `${n} of 3 picked`;
+}
+
+// Has the person ever ticked a habit (on any day)?
+export function hasEverTicked(routine) {
+  return Object.keys(routine.logs || {}).some(d => (routine.logs[d] || []).length > 0);
 }
 
 // How many whole days with nothing done sit between the last day the person
@@ -47,9 +57,34 @@ export function missedDaysAway(routine, today, extraDays = []) {
   return missed;
 }
 
+// Show the welcome-back card: away 2 or more full days, and today isn't a rest day.
+export function wantsWelcomeBack(routine, today, extraDays = []) {
+  if ((routine.restDays || []).includes(today)) return false;
+  return missedDaysAway(routine, today, extraDays) >= 2;
+}
+
 // Words for the welcome-back card. Kind and true: it only states what is there.
+export const welcomeBackTitle = firstName => (firstName ? `Welcome back, ${firstName}.` : 'Welcome back.');
 export function welcomeBackText(bestRun) {
-  return bestRun >= 2
-    ? `Your best run is ${bestRun} days, and it's still yours. Start a new one today?`
-    : 'It’s good to see you. One small tick today is a fresh start.';
+  return bestRun >= 3
+    ? `Your best run was ${bestRun} days. That’s still yours. Today can be day 1 of the next one.`
+    : 'Good to see you. One small habit today is plenty.';
+}
+
+// The words beside a flame. `current` and `best` are in `unit` ("days" or
+// "weeks"). Returns what to show and what a screen reader says, or nulls.
+//  - best 0 or 1: no "Best" label (no tiny numbers)
+//  - current equals best and best is 3+: "Your best"
+//  - otherwise: "Best 12"
+//  - the flame is hidden when current is 0
+export function streakWords(current, best, unit = 'days') {
+  const one = unit.replace(/s$/, '');
+  const u = n => `${n} ${n === 1 ? one : unit}`;
+  const showFlame = current > 0;
+  const showBest = best >= 2;
+  const bestText = !showBest ? '' : current === best && best >= 3 ? 'Your best' : `Best ${best}`;
+  const label = current > 0
+    ? `Current streak ${u(current)}.${best > 0 ? ` Best streak ${u(best)}.` : ''}`
+    : best > 0 ? `No current streak. Best streak ${u(best)}.` : '';
+  return { showFlame, bestText, label };
 }

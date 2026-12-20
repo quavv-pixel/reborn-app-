@@ -1,7 +1,7 @@
-/* Tests for src/lib/firstwin.js: the starter habits and the welcome-back rule.
-   Run: node test/firstwin.test.js (part of npm test). */
+/* Tests for src/lib/firstwin.js: the starter habits, the welcome-back rule and the
+   Best-streak words. Run: node test/firstwin.test.js (part of npm test). */
 import assert from 'assert';
-import { STARTERS, wantsStarters, freeStarters, missedDaysAway, welcomeBackText } from '../src/lib/firstwin.js';
+import { STARTERS, wantsStarters, starterPicks, pickedText, hasEverTicked, missedDaysAway, wantsWelcomeBack, welcomeBackTitle, welcomeBackText, streakWords } from '../src/lib/firstwin.js';
 import { CATEGORIES } from '../src/lib/constants.js';
 
 let passed = 0, failed = 0;
@@ -12,23 +12,32 @@ const test = (name, fn) => {
 const TODAY = '2026-11-26';
 const R = (logs = {}, extra = {}) => ({ habits: [], logs, skips: {}, restDays: [], ...extra });
 
-console.log('\nstarter habits');
-test('there are 6 to 8 starters, all in a real category, no repeats', () => {
-  assert.ok(STARTERS.length >= 6 && STARTERS.length <= 8);
+console.log('\nstarter habits (pick 3 easy ones)');
+test('the 7 starters use the agreed words and real categories, no repeats', () => {
+  assert.deepStrictEqual(STARTERS.map(s => s.name), [
+    'Drink a glass of water', 'Walk for 10 minutes', 'Read 10 pages', 'Stretch for 5 minutes',
+    'Make my bed', 'Phone away 30 min before bed', 'Write one line in Notes']);
   const cats = new Set(CATEGORIES.map(c => c.id));
   for (const s of STARTERS) assert.ok(cats.has(s.category), s.name);
-  assert.strictEqual(new Set(STARTERS.map(s => s.name)).size, STARTERS.length);
 });
-test('a brand-new profile is offered the starters', () => assert.strictEqual(wantsStarters(R(), TODAY), true));
-test('3 habits already: no starters', () =>
-  assert.strictEqual(wantsStarters(R({}, { habits: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }] }), TODAY), false));
-test('ticks from an earlier day: not new any more', () =>
-  assert.strictEqual(wantsStarters(R({ '2026-11-20': ['a'] }, { habits: [{ id: 'a', name: 'A' }] }), TODAY), false));
-test('a tick today only still counts as new', () =>
-  assert.strictEqual(wantsStarters(R({ [TODAY]: ['a'] }, { habits: [{ id: 'a', name: 'A' }] }), TODAY), true));
-test('a starter already added is not offered again (any capital letters)', () => {
-  const names = freeStarters(R({}, { habits: [{ id: 'a', name: 'drink WATER ' }] })).map(s => s.name);
-  assert.ok(!names.includes('Drink water') && names.length === STARTERS.length - 1);
+test('only a profile with no habits is offered the starters', () => {
+  assert.strictEqual(wantsStarters(R()), true);
+  assert.strictEqual(wantsStarters(R({}, { habits: [{ id: 'a', name: 'A' }] })), false);
+});
+test('a picked starter is matched by name (any capital letters) and can be found to remove it', () => {
+  const picks = starterPicks(R({}, { habits: [{ id: 'a', name: ' drink A glass OF water ' }] }));
+  assert.strictEqual(picks.length, STARTERS.length);
+  assert.strictEqual(picks[0].habit.id, 'a');
+  assert.ok(picks.slice(1).every(p => p.habit === null));
+});
+test('the counter reads 0 of 3 … 3 of 3, then "4 picked"', () => {
+  assert.deepStrictEqual([0, 1, 2, 3].map(pickedText), ['0 of 3 picked', '1 of 3 picked', '2 of 3 picked', '3 of 3 picked']);
+  assert.strictEqual(pickedText(4), '4 picked');
+});
+test('hasEverTicked sees a tick on any day', () => {
+  assert.strictEqual(hasEverTicked(R()), false);
+  assert.strictEqual(hasEverTicked(R({ '2026-11-01': [] })), false);
+  assert.strictEqual(hasEverTicked(R({ '2026-11-01': ['a'] })), true);
 });
 
 console.log('\nwelcome back');
@@ -43,10 +52,44 @@ test('a workout counts as showing up', () =>
   assert.strictEqual(missedDaysAway(R({ '2026-11-20': ['a'] }), TODAY, ['2026-11-25']), 0));
 test('counts across the November clock change', () =>
   assert.strictEqual(missedDaysAway(R({ '2026-10-30': ['a'] }), '2026-11-03'), 3));
-test('the words are kind and name the best run only when there is one', () => {
-  assert.ok(/best run is 12 days/.test(welcomeBackText(12)));
-  assert.ok(!/best run/.test(welcomeBackText(1)));
-  assert.ok(!/lost|broke|miss/i.test(welcomeBackText(12) + welcomeBackText(0)));
+test('the card shows after 2+ days away, not on a rest day, not for a new profile', () => {
+  assert.strictEqual(wantsWelcomeBack(R({ '2026-11-23': ['a'] }), TODAY), true);
+  assert.strictEqual(wantsWelcomeBack(R({ '2026-11-23': ['a'] }, { restDays: [TODAY] }), TODAY), false);
+  assert.strictEqual(wantsWelcomeBack(R({ '2026-11-24': ['a'] }), TODAY), false);
+  assert.strictEqual(wantsWelcomeBack(R(), TODAY), false);
+});
+test('the words are the agreed ones, kind, and name the best run only from 3 days', () => {
+  assert.strictEqual(welcomeBackTitle('Sam'), 'Welcome back, Sam.');
+  assert.strictEqual(welcomeBackText(12), 'Your best run was 12 days. That’s still yours. Today can be day 1 of the next one.');
+  assert.strictEqual(welcomeBackText(3).startsWith('Your best run was 3 days.'), true);
+  assert.strictEqual(welcomeBackText(2), 'Good to see you. One small habit today is plenty.');
+  assert.ok(!/lost|broke|fail|miss|behind/i.test(welcomeBackText(12) + welcomeBackText(0)));
+});
+
+console.log('\nBest streak next to the flame');
+test('normal: flame and "Best 12"', () => {
+  const w = streakWords(5, 12);
+  assert.deepStrictEqual([w.showFlame, w.bestText], [true, 'Best 12']);
+  assert.strictEqual(w.label, 'Current streak 5 days. Best streak 12 days.');
+});
+test('current equals best (3 or more): "Your best"', () => {
+  assert.strictEqual(streakWords(5, 5).bestText, 'Your best');
+  assert.strictEqual(streakWords(2, 2).bestText, 'Best 2');   // under 3: plain label
+});
+test('current 0 and best 2+: no flame, only "Best 12"', () => {
+  const w = streakWords(0, 12);
+  assert.deepStrictEqual([w.showFlame, w.bestText], [false, 'Best 12']);
+  assert.strictEqual(w.label, 'No current streak. Best streak 12 days.');
+});
+test('best 0 or 1: no Best label at all', () => {
+  assert.strictEqual(streakWords(0, 0).bestText, '');
+  assert.strictEqual(streakWords(1, 1).bestText, '');
+  assert.strictEqual(streakWords(0, 1).bestText, '');
+  assert.strictEqual(streakWords(0, 0).label, '');
+});
+test('singular and weeks in the screen-reader text', () => {
+  assert.strictEqual(streakWords(0, 1).label, 'No current streak. Best streak 1 day.');
+  assert.strictEqual(streakWords(2, 4, 'weeks').label, 'Current streak 2 weeks. Best streak 4 weeks.');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

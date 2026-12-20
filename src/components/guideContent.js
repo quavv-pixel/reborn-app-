@@ -6,18 +6,18 @@
 export const TOUR_STEPS = [
   {
     id: 'home', tab: 'home', title: 'Tick a habit. Watch the ring fill.',
-    text: 'That’s the whole idea. Add a few easy habits, tap a circle when one is done, and your day fills in on Home.',
-    points: ['New here? Home has easy habits you can add with one tap.', 'Busy day? Skip a habit or take a rest day. Your streak stays safe.'],
+    text: 'Pick a few small habits. Tap the circle when you’ve done one. Home shows how your day is going.',
+    points: ['Skip a habit on a busy day and your streak stays safe.', 'Need a full day off? Take a rest day.'],
   },
   {
-    id: 'welcome', title: 'Gym, Budget and Notes are there when you want them.',
-    text: 'Open any tab when you’re ready. Each one shows a short how-to the first time you visit.',
-    points: ['Gym: log a set in three taps.', 'Budget: plan your week’s money and save for a goal.', 'Notes: write it down, pin it to Home.'],
+    id: 'welcome', title: 'Gym, Budget and Notes are there when you want them',
+    text: 'Log a lift, save toward a goal, jot a note. Skip them for now if you like. Each tab shows a short tip the first time you open it.',
+    points: [],
   },
   {
-    id: 'backup', title: 'Everything stays on your phone. Make a backup any time.',
-    text: 'Your data is saved in your profile on this phone, not on someone else’s server.',
-    points: ['Tap “Back up now” on Home when it reminds you, or tap your name at the top and export a backup file.', 'Lost? Tap the ? at the top any time for the full guide.'],
+    id: 'backup', title: 'Your habits stay on this phone',
+    text: 'Your habits, notes and money stay on this device. There is no account and no password reset, so save a backup file now and then.',
+    points: ['Tap your name at the top right, then “Export backup”.'],
   },
 ];
 
@@ -55,6 +55,8 @@ export const GUIDE_SECTIONS = [
       { q: 'How do I get reminders?', a: 'Tap “Time” on a habit and pick a time. Then tap the bell at the top of the app to turn reminders on.' },
       { q: 'I can’t do a habit today', a: 'Tap Skip on that habit. Your streak stays safe. For a full day off, tap “Take a rest day”.' },
       { q: 'I deleted a habit by mistake', a: 'Tap Undo in the bar that pops up at the bottom. The habit comes back with all its ticks and its streak.' },
+      { q: 'Can a habit be a few times a week?', a: 'Yes. When you add it, pick “Some days a week” under “How often?” and choose 1 to 6. For a habit you already have, tap “Daily” on it and pick a number. The dots show how many you’ve done this week (Monday to Sunday). A missed week just says “Fresh start Monday”.' },
+      { q: 'How do I see my past days?', a: 'Tap the little calendar on a habit. You see the last 30 days (or 90): gold = done, moon = rest day, a line = skipped, dark = not done. One missed day is just one square, not the end of your progress. Weekly habits show one row per week.' },
       { q: 'What are challenges?', a: 'Ready-made plans like Winter Arc, 75 Soft or Monk Mode. Pick one and it adds the habits for you and counts the days.' },
       { q: 'What are goal runs?', a: 'A big target with a deadline, like “save $1,000 in 90 days” or “hit the gym 60 times”. REBORN tracks it and tells you if you’re on pace.' },
     ],

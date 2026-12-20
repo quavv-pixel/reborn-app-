@@ -5,6 +5,7 @@ import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, St
 import { useEffect, useRef } from 'react';
 import Logo from './Logo.jsx';
 import { getAnimate, riseIn, useBumpWhenUp, usePopWhenOn } from '../lib/motion.js';
+import { streakWords } from '../lib/firstwin.js';
 
 export const inputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
 export const dimText = { color: 'var(--dim)' };
@@ -133,14 +134,14 @@ export function CheckCircle({ on, onClick, label, decorative, size = 26 }) {
 export function StreakBadge({ streak = 0, best = 0, unit = 'days' }) {
   const flame = useRef(null);
   useBumpWhenUp(flame, streak);
-  const show = streak > 0 || best > 0;
-  const one = unit.replace(/s$/, '');
-  const label = `${streak} ${streak === 1 ? one : unit} in a row. Best: ${best} ${best === 1 ? one : unit}`;
+  const { showFlame, bestText, label } = streakWords(streak, best, unit);
+  const wk = unit === 'weeks' ? ' wk' : '';
+  const show = showFlame || !!bestText;
   return (
     <span className="text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap" data-testid="streak-badge"
-      style={{ visibility: show ? 'visible' : 'hidden' }} title={label} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
-      {streak > 0 && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block' }}>🔥{streak}</span>}
-      {best > 0 && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>Best {best}</span>}
+      style={{ visibility: show ? 'visible' : 'hidden' }} title={show ? label : undefined} role={show ? "img" : undefined} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
+      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block' }}>🔥{streak}{wk}</span>}
+      {bestText && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>{bestText}{bestText.startsWith('Best') ? wk : ''}</span>}
     </span>
   );
 }

@@ -154,16 +154,16 @@ function Tour({ onFinish, onSkip }) {
     <div className="flex-1 min-h-0 flex flex-col" data-testid="guide-tour"
       onTouchStart={e => setTouchX(e.touches[0].clientX)} onTouchEnd={onTouchEnd}>
       <div className="flex-shrink-0 flex justify-end px-4 pt-2">
-        {!last && <button onClick={onSkip} className="text-sm px-2 py-1" style={dimText}>Skip</button>}
+        <button onClick={onSkip} className="text-sm px-3" style={{ ...dimText, minHeight: 44 }}>Skip</button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-6">
         <div key={step.id} className="max-w-sm mx-auto pt-2 pb-6" style={{ animation: 'guideIn .25s ease-out' }}>
           <TourPicture id={step.id} />
-          <p className="text-xs mt-6 mb-1" style={dimText} aria-live="polite">Step {i + 1} of {TOUR_STEPS.length}</p>
+          <p className="text-xs mt-6 mb-1" style={dimText} aria-live="polite">{i + 1} of {TOUR_STEPS.length}</p>
           <h2 className="text-2xl font-bold mb-2" data-testid="tour-title">{step.title}</h2>
           <p className="text-sm mb-4" style={dimText}>{step.text}</p>
           <ul className="space-y-2.5">
-            {step.points.map(pt => (
+            {(step.points || []).map(pt => (
               <li key={pt} className="flex gap-2.5 text-sm">
                 <span className="flex-shrink-0 mt-0.5 flex items-center justify-center" style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Check size={12} strokeWidth={3} /></span>
                 <span>{pt}</span>

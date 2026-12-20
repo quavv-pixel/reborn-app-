@@ -76,7 +76,8 @@ try {
   check('a password-protected profile asks for its password', await app.getByText('Lifter is locked').isVisible());
   await app.getByLabel('Profile password').fill('wrong');
   await app.getByRole('button', { name: 'Unlock' }).click();
-  check('wrong password is refused', await app.getByText("doesn't match").isVisible());
+  // PBKDF2 is slow on purpose, so the answer can take a moment.
+  check('wrong password is refused', await app.getByText("doesn't match").waitFor({ timeout: 5000 }).then(() => true, () => false));
   await app.getByLabel('Profile password').fill('pw1');
   await app.getByRole('button', { name: 'Unlock' }).click();
   await app.getByTestId('dashboard').waitFor();

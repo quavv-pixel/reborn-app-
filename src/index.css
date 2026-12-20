@@ -24,7 +24,8 @@
   --dim: #A2A4AC;                      /* silver */
   --shadow: none;
   --danger: #E08A8F;
-  --good: #8CC5A2;                     /* "going up" arrows */
+  --good: #8CC5A2;                     /* "going up" arrows, weekly target Done / On track */
+  --warn: #E8A35E;                     /* weekly target "Needs today": soft amber, not gold */
 
   --gold: #D4A84B;
   --gold-soft: #2A2418;

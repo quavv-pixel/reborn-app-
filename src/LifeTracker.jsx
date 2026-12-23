@@ -16,7 +16,7 @@ import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './p
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
-import { CHALLENGES, challengeProgress, daysShownUp, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
+import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
@@ -850,12 +850,8 @@ export default function LifeTracker() {
   }
   // "How often?": 0 = every day (the field is removed), 1–6 = times a week.
   function setHabitTarget(id, target) {
-    const habits = routine.habits.map(h => {
-      if (h.id !== id) return h;
-      const next = { ...h };
-      if (Number.isInteger(target) && target >= 1 && target <= 6) next.weeklyTarget = target; else delete next.weeklyTarget;
-      return next;
-    });
+    // Old weeks keep the target they were played under (see withWeeklyTarget).
+    const habits = routine.habits.map(h => (h.id === id ? withWeeklyTarget(h, target, todayStr()) : h));
     if (Number.isInteger(target) && target >= 1 && target <= 6) statsWeeklyTargetSet(todayStr());
     updateRoutine({ ...routine, habits });
   }

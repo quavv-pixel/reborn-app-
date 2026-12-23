@@ -59,6 +59,41 @@ export function weekStartOf(dateStr) {
   return addDays(dateStr, -((dow + 6) % 7));
 }
 
+// The target a given week was played under. Changing "How often" starts a new
+// target from that week's Monday; weeks before it keep the old one, so a better
+// goal never erases weeks already won (or lowers Best). `targets` is a short
+// list of { from: 'YYYY-MM-DD' Monday, target: 1–6 }, oldest first. Habits saved
+// before this existed have no list and simply use weeklyTarget for every week.
+const validTarget = n => Number.isInteger(n) && n >= 1 && n <= 6;
+export function targetForWeek(habit, weekStart) {
+  let t = null;
+  for (const e of Array.isArray(habit.targets) ? habit.targets : []) {
+    if (!e || typeof e.from !== 'string' || !validTarget(e.target)) continue;
+    if (e.from <= weekStart) t = e.target;
+  }
+  return t != null ? t : habit.weeklyTarget;
+}
+
+// A copy of the habit with a new "How often" (0 = every day), recording when it
+// changed. Returns the same object when nothing changes.
+export function withWeeklyTarget(habit, target, today = localDateStr(new Date())) {
+  if (!validTarget(target)) {
+    if (!('weeklyTarget' in habit) && !('targets' in habit)) return habit;
+    const { weeklyTarget, targets, ...rest } = habit;
+    return rest;
+  }
+  if (habit.weeklyTarget === target) return habit;
+  const from = weekStartOf(today);
+  const old = (Array.isArray(habit.targets) ? habit.targets : []).filter(e => e && typeof e.from === 'string' && validTarget(e.target));
+  let targets;
+  if (!isWeekly(habit)) targets = [{ from: '0000-01-01', target }];        // was daily: one target for all of it
+  else {
+    targets = old.length ? old : [{ from: '0000-01-01', target: habit.weeklyTarget }];
+    targets = [...targets.filter(e => e.from < from), { from, target }];  // same week twice: last one wins
+  }
+  return { ...habit, weeklyTarget: target, targets };
+}
+
 // How one week is going for a weekly habit.
 //   need: the target, lowered by rest days and skips in that week (never below
 //         0, never more than the days still available)
@@ -72,7 +107,7 @@ export function weeklyProgress(habit, routine, today = localDateStr(new Date()),
   const states = days.map(d => dayState(habit.id, d, routine));
   const done = states.filter(s => s === 'done').length;
   const off = states.filter(s => s === 'rest' || s === 'skip').length;
-  const target = habit.weeklyTarget;
+  const target = targetForWeek(habit, start);
   const need = Math.max(0, Math.min(target, 7 - off));
   const left = days.filter((d, i) => d >= today && states[i] === 'missed').length;
   const doneToday = states[days.indexOf(today)] === 'done';

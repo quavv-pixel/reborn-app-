@@ -55,7 +55,8 @@ jobs:
 
   ios:
     name: iPhone app (simulator build)
-    runs-on: macos-latest
+    # Intel Macs: GitHub's ARM ones (macos-latest) were full for hours and the job was dropped.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

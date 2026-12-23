@@ -18,8 +18,8 @@ const fade = color => (/^rgba\(/.test(color) ? color.replace(/[\d.]+\)$/, '0)') 
 
 function theme() {
   return {
-    bg: css('--bg') || '#0E0E10', panel: css('--panel') || '#18181B', field: css('--field') || '#222226', border: css('--border') || '#2D2D32',
-    text: css('--text') || '#ECECEF', dim: css('--dim') || '#A2A4AC', gold: css('--gold') || '#D4A84B',
+    bg: css('--bg') || '#0A0A0C', panel: css('--panel') || '#151517', field: css('--field') || '#212125', border: css('--border') || '#2B2B31',
+    text: css('--text') || '#F2F2F5', dim: css('--dim') || '#A6A8B0', gold: css('--gold') || '#E0B45C',
     goldLight: css('--gold-light') || '#F6DD92', goldDeep: css('--gold-deep') || '#9C7428', goldSoft: css('--gold-soft') || '#2A2418',
     glow: css('--glow') || 'rgba(212,168,75,.4)', glowSoft: css('--glow-soft') || 'rgba(212,168,75,.16)', glowStrong: css('--glow-strong') || 'rgba(212,168,75,.55)',
     onAccent: css('--on-accent') || '#121214', ink: css('--brand-ink') || '#E2C27A',

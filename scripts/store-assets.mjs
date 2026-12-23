@@ -77,10 +77,10 @@ async function frame(file, w, h, s) {
   const u = w / 1290;                      // scale everything from the iPhone layout
   const shotW = Math.round(w * 0.72), shotH = Math.round(shotW * 932 / 430);
   await p.setContent(`<html><head><style>${FONTS}
-    body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#2A2418 0%,#0E0E10 55%);font-family:Nunito;color:#ECECEF;display:flex;flex-direction:column;align-items:center}
+    body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#2A2418 0%,#0A0A0C 55%);font-family:Nunito;color:#F2F2F5;display:flex;flex-direction:column;align-items:center}
     h1{font-family:Outfit;font-weight:800;font-size:${Math.round(92 * u)}px;line-height:1.05;margin:${Math.round(130 * u)}px ${Math.round(60 * u)}px 0;text-align:center;letter-spacing:-.01em;background:${GOLD};-webkit-background-clip:text;color:transparent}
-    p{font-size:${Math.round(50 * u)}px;margin:${Math.round(36 * u)}px ${Math.round(110 * u)}px 0;text-align:center;color:#A2A4AC;line-height:1.3}
-    .shot{margin-top:${Math.round(80 * u)}px;width:${shotW}px;height:${shotH}px;border-radius:${Math.round(70 * u)}px;overflow:hidden;border:${Math.max(3, Math.round(10 * u))}px solid #2D2D32;box-shadow:0 ${Math.round(40 * u)}px ${Math.round(120 * u)}px rgba(0,0,0,.6)}
+    p{font-size:${Math.round(50 * u)}px;margin:${Math.round(36 * u)}px ${Math.round(110 * u)}px 0;text-align:center;color:#A6A8B0;line-height:1.3}
+    .shot{margin-top:${Math.round(80 * u)}px;width:${shotW}px;height:${shotH}px;border-radius:${Math.round(70 * u)}px;overflow:hidden;border:${Math.max(3, Math.round(10 * u))}px solid #2B2B31;box-shadow:0 ${Math.round(40 * u)}px ${Math.round(120 * u)}px rgba(0,0,0,.6)}
     .shot img{width:100%;display:block}
   </style></head><body><h1>${s.title}</h1><p>${s.sub}</p><div class="shot"><img src="data:image/png;base64,${raw[s.key]}"></div></body></html>`);
   await p.waitForTimeout(150);
@@ -95,7 +95,7 @@ for (const [i, s] of SHOTS.entries()) {
 // 3. Google Play feature graphic (1024 x 500) and icon (512 x 512).
 const art = await browser.newPage({ viewport: { width: 1024, height: 500 } });
 await art.setContent(`<html><head><style>${FONTS}
-  body{margin:0;width:1024px;height:500px;background:radial-gradient(90% 120% at 20% 50%,#2A2418 0%,#0E0E10 60%);display:flex;align-items:center;gap:56px;padding:0 90px;box-sizing:border-box;font-family:Nunito;color:#A2A4AC}
+  body{margin:0;width:1024px;height:500px;background:radial-gradient(90% 120% at 20% 50%,#2A2418 0%,#0A0A0C 60%);display:flex;align-items:center;gap:56px;padding:0 90px;box-sizing:border-box;font-family:Nunito;color:#A6A8B0}
   h1{font-family:Outfit;font-weight:800;font-size:112px;margin:0;letter-spacing:.02em;background:${GOLD};-webkit-background-clip:text;color:transparent}
   p{font-size:34px;margin:8px 0 0}
 </style></head><body><svg viewBox="0 0 100 100" width="250" height="250">${markSvg({ rx: 24 })}</svg>

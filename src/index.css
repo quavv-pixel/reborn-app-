@@ -3,32 +3,35 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   "Black & Gold" theme: always dark, silver text, gold highlights — the
-   colors of the logo. Same look in the phone's Light and Dark Mode.
+   "Black & Gold": always dark, silver text, gold highlights — the colors of
+   the logo. Same look in the phone's Light and Dark Mode.
 
-   Every tab shares the gold accent; the --c-<tab> names are kept so older
-   code that reads them still works. Every component reads these variables —
-   no component picks its own colors.
-
-   Compatibility: plain CSS variables + hex colors only (no color-mix(),
-   no backdrop blur), so it renders the same on older iPhones and Androids.
+   Every component reads these variables; no component picks its own colors.
+   Plain CSS variables and hex colors only (no color-mix(), no backdrop blur),
+   so it draws the same on older iPhones and Androids.
    ========================================================================== */
 :root {
   color-scheme: dark;                  /* native pickers, selects, scrollbars match */
 
-  --bg: #0E0E10;                       /* near black */
-  --panel: #18181B;                    /* cards: charcoal */
-  --field: #222226;                    /* inputs, list rows */
-  --border: #2D2D32;
-  --text: #ECECEF;                     /* bright silver */
-  --dim: #A2A4AC;                      /* silver */
-  --shadow: none;
+  /* ---- surfaces -------------------------------------------------------
+     Three steps of near-black instead of one flat grey, so cards lift off
+     the page and rows sit inside the cards. Slightly warm, to sit well
+     next to gold. */
+  --bg: #0A0A0C;                       /* the page behind everything */
+  --panel: #151517;                    /* cards */
+  --panel-top: #1B1B1F;                /* the lighter top of a card's gradient */
+  --field: #212125;                    /* inputs and rows inside a card */
+  --border: #2B2B31;
+  --hairline: rgba(255, 255, 255, 0.055); /* the thin light line along a card's top edge */
+  --text: #F2F2F5;                     /* bright silver */
+  --dim: #A6A8B0;                      /* silver */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -14px rgba(0, 0, 0, 0.75);
   --danger: #E08A8F;
   --good: #8CC5A2;                     /* "going up" arrows, weekly target Done / On track */
   --warn: #E8A35E;                     /* weekly target "Needs today": soft amber, not gold */
 
-  --gold: #D4A84B;
-  --gold-soft: #2A2418;
+  --gold: #E0B45C;                     /* a touch brighter than before: it has to read at 12px */
+  --gold-soft: #2C2518;
   --on-accent: #121214;                /* dark text on gold buttons */
 
   /* Brand: the black, silver and gold of the logo. */
@@ -41,9 +44,9 @@
 
   /* Gold glow: for the "this is a win" moments only (milestones, the streak
      flame, big weekly numbers). Use as `box-shadow: 0 0 12px var(--glow)`. */
-  --glow: rgba(212, 168, 75, 0.40);
-  --glow-soft: rgba(212, 168, 75, 0.16);
-  --glow-strong: rgba(212, 168, 75, 0.55);
+  --glow: rgba(224, 180, 92, 0.40);
+  --glow-soft: rgba(224, 180, 92, 0.16);
+  --glow-strong: rgba(224, 180, 92, 0.55);
   --gold-light: #F6DD92;               /* the bright and dark ends of the gold metal */
   --gold-deep: #9C7428;
 
@@ -72,6 +75,18 @@ html, body {
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;  /* numbers line up in lists */
 }
+
+/* A small rounded square behind a section's icon — the one spot of gold in
+   a card's title row. */
+.chip-icon {
+  width: 26px; height: 26px; border-radius: 9px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent);
+  border: 1px solid rgba(224, 180, 92, 0.18);
+}
+
+/* The bottom menu's selected pill grows into place. */
+.nav-pill { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 
 /* Headings and big numbers use the sporty display font. */
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }

@@ -56,7 +56,8 @@ async function saveImage(page, file) {
   writeFileSync(`${outDir}/${file}.png`, Buffer.from(b64, 'base64'));
 }
 
-// 1. Player card, with a challenge running ("Day 30 of Winter Arc")
+// 1. Player card, with a challenge running ("Day 30 of Winter Arc"). Private by default,
+//    then the same card with the first name switched on.
 {
   const { page, ctx } = await open('Alex', 30);
   await page.getByRole('button', { name: /OVR/ }).first().click();
@@ -67,16 +68,26 @@ async function saveImage(page, file) {
   await page.getByTestId('share-image').waitFor({ timeout: 8000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${outDir}/player-sheet.png` });
+  await saveImage(page, 'player-card-private');
+  const alt = await page.getByTestId('share-image').getAttribute('alt');
+  console.log(/Alex/.test(alt) ? 'FAIL name in alt text while private' : 'ok   private card: alt text has no name: ' + alt);
+  if (/Alex/.test(alt)) errors.push('name leaked in alt');
+  await page.getByTestId('share-name-switch').click();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${outDir}/player-sheet-name-on.png` });
   await saveImage(page, 'player-card-challenge');
+  const alt2 = await page.getByTestId('share-image').getAttribute('alt');
+  console.log(/Alex/.test(alt2) ? 'ok   name on: alt text has the first name' : 'FAIL name missing after switch');
   await ctx.close();
 }
-// 2. Player card, no challenge, a long name (checks the name shrinks to fit)
+// 2. Player card, no challenge, a long name switched on (checks the name shrinks to fit, first name only)
 {
-  const { page, ctx } = await open('Alexandria Montgomery-Jones', 0);
+  const { page, ctx } = await open('Alexandria-Montgomery-Jones Smith', 0);
   await page.getByRole('button', { name: /OVR/ }).first().click();
   await page.getByTestId('build-share').click();
   await page.getByTestId('share-image').waitFor({ timeout: 8000 });
-  await page.waitForTimeout(800);
+  await page.getByTestId('share-name-switch').click();
+  await page.waitForTimeout(900);
   await saveImage(page, 'player-card-long-name');
   await ctx.close();
 }

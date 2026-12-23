@@ -5,13 +5,14 @@ import { Share2 } from 'lucide-react';
 import { BtnPrimary, Panel, ProgressBar, dimText, glassCard } from './ui.jsx';
 import { CHALLENGES } from '../lib/progress.js';
 import { challengeLink } from '../lib/shareData.js';
+import { WEB_URL } from '../platform.js';
 
 const ShareCardSheet = lazy(() => import('./ShareCardSheet.jsx'));
 
 // What the invite picture needs: the ready-made challenge (its habit list) and the link.
 function inviteData(progress) {
   const def = CHALLENGES.find(c => c.id === progress.id) || progress;
-  const url = challengeLink(def.id, window.location.origin, window.location.pathname);
+  const url = challengeLink(def.id, WEB_URL);
   return { challenge: { id: def.id, name: def.name, days: def.days, habits: def.habits || progress.habitIds || [] }, url };
 }
 

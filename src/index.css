@@ -67,7 +67,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-weight: 500;
+  font-weight: 400;                    /* Nunito Regular for body text; headings and labels set their own */
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;  /* numbers line up in lists */
@@ -76,6 +76,12 @@ html, body {
 /* Headings and big numbers use the sporty display font. */
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+/* Type hierarchy (phone): the page title is the heaviest, section titles are one
+   step above body text, body is Nunito Regular. The compound selectors are on
+   purpose: they beat Tailwind's single-class sizes without !important. */
+h1.font-bold { font-weight: 800; }
+h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 
 /* The REBORN wordmark: silver flowing into gold. Brighter metals at night,
    deeper ones by day so it stays readable on the light background. */

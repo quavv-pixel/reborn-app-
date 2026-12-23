@@ -19,8 +19,9 @@ import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
 import { reducedMotion, riseIn, useRingMotion } from '../lib/motion.js';
-import { bestStreak, topStreak } from '../lib/progress.js';
+import { bestStreak, daysShownUp, topStreak } from '../lib/progress.js';
 import StreakFlame from '../components/StreakFlame.jsx';
+import ShownUpBadge from '../components/ShownUpBadge.jsx';
 import WeekRecap from '../components/WeekRecap.jsx';
 import { hasEverTicked, pickedText, starterPicks, wantsStarters, wantsWelcomeBack, welcomeBackText, welcomeBackTitle } from '../lib/firstwin.js';
 
@@ -256,6 +257,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   const pinned = (notes || []).filter(n => n.pinned).slice(0, 3);
   const firstName = (profile || '').split(' ')[0];
   const streak = topStreak(routine, today);
+  const shownUp = daysShownUp(routine, gym.workouts.map(w => w.date), today);
   // First minute: the starter chips stay while the person picks (they are only
   // offered to a profile that had no habits when Home opened), then a gentle
   // line, then one toast on the very first tick.
@@ -302,15 +304,23 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
 
       {/* 1. Greeting */}
       {/* The greeting card: a soft wash of the Home color, nothing loud. */}
-      <div className="relative overflow-hidden flex items-center justify-between gap-3 mb-3 p-4" data-testid="home-hero"
+      <div className="relative overflow-hidden mb-3 p-4" data-testid="home-hero"
         style={{ background: 'linear-gradient(135deg, var(--accent-soft) 0%, var(--panel) 85%)', border: '1px solid var(--border)', borderRadius: 22, boxShadow: 'var(--shadow)' }}>
-        <div className="relative min-w-0">
-          <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
-          <p className="text-sm mt-0.5" style={dimText}>{status}</p>
-          {streak.current > 0 && <div className="mt-3"><StreakFlame current={streak.current} best={streak.best} /></div>}
+        <div className="flex items-center justify-between gap-3">
+          <div className="relative min-w-0">
+            <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
+            <p className="text-sm mt-0.5" style={dimText}>{status}</p>
+          </div>
+          <div className="relative"><Ring pct={pct} /></div>
         </div>
-        <div className="relative"><Ring pct={pct} /></div>
+        {/* The two power stats: the streak (can reset) and days shown up (never goes down). */}
+        {(streak.current > 0 || shownUp > 0) && (
+          <div className="relative grid grid-cols-2 gap-3 mt-3" data-testid="home-stats">
+            {streak.current > 0 && <StreakFlame current={streak.current} best={streak.best} />}
+            {shownUp > 0 && <ShownUpBadge count={shownUp} />}
+          </div>
+        )}
       </div>
 
       <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />
@@ -364,8 +374,8 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
                   <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left text-sm truncate" style={{ background: 'transparent', color: on || skip ? 'var(--dim)' : 'var(--text)', textDecoration: on ? 'line-through' : 'none' }} tabIndex={-1}>
                     {h.name}
                   </button>
-                  {skip ? <span className="text-[11px]" style={dimText}>skipped</span>
-                    : h.time ? <span className="text-[11px]" style={dimText}>{h.time}</span> : null}
+                  {skip ? <span className="text-[12px]" style={dimText}>skipped</span>
+                    : h.time ? <span className="text-[12px]" style={dimText}>{h.time}</span> : null}
                 </li>
               );
             })}

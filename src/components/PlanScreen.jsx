@@ -231,7 +231,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
                       <div key={m.id} className="text-sm">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{m.when}</span>
-                          {m.cook && <span className="text-[10px] font-bold px-1.5 py-0.5" style={{ borderRadius: 6, background: 'var(--accent-soft)', color: 'var(--accent)' }}>COOK</span>}
+                          {m.cook && <span className="text-[12px] font-bold px-1.5 py-0.5" style={{ borderRadius: 6, background: 'var(--accent-soft)', color: 'var(--accent)' }}>COOK</span>}
                         </div>
                         <p>{m.what}</p>
                       </div>

@@ -13,12 +13,13 @@ import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
-import { isNativeApp } from './platform.js';
+import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
-import { CHALLENGES, challengeProgress, daysShownUp, goalRunProgress, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
+import { CHALLENGES, challengeProgress, daysShownUp, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
-import { playerCardData } from './lib/shareData.js';
+import { bounceKey } from './lib/comeback.js';
+import { cardLink, playerCardData } from './lib/shareData.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
@@ -37,6 +38,7 @@ const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
 const Milestone = lazy(() => import('./components/Milestone.jsx'));
 const ShareCardSheet = lazy(() => import('./components/ShareCardSheet.jsx'));
+const BounceToast = lazy(() => import('./components/BounceToast.jsx'));
 
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
 const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
@@ -961,6 +963,13 @@ export default function LifeTracker() {
     if (adding) statsHabitTicked();
     if (adding && date === todayStr()) {
       const habit = routine.habits.find(h => h.id === id);
+      // Back after exactly one missed day: a short "Bounced back" toast, at most once a day.
+      // (Checked on the routine from before this tick; the rule only looks at earlier days.)
+      if (isBounceTick(habit, routine, date)) {
+        let shown = false;
+        try { shown = localStorage.getItem(bounceKey(profile)) === date; localStorage.setItem(bounceKey(profile), date); } catch { /* not important */ }
+        if (!shown) setBounce(true);
+      }
       // A weekly habit just reached its target: celebrate once per habit per week.
       if (isWeekly(habit)) {
         const after = weeklyProgress(habit, { ...routine, logs: { ...routine.logs, [date]: next } }, date);
@@ -1195,6 +1204,7 @@ export default function LifeTracker() {
   // Milestones (Day 7 / 30 / 100 shown up): a full-screen moment when one more
   // day takes you across the line. Each is shown once per profile, on this phone.
   const [milestone, setMilestone] = useState(null);
+  const [bounce, setBounce] = useState(false);          // the "Bounced back" toast
   const [shareSheet, setShareSheet] = useState(null);   // the picture-card sheet ({ kind, data }) or null
   const shownUp = profile && !loading ? daysShownUp(routine, gym.workouts.map(w => w.date), todayStr()) : null;
   const shownPrev = useRef(null);
@@ -1208,9 +1218,10 @@ export default function LifeTracker() {
     const m = crossedMilestone(before, shownUp, seen);
     if (!m) return;
     try { localStorage.setItem(milestoneKey(profile), String(m)); } catch { /* worst case it shows again */ }
+    setBounce(false);                                            // a milestone is bigger news than the comeback toast
     setTimeout(() => setMilestone(m), 500);                      // let the tick pop first
   }, [profile, shownUp]);
-  useEffect(() => { setMilestone(null); setShareSheet(null); }, [profile]);
+  useEffect(() => { setMilestone(null); setShareSheet(null); setBounce(false); }, [profile]);
 
   if (!profile) {
     return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
@@ -1288,17 +1299,17 @@ export default function LifeTracker() {
   function openCardShare(label) {
     setShareSheet({
       kind: 'player',
-      data: playerCardData({ profile, build, challenge, daysShown: shownUp || 0, bestStreak: topStreak(routine, today).best, label }),
+      firstName: (profile || '').trim().split(/\s+/)[0] || '',     // only drawn if the person switches "Show my first name" on
+      data: playerCardData({ profile, build, challenge, daysShown: shownUp || 0, bestStreak: topStreak(routine, today).best, label, link: cardLink(WEB_URL) }),
     });
   }
   async function shareProgress() {
+    // Private by default: counts only. No money, no percent (a low percent reads like failure).
     const lines = [
       challenge ? `${challenge.emoji} Day ${challenge.day} of ${challenge.name}` : '💪 My week on REBORN',
       `🔥 ${week.daysShown} of 7 days shown up`,
-      `✅ ${habitsToday.length}/${routine.habits.length} habits today · ${week.habitPct}% this week`,
       `🏋️ ${week.workouts} workout${week.workouts === 1 ? '' : 's'} this week`,
     ];
-    if (week.saved > 0) lines.push(`💰 +$${Math.round(week.saved)} saved this week`);
     const text = lines.join('\n');
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
@@ -1339,9 +1350,14 @@ export default function LifeTracker() {
             onShare={() => openCardShare(`${milestone} days shown up`)} />
         </Suspense>
       )}
+      {bounce && (
+        <Suspense fallback={null}>
+          <BounceToast onClose={() => setBounce(false)} />
+        </Suspense>
+      )}
       {shareSheet && (
         <Suspense fallback={null}>
-          <ShareCardSheet kind={shareSheet.kind} data={shareSheet.data} onClose={() => setShareSheet(null)} />
+          <ShareCardSheet kind={shareSheet.kind} data={shareSheet.data} firstName={shareSheet.firstName} onClose={() => setShareSheet(null)} />
         </Suspense>
       )}
       {cheer && (

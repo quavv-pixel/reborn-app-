@@ -15,7 +15,7 @@ const field = { background: 'var(--field)', border: '1px solid var(--border)', b
 
 function MiniChip({ on, children }) {
   return (
-    <span className="text-[11px] px-2.5 py-1 whitespace-nowrap" style={{ borderRadius: 999, border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'var(--accent-soft)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text)' }}>{children}</span>
+    <span className="text-[12px] px-2.5 py-1 whitespace-nowrap" style={{ borderRadius: 999, border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'var(--accent-soft)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text)' }}>{children}</span>
   );
 }
 function MiniCheck({ on, children }) {
@@ -39,7 +39,7 @@ function TourPicture({ id }) {
         {NAV_ITEMS.map(({ id: t, label, Icon }) => (
           <div key={t} className="flex flex-col items-center gap-1.5 py-3" style={card}>
             <Icon size={22} style={{ color: 'var(--accent)' }} />
-            <span className="text-[10px]">{label}</span>
+            <span className="text-[12px]">{label}</span>
           </div>
         ))}
       </div>
@@ -49,7 +49,7 @@ function TourPicture({ id }) {
     body = (
       <div className="w-full p-3" style={card}>
         <div className="flex items-center justify-between mb-2">
-          <div><div className="text-[10px]" style={dimText}>Today</div><div className="text-sm font-semibold">Good morning 👋</div></div>
+          <div><div className="text-[12px]" style={dimText}>Today</div><div className="text-sm font-semibold">Good morning 👋</div></div>
           <svg width="64" height="64" viewBox="0 0 64 64">
             <circle cx="32" cy="32" r={r} fill="none" stroke="var(--field)" strokeWidth="6" />
             <circle cx="32" cy="32" r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${c * 0.66} ${c}`} transform="rotate(-90 32 32)" />
@@ -64,7 +64,7 @@ function TourPicture({ id }) {
     body = (
       <div className="w-full p-3" style={card}>
         <div className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px solid var(--border)' }}>
-          <MiniCheck on>Drink water</MiniCheck><span className="text-[11px]">🔥 5 days</span>
+          <MiniCheck on>Drink water</MiniCheck><span className="text-[12px]">🔥 5 days</span>
         </div>
         <div className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px solid var(--border)' }}>
           <MiniCheck>Gym</MiniCheck><MiniChip on>🔔 6:30 PM</MiniChip>
@@ -78,11 +78,11 @@ function TourPicture({ id }) {
   } else if (id === 'gym') {
     body = (
       <div className="w-full p-3 space-y-2" style={card}>
-        <div className="flex items-center gap-1.5"><span className="text-[10px] w-4" style={dimText}>1</span><MiniChip on>Chest</MiniChip><MiniChip>Back</MiniChip><MiniChip>Legs</MiniChip></div>
-        <div className="flex items-center gap-1.5"><span className="text-[10px] w-4" style={dimText}>2</span><MiniChip on>Bench Press</MiniChip><MiniChip>Chest Fly</MiniChip></div>
-        <div className="flex items-center gap-1.5"><span className="text-[10px] w-4" style={dimText}>3</span>
+        <div className="flex items-center gap-1.5"><span className="text-[12px] w-4" style={dimText}>1</span><MiniChip on>Chest</MiniChip><MiniChip>Back</MiniChip><MiniChip>Legs</MiniChip></div>
+        <div className="flex items-center gap-1.5"><span className="text-[12px] w-4" style={dimText}>2</span><MiniChip on>Bench Press</MiniChip><MiniChip>Chest Fly</MiniChip></div>
+        <div className="flex items-center gap-1.5"><span className="text-[12px] w-4" style={dimText}>3</span>
           {[['lb', '135'], ['reps', '8'], ['sets', '3']].map(([l, v]) => (
-            <div key={l} className="flex-1 text-center py-1" style={field}><div className="text-[9px]" style={dimText}>{l}</div><div className="text-sm font-semibold">{v}</div></div>
+            <div key={l} className="flex-1 text-center py-1" style={field}><div className="text-[12px]" style={dimText}>{l}</div><div className="text-sm font-semibold">{v}</div></div>
           ))}
           <div className="px-3 py-2.5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 10 }}>Add</div>
         </div>
@@ -91,9 +91,9 @@ function TourPicture({ id }) {
   } else if (id === 'budget') {
     body = (
       <div className="w-full p-3" style={card}>
-        <div className="flex items-baseline justify-between"><span className="text-lg font-bold">$350</span><span className="text-[11px]" style={dimText}>of $1,000 for a car</span></div>
+        <div className="flex items-baseline justify-between"><span className="text-lg font-bold">$350</span><span className="text-[12px]" style={dimText}>of $1,000 for a car</span></div>
         <div className="h-2 my-2" style={{ background: 'var(--field)', borderRadius: 99 }}><div className="h-2" style={{ width: '35%', background: 'var(--accent)', borderRadius: 99 }} /></div>
-        <div className="text-[10px] mt-3 mb-1" style={dimText}>This week · $500 income</div>
+        <div className="text-[12px] mt-3 mb-1" style={dimText}>This week · $500 income</div>
         {[['Rent', '$250', true], ['Food', '$60', true], ['Savings', '$100', false]].map(([n, a, on]) => (
           <div key={n} className="flex items-center justify-between"><MiniCheck on={on}>{n}</MiniCheck><span className="text-xs">{a}</span></div>
         ))}
@@ -105,7 +105,7 @@ function TourPicture({ id }) {
         <div className="text-xs px-3 py-2.5" style={{ ...field, color: 'var(--dim)' }}>Write a note…</div>
         {[['Cancel the gym trial before the 15th', 'Money', '#3b82f6', true], ['App idea: weekly report card', 'Idea', '#f59e0b', false]].map(([t, tag, col, pinned]) => (
           <div key={t} className="p-2.5 flex items-start justify-between gap-2" style={{ ...card, borderLeft: `3px solid ${col}` }}>
-            <div><div className="text-xs">{t}</div><div className="text-[10px] mt-1" style={{ color: col }}>{tag}</div></div>
+            <div><div className="text-xs">{t}</div><div className="text-[12px] mt-1" style={{ color: col }}>{tag}</div></div>
             <Pin size={13} style={{ color: pinned ? 'var(--accent)' : 'var(--dim)' }} fill={pinned ? 'currentColor' : 'none'} />
           </div>
         ))}
@@ -115,19 +115,19 @@ function TourPicture({ id }) {
     body = (
       <div className="w-full p-4 flex items-center gap-3" style={card}>
         <span className="flex items-center justify-center flex-shrink-0" style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)' }}><ShieldCheck size={24} /></span>
-        <div><div className="text-sm font-semibold">Back up your REBORN</div><div className="text-[11px]" style={dimText}>Save a backup file to Files or iCloud.</div></div>
+        <div><div className="text-sm font-semibold">Back up your REBORN</div><div className="text-[12px]" style={dimText}>Save a backup file to Files or iCloud.</div></div>
       </div>
     );
   } else if (id === 'ovr') {
     body = (
       <div className="w-full p-3" style={{ ...card, background: '#0b0b0d', borderColor: '#27272a', color: '#f4f4f5' }}>
         <div className="flex justify-center mb-3">
-          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid #E2C27A', color: '#E2C27A', borderRadius: 999 }}><span className="text-[10px]" style={{ letterSpacing: 1 }}>OVR </span>64 ▲</span>
+          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid #E2C27A', color: '#E2C27A', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>OVR </span>64 ▲</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {[['STR', 58, '#a1a1aa'], ['END', 71, '#facc15'], ['DIS', 82, '#4ade80'], ['WLT', 55, '#a1a1aa'], ['MND', 63, '#fb923c'], ['REC', 60, '#fb923c']].map(([k, v, col]) => (
             <div key={k} className="text-center py-1.5" style={{ border: '1px solid #27272a', borderRadius: 8 }}>
-              <div className="text-[9px]" style={{ color: '#a1a1aa' }}>{k}</div><div className="text-sm font-bold" style={{ color: col }}>{v}</div>
+              <div className="text-[12px]" style={{ color: '#a1a1aa' }}>{k}</div><div className="text-sm font-bold" style={{ color: col }}>{v}</div>
             </div>
           ))}
         </div>

@@ -9,14 +9,14 @@ import { fmtMoney } from '../lib/utils.js';
 
 const dayName = (date, style) => new Date(date + 'T00:00:00').toLocaleDateString(undefined, { weekday: style });
 
-function MiniStat({ icon: Icon, value, label, i, testid }) {
+function MiniStat({ icon: Icon, value, label, i, testid, zero = false }) {
   return (
     <div className="stagger flex items-center gap-3 p-3 min-w-0" style={{ '--i': i, background: 'var(--field)', borderRadius: 16 }} data-testid={testid}>
-      <span className="w-10 h-10 flex items-center justify-center flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 12 }}>
+      <span className="w-10 h-10 flex items-center justify-center flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 12, opacity: zero ? 0.6 : 1 }}>
         <Icon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="block font-bold-display truncate" style={{ fontSize: 22, lineHeight: 1.05 }}>{value}</span>
+        <span className="block font-bold-display truncate" style={{ fontSize: 22, lineHeight: 1.05, color: zero ? 'var(--dim)' : 'var(--text)' }}>{value}</span>
         <span className="block text-xs mt-0.5" style={dimText}>{label}</span>
       </span>
     </div>
@@ -64,7 +64,7 @@ export default function WeekRecap({ week, shareProgress }) {
                   style={{ width: 28, height: 28, borderRadius: 999, background: d.shown ? 'var(--accent)' : 'transparent', color: 'var(--on-accent)', border: `1.5px solid ${d.shown ? 'var(--accent)' : 'var(--border)'}`, boxShadow: d.shown && i === dots.length - 1 ? '0 0 10px var(--glow)' : 'none' }}>
                   {d.shown ? '✓' : ''}
                 </span>
-                <span className="text-[11px] font-semibold" style={{ color: i === dots.length - 1 ? 'var(--text)' : 'var(--dim)' }}>{dayName(d.date, 'narrow')}</span>
+                <span className="text-[12px] font-semibold" style={{ color: i === dots.length - 1 ? 'var(--text)' : 'var(--dim)' }}>{dayName(d.date, 'narrow')}</span>
               </span>
             ))}
           </div>
@@ -72,8 +72,8 @@ export default function WeekRecap({ week, shareProgress }) {
 
         {/* 2. Workouts and money */}
         <div className="grid grid-cols-2 gap-2 mt-2">
-          <MiniStat i={1} icon={Dumbbell} value={week.workouts} label={week.workouts === 1 ? 'gym day' : 'gym days'} testid="week-workouts" />
-          <MiniStat i={2} icon={Wallet} value={fmtMoney(week.saved)} label="saved" testid="week-saved" />
+          <MiniStat i={1} icon={Dumbbell} value={week.workouts} zero={!week.workouts} label={week.workouts === 1 ? 'gym day' : 'gym days'} testid="week-workouts" />
+          <MiniStat i={2} icon={Wallet} value={fmtMoney(week.saved)} zero={!week.saved} label="saved" testid="week-saved" />
         </div>
 
         {/* 3. Best moment */}

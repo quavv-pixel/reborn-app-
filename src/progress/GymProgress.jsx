@@ -344,7 +344,7 @@ function Bars({ data, format }) {
         ))}
       </div>
       <div className="flex gap-1 mt-1">
-        {data.map((d, i) => <div key={i} className="flex-1 text-center text-[9px]" style={dimText}>{i % 3 === 0 || i === data.length - 1 ? d.label : ''}</div>)}
+        {data.map((d, i) => <div key={i} className="flex-1 text-center text-[12px]" style={dimText}>{i % 3 === 0 || i === data.length - 1 ? d.label : ''}</div>)}
       </div>
       <p className="text-xs mt-1" style={dimText}>This week: <b style={{ color: 'var(--text)' }}>{format(data[data.length - 1].value)} lb</b> · {data[data.length - 1].note}</p>
     </div>
@@ -356,7 +356,7 @@ function Heatmap({ cols }) {
   return (
     <div className="flex gap-[3px]" data-testid="heatmap">
       <div className="flex flex-col gap-[3px] mr-1">
-        {['M', '', 'W', '', 'F', '', 'S'].map((l, i) => <div key={i} className="text-[9px] leading-none flex items-center" style={{ height: 14, ...dimText }}>{l}</div>)}
+        {['M', '', 'W', '', 'F', '', 'S'].map((l, i) => <div key={i} className="text-[12px] leading-none flex items-center" style={{ height: 14, ...dimText }}>{l}</div>)}
       </div>
       {cols.map((col, c) => (
         <div key={c} className="flex flex-col gap-[3px] flex-1">

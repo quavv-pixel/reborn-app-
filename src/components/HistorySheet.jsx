@@ -104,7 +104,7 @@ export default function HistorySheet({ habit, routine, today, onClose }) {
           ].map(([label, value]) => (
             <div key={label} className="px-1 py-2" style={{ background: 'var(--field)', borderRadius: 12 }}>
               <div className="text-base font-bold" style={{ color: 'var(--text)' }}>{value}</div>
-              <div className="text-[11px]" style={{ color: 'var(--dim)' }}>{label}</div>
+              <div className="text-[12px]" style={{ color: 'var(--dim)' }}>{label}</div>
             </div>
           ))}
         </div>
@@ -124,7 +124,7 @@ export default function HistorySheet({ habit, routine, today, onClose }) {
 
         {!weekly && (
           <div data-testid="history-grid">
-            <div className="grid mb-1 text-[10px] text-center" style={{ gridTemplateColumns: 'repeat(7, 1fr)', color: 'var(--dim)', maxWidth: big ? 300 : 220 }} aria-hidden="true">
+            <div className="grid mb-1 text-[12px] text-center" style={{ gridTemplateColumns: 'repeat(7, 1fr)', color: 'var(--dim)', maxWidth: big ? 300 : 220 }} aria-hidden="true">
               {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}
             </div>
             <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(7, 1fr)', maxWidth: big ? 300 : 220, justifyItems: 'center' }}>

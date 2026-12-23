@@ -13,7 +13,7 @@ const TODAY = '2026-11-26';
 const R = (logs = {}, extra = {}) => ({ habits: [{ id: 'h', name: 'H' }], logs, skips: {}, restDays: [], ...extra });
 
 console.log('\nmilestones');
-test('the milestones are 7, 30 and 100 days', () => assert.deepStrictEqual(MILESTONES, [7, 30, 100]));
+test('the milestones are 7, 30, 100 and 365 days', () => assert.deepStrictEqual(MILESTONES, [7, 30, 100, 365]));
 test('reaching 7 from 6 is a milestone, 7 from 7 or 8 from 7 is not', () => {
   assert.strictEqual(crossedMilestone(6, 7), 7);
   assert.strictEqual(crossedMilestone(7, 7), null);

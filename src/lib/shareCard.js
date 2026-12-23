@@ -155,15 +155,17 @@ export async function drawPlayerCard(canvas, d) {
   ctx.beginPath(); ctx.arc(W / 2, cy, 92, 0, Math.PI * 2); ctx.stroke();
   icon(ctx, archetypeIcon(d.archetype), W / 2, cy, 104, c.goldLight);
 
-  // Name (silver into gold) and archetype
+  // Title (silver into gold) and the line under it. Private by default: with no
+  // name on the card the archetype is the title ("Scholar"), and the line says what this is.
+  const title = d.name || d.archetype;
   const nameTpl = DISPLAY(800);
-  const px = fit(ctx, nameTpl, d.name, 820, 104, 44);
+  const px = fit(ctx, nameTpl, title, 820, 104, 44);
   ctx.font = font(nameTpl, px);
-  const nw = ctx.measureText(d.name).width;
+  const nw = ctx.measureText(title).width;
   ctx.fillStyle = metalGradient(ctx, c, W / 2 - nw / 2, W / 2 + nw / 2);
-  ctx.fillText(d.name, W / 2, 500);
+  ctx.fillText(title, W / 2, 500);
   ctx.font = font(BODY(800), 36); ctx.fillStyle = c.gold;
-  spaced(ctx, d.archetype.toUpperCase(), W / 2, 560, 9);
+  spaced(ctx, (d.name ? d.archetype : 'Real-Life Build').toUpperCase(), W / 2, 560, 9);
 
   // The big OVR
   ctx.save();
@@ -194,8 +196,10 @@ export async function drawPlayerCard(canvas, d) {
     ctx.font = font(BODY(700), 22); ctx.fillStyle = c.dim; spaced(ctx, label, x + cw / 2, 1176, 4);
   });
 
+  // The short link, so a screenshot of the card still points somewhere.
+  const site = String(d.link || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   ctx.font = font(BODY(700), 28); ctx.fillStyle = c.dim;
-  spaced(ctx, 'ONE TAP A DAY', W / 2, 1262, 8);
+  if (site) ctx.fillText(site, W / 2, 1262); else spaced(ctx, 'ONE TAP A DAY', W / 2, 1262, 8);
   return canvas;
 }
 
@@ -220,7 +224,7 @@ export async function drawChallengeCard(canvas, d) {
   ctx.font = font(DISPLAY(800), 60); ctx.fillStyle = c.text;
   ctx.fillText('Start with me.', L, 168 + px * 0.95 + 84);
   ctx.font = font(BODY(700), 30); ctx.fillStyle = c.dim;
-  ctx.fillText(`${d.habits} daily habits · no login · free`, L, 168 + px * 0.95 + 136);
+  ctx.fillText(`${d.habits} daily habits · no sign-up needed`, L, 168 + px * 0.95 + 136);
 
   // Right: the big number of days
   const cx = 930;

@@ -322,6 +322,39 @@ export function topStreak(routine, today = localDateStr(new Date())) {
   return { current, best: Math.max(best, current) };
 }
 
+// ---- bounced back ("never miss twice") ---------------------------------------
+// A bounce: you tick a DAILY habit on `date`, the day before was a plain miss
+// (not done, not skipped, not a rest day), and the last real day before that miss
+// was done. So one miss between two days of showing up. Two or more misses in a
+// row is not a bounce (that is the Welcome-back card's job). Weekly habits and
+// brand-new habits (nothing done before the miss) never bounce.
+export function isBounceTick(habit, routine, date) {
+  if (!habit || isWeekly(habit)) return false;
+  if (dayState(habit.id, addDays(date, -1), routine) !== 'missed') return false;
+  const first = firstLog(habit.id, routine);
+  if (!first) return false;
+  let d = addDays(date, -2);
+  for (let i = 0; i < 400 && d >= first; i++, d = addDays(d, -1)) {
+    const st = dayState(habit.id, d, routine);
+    if (st === 'done') return true;
+    if (st === 'missed') return false;               // rest and skip days are looked past
+  }
+  return false;
+}
+
+// Every date on which at least one daily habit bounced, oldest first.
+// Worked out from the logs each time, so nothing extra is saved.
+export function bounceDays(routine, today = localDateStr(new Date())) {
+  const out = new Set();
+  const logs = routine.logs || {};
+  for (const h of (routine.habits || []).filter(h => !isWeekly(h))) {
+    for (const d of Object.keys(logs)) {
+      if (d <= today && (logs[d] || []).includes(h.id) && isBounceTick(h, routine, d)) out.add(d);
+    }
+  }
+  return [...out].sort();
+}
+
 // ---- gym: beat last time ---------------------------------------------------
 // The most recent log of an exercise, plus a simple next step: add 5 lb, or
 // one more rep for bodyweight moves.

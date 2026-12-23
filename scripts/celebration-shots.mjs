@@ -34,7 +34,7 @@ async function scenario(name, back, work, { reduce = false } = {}) {
   const data = sampleData('Alex');
   const routine = data['p:Alex:routine-data'];
   routine.logs = {}; routine.moodLog = {};
-  for (let i = 1; i <= back; i++) routine.logs[dayStr(i)] = ['h1', 'h3'];
+  for (const i of Array.isArray(back) ? back : Array.from({ length: back }, (_, k) => k + 1)) routine.logs[dayStr(i)] = ['h1', 'h3'];
   routine.logs[dayStr(0)] = [];
   await page.evaluate(d => {
     const all = JSON.parse(localStorage.getItem('ops-log:__all__') || '{}');
@@ -87,6 +87,58 @@ await scenario('reduce', 6, async page => {
   await page.waitForTimeout(150);
   await shot(page, 'milestone-7-reduced-motion');
 }, { reduce: true });
+
+// A long run: the "27 shown up" tile and the streak tile side by side.
+await scenario('long-run', 26, async page => {
+  await shot(page, 'home-27');
+});
+
+// A comeback: a week of showing up, ONE missed day (yesterday), then today. No milestone
+// here (day 8), so the "Bounced back" toast shows.
+await scenario('bounce', [2, 3, 4, 5, 6, 7, 8], async page => {
+  await page.getByRole('button', { name: /Done today: Walk 20 minutes/ }).click();
+  await page.getByTestId('bounce-toast').waitFor({ timeout: 4000 });
+  await page.waitForTimeout(120);
+  await shot(page, 'bounce-mid');
+  await page.waitForTimeout(700);
+  await shot(page, 'bounce-toast');
+});
+// Tapping the toast closes it.
+await scenario('bounce-close', [2, 3, 4, 5, 6, 7, 8], async page => {
+  await page.getByRole('button', { name: /Done today: Walk 20 minutes/ }).click();
+  await page.getByTestId('bounce-toast').click();
+  await page.getByTestId('bounce-toast').waitFor({ state: 'detached', timeout: 2000 });
+  console.log('ok   tapping the Bounced back toast closes it');
+});
+// Once a day: un-tick and tick again does not bring the toast back.
+await scenario('bounce-once', [2, 3, 4, 5, 6, 7, 8], async page => {
+  const tick = page.getByRole('button', { name: /Done today: Walk 20 minutes/ });
+  await tick.click();
+  await page.getByTestId('bounce-toast').click();
+  await page.getByTestId('bounce-toast').waitFor({ state: 'detached', timeout: 2000 });
+  await tick.click();                // un-tick
+  await tick.click();                // tick again
+  await page.waitForTimeout(900);
+  const n = await page.getByTestId('bounce-toast').count();
+  console.log(n === 0 ? 'ok   un-tick + tick again: no second toast' : 'FAIL second toast');
+  if (n) errors.push('second toast');
+});
+// Normal next day: no toast.
+await scenario('no-bounce', [1, 2, 3, 4, 5], async page => {
+  await page.getByRole('button', { name: /Done today: Walk 20 minutes/ }).click();
+  await page.waitForTimeout(900);
+  const n = await page.getByTestId('bounce-toast').count();
+  console.log(n === 0 ? 'ok   no toast on a normal next day' : 'FAIL toast showed on a normal day');
+  if (n) errors.push('toast on normal day');
+});
+// Two missed days is the Welcome-back card's job, not a bounce.
+await scenario('two-misses', [3, 4, 5, 6, 7], async page => {
+  await page.getByRole('button', { name: /Done today: Walk 20 minutes/ }).click();
+  await page.waitForTimeout(900);
+  const n = await page.getByTestId('bounce-toast').count();
+  console.log(n === 0 ? 'ok   two missed days: no Bounced back toast' : 'FAIL toast after two misses');
+  if (n) errors.push('toast after two misses');
+});
 
 await browser.close();
 await server.close?.();

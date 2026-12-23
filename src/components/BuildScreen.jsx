@@ -50,9 +50,9 @@ function StatTile({ st, open, onTap }) {
       className="text-left p-3 w-full"
       style={{ background: open ? '#1f1f23' : '#0f0f11', border: `1px solid ${open ? g.color : '#27272a'}`, borderRadius: 14 }}>
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold" style={{ letterSpacing: 1.5, color: '#a1a1aa' }}>{st.code}</span>
+        <span className="text-[12px] font-bold" style={{ letterSpacing: 1.5, color: '#a1a1aa' }}>{st.code}</span>
         {st.change !== 0 && st.change != null && (
-          <span className="text-[11px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
+          <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
             {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
           </span>
         )}
@@ -78,7 +78,7 @@ function Attributes({ stats }) {
     <section className="p-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
       <div className="flex items-baseline justify-between">
         <p className="font-semibold">Attributes</p>
-        <p className="text-[11px]" style={{ color: '#71717a' }}>last 2–4 weeks</p>
+        <p className="text-[12px]" style={{ color: '#71717a' }}>last 2–4 weeks</p>
       </div>
       <Radar stats={stats} />
       <div className="flex gap-2 text-xs mb-3">
@@ -143,7 +143,7 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
               </div>
               <div className="text-center px-3 py-2" style={{ background: '#E2C27A', color: '#0b0b0d', borderRadius: 14, minWidth: 76 }}>
                 <p className="text-3xl font-black leading-none" data-testid="build-ovr">{ovr}</p>
-                <p className="text-[10px] font-bold" style={{ letterSpacing: 2 }}>OVR</p>
+                <p className="text-[12px] font-bold" style={{ letterSpacing: 2 }}>OVR</p>
               </div>
             </div>
             <p className="text-xs mt-2" data-testid="build-change"
@@ -173,7 +173,7 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
               {badges.map(b => (
                 <div key={b.id} data-testid={`badge-${b.id}`} className="p-3"
                   style={{ background: '#0f0f11', border: `1px solid ${b.tier ? TIER_COLORS[b.tier] : '#27272a'}`, borderRadius: 14, opacity: b.tier ? 1 : 0.7 }}>
-                  <p className="text-[10px] font-bold" style={{ color: TIER_COLORS[b.tier], letterSpacing: 1.5 }}>{b.tierName.toUpperCase()}</p>
+                  <p className="text-[12px] font-bold" style={{ color: TIER_COLORS[b.tier], letterSpacing: 1.5 }}>{b.tierName.toUpperCase()}</p>
                   <p className="text-sm font-semibold">{b.name}</p>
                   <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>
                     {b.next

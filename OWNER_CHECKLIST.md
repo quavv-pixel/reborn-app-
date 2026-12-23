@@ -152,6 +152,8 @@ collecting** — it does not bill you. Our design sends about 2 events per activ
   it out of chat if you can; it goes only into Vercel.
 - [ ] **Vercel → Settings → Environment Variables → Add** `VITE_UMAMI_WEBSITE_ID` = the ID.
   Tick **Preview only** first (not Production). Don't add `VITE_UMAMI_SRC`; the default is right.
+  **Don't add or change `VITE_UMAMI_HOST` either**: the app's security rules only allow
+  `gateway.umami.is`, so any other address would be silently blocked and no counts would arrive.
 - [ ] Redeploy a **preview**. Open the preview link on your phone, then in Umami → **Realtime**: you should
   see a visit. Under **Events** you should see `first_open`. Tap a habit → `first_habit_ticked` appears.
 - [ ] Test the off-switch: profile menu → **"Share anonymous usage counts"** → off. Open the app again;

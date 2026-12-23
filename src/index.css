@@ -44,6 +44,8 @@
   --glow: rgba(212, 168, 75, 0.40);
   --glow-soft: rgba(212, 168, 75, 0.16);
   --glow-strong: rgba(212, 168, 75, 0.55);
+  --gold-light: #F6DD92;               /* the bright and dark ends of the gold metal */
+  --gold-deep: #9C7428;
 
   --c-home: var(--gold);    --c-home-soft: var(--gold-soft);
   --c-gym: var(--gold);     --c-gym-soft: var(--gold-soft);

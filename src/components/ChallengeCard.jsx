@@ -1,8 +1,19 @@
 // Challenges (75 Soft, Winter Arc, Monk Mode...). `compact` is the small
 // version for Home; the full version on Routine lets you pick, track and end one.
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { Share2 } from 'lucide-react';
 import { BtnPrimary, Panel, ProgressBar, dimText, glassCard } from './ui.jsx';
 import { CHALLENGES } from '../lib/progress.js';
+import { challengeLink } from '../lib/shareData.js';
+
+const ShareCardSheet = lazy(() => import('./ShareCardSheet.jsx'));
+
+// What the invite picture needs: the ready-made challenge (its habit list) and the link.
+function inviteData(progress) {
+  const def = CHALLENGES.find(c => c.id === progress.id) || progress;
+  const url = challengeLink(def.id, window.location.origin, window.location.pathname);
+  return { challenge: { id: def.id, name: def.name, days: def.days, habits: def.habits || progress.habitIds || [] }, url };
+}
 
 function ChallengeList({ currentId, onPick, onCancel, switching }) {
   return (
@@ -25,6 +36,7 @@ function ChallengeList({ currentId, onPick, onCancel, switching }) {
 
 export default function ChallengeCard({ progress, startChallenge, endChallenge, compact, onOpen }) {
   const [picking, setPicking] = useState(false);
+  const [invite, setInvite] = useState(null);   // { challenge, url } while the invite sheet is open
 
   if (compact) {
     if (!progress) {
@@ -66,14 +78,25 @@ export default function ChallengeCard({ progress, startChallenge, endChallenge, 
             }} />
           </div>
         ) : (
-          <div className="flex gap-4 mt-3">
-            <button className="text-xs font-semibold" style={{ color: 'var(--accent)' }} onClick={() => setPicking(true)}>Switch challenge</button>
-            <button className="text-xs" style={dimText} onClick={() => {
+          <div className="mt-3">
+            <button className="w-full font-semibold inline-flex items-center justify-center gap-2" data-testid="challenge-invite"
+              style={{ minHeight: 48, borderRadius: 14, fontSize: 16, border: '1px solid var(--accent)', color: 'var(--accent)', background: 'var(--accent-soft)' }} onClick={() => setInvite(inviteData(progress))}>
+              <Share2 size={16} aria-hidden="true" /> Invite a friend to {progress.name}
+            </button>
+            <div className="flex gap-5 mt-1">
+              <button className="text-xs font-semibold" style={{ color: 'var(--accent)', minHeight: 44 }} onClick={() => setPicking(true)}>Switch challenge</button>
+              <button className="text-xs" style={{ ...dimText, minHeight: 44 }} onClick={() => {
               if (!window.confirm(progress.finished ? 'Close this challenge?' : `End ${progress.name}? Your progress is kept in your habit history.`)) return;
               const removeHabits = window.confirm('Also remove the habits this challenge added? (Cancel keeps them.)');
               endChallenge(removeHabits);
             }}>{progress.finished ? 'Close challenge' : 'End challenge'}</button>
+            </div>
           </div>
+        )}
+        {invite && (
+          <Suspense fallback={null}>
+            <ShareCardSheet kind="challenge" data={invite} onClose={() => setInvite(null)} />
+          </Suspense>
         )}
       </Panel>
     );

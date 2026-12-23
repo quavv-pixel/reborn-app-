@@ -2,7 +2,7 @@
 // when you tap the OVR badge in the header. It only reads your data; closing
 // it puts you back exactly where you were.
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Share2 } from 'lucide-react';
 
 const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#E2C27A'];
 
@@ -107,7 +107,7 @@ function Attributes({ stats }) {
   );
 }
 
-export default function BuildScreen({ build, profile, onClose }) {
+export default function BuildScreen({ build, profile, onClose, onShare }) {
   // Close with the Escape key on desktop.
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
@@ -156,6 +156,12 @@ export default function BuildScreen({ build, profile, onClose }) {
               </div>
               <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>{toNext.toLocaleString()} XP to level {level + 1}</p>
             </div>
+            {onShare && (
+              <button type="button" onClick={onShare} data-testid="build-share" className="w-full mt-4 font-bold inline-flex items-center justify-center gap-2"
+                style={{ minHeight: 48, borderRadius: 14, fontSize: 16, background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 0 12px var(--glow)' }}>
+                <Share2 size={17} aria-hidden="true" /> Share my card
+              </button>
+            )}
           </section>
 
           <Attributes stats={stats} />

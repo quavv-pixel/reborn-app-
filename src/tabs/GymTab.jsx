@@ -90,7 +90,9 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         {/* 1. Today */}
-        <Panel title={`${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`}
+        <Panel title={(gym.split || []).some(s => s && s.type && s.type !== 'Rest')
+          ? `${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`
+          : `${DAY_NAMES[new Date().getDay()]} · No plan yet`}
           right={<button className="text-xs" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Edit my week'}</button>}>
           {editWeek && (
             <div className="grid grid-cols-7 gap-1 mb-3" data-testid="week-editor">

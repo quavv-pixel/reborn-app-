@@ -80,6 +80,10 @@ try {
     (await page.getByTestId('week-days-shown').locator('span').first().innerText()).trim() === '1');
   check('the first tick shows "First one done. Your ring just moved."', /First one done\. Your ring just moved\./.test(await page.getByTestId('first-tick-toast').innerText()));
   check('the ring reads 33% after one of three', await page.getByRole('img', { name: '33% of today done' }).isVisible());
+  // A brand-new person has no gym plan: never tell them "Rest day on your plan".
+  const gymRow = await page.getByTestId('home-gym').innerText();
+  check('Home gym row: no "Rest day on your plan" when there is no plan', !/Rest day on your plan/.test(gymRow));
+  check('Home gym row: says there is no plan yet', /No gym plan yet/.test(gymRow));
   // What the eye sees, not just the screen-reader label (the painted % used to stay at 0%).
   check('the ring SHOWS 33% on screen (painted number, not only the label)',
     await page.getByRole('img', { name: '33% of today done' }).first()

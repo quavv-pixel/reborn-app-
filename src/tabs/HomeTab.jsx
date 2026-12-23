@@ -251,6 +251,8 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
   const mood = routine.moodLog ? routine.moodLog[today] : undefined;
   const plan = gym.split[todayIdx] ? gym.split[todayIdx].type : 'Rest';
+  // A new profile's week is all "Rest" by default: that is "no plan", not a plan of rest days.
+  const hasGymPlan = (gym.split || []).some(s => s && s.type && s.type !== 'Rest');
   const todaySets = gym.workouts.filter(w => w.date === today);
   const saved = Number(goal.saved) || 0, target = Number(goal.target) || 0;
   const savedPct = target ? Math.min(100, Math.round((saved / target) * 100)) : 0;
@@ -398,7 +400,9 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
           title={plan && plan !== 'Rest' ? `${plan} day` : 'Gym'}
           detail={todaySets.length
             ? `${todaySets.length} logged today · last: ${todaySets[0].exercise} ${workoutLine(todaySets[0])}`
-            : plan && plan !== 'Rest' ? 'Nothing logged yet. Tap to start.' : 'Rest day on your plan. Light walk?'} />}
+            : plan && plan !== 'Rest' ? 'Nothing logged yet. Tap to start.'
+            : hasGymPlan ? 'Rest day on your plan. Light walk?'
+            : 'No gym plan yet. Tap to log a workout.'} />}
         {shows('money') && <LinkRow icon={Wallet} testid="home-money" onClick={() => setTab('budget')}
           title={`${fmtMoney(saved)} saved`}
           detail={target ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Set a savings goal'} />}

@@ -247,13 +247,20 @@ export async function signIn(email, password) {
   await afterSignIn(data.user);
 }
 
+// Erases REBORN's data from this phone. The store app keeps a second copy in a
+// file (native/durable.js); left behind, it would bring everything back.
+async function eraseThisPhone() {
+  localStorage.removeItem(DATA_KEY);
+  if (isNativeApp) await (await import('../native/durable.js')).forgetCopy();
+}
+
 // keepData=false wipes this phone's REBORN data too (for shared devices).
 export async function signOut({ keepData = true } = {}) {
   const sb = await client();
   await syncNow(); // last upload before leaving
   await sb.auth.signOut();
   localStorage.removeItem(META_KEY); // next sign-in re-adopts whatever is here
-  if (!keepData) localStorage.removeItem(DATA_KEY);
+  if (!keepData) await eraseThisPhone();
   set({ user: null, status: 'signed-out', paid: false, lastSyncedAt: null });
   if (!keepData) window.location.reload();
 }
@@ -281,7 +288,7 @@ export async function deleteAccount() {
   if (error) throw error;
   await sb.auth.signOut().catch(() => {});
   localStorage.removeItem(META_KEY);
-  localStorage.removeItem(DATA_KEY);
+  await eraseThisPhone();
   set({ user: null, status: 'signed-out', paid: false, lastSyncedAt: null });
   window.location.reload();
 }
@@ -298,7 +305,10 @@ export async function verifyAccountPassword(password) {
 
 // ---- payments (Stripe Payment Link — see PAYMENTS in SETUP_GUIDE.md) ----------
 export const paymentsConfigured = !!PAYMENT_LINK;
+// The store apps never link to Stripe: Apple and Google reject apps that send
+// people to an outside checkout for digital features (see NATIVE_APPS.md).
 export function upgradeUrl() {
+  if (isNativeApp) return null;
   if (!PAYMENT_LINK || !state.user) return null;
   // client_reference_id tells the Stripe webhook WHICH account just paid.
   const u = new URL(PAYMENT_LINK);
@@ -306,4 +316,4 @@ export function upgradeUrl() {
   if (state.user.email) u.searchParams.set('prefilled_email', state.user.email);
   return u.toString();
 }
-export function manageUrl() { return PORTAL_URL || null; }
+export function manageUrl() { return isNativeApp ? null : PORTAL_URL || null; }

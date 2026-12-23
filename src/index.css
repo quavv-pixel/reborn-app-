@@ -97,6 +97,11 @@ h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 button { transition: scale .12s ease, opacity .12s ease, background-color .15s ease, color .15s ease, border-color .15s ease; }
 button:active:not(:disabled) { scale: .96; }
 
+/* Controls behave like phone controls: no double-tap-zoom wait, and holding a
+   finger on one doesn't select its label. Text you read stays selectable. */
+button, a, label, summary, [role="button"], [role="switch"] { touch-action: manipulation; }
+button, summary, [role="button"], [role="switch"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
 /* A tick pops when it turns on. */
 @keyframes tickPop { 0% { scale: .6; } 60% { scale: 1.15; } 100% { scale: 1; } }
 .tick-pop { animation: tickPop .28s ease-out; }
@@ -165,13 +170,24 @@ html:has(.app-shell), html:has(.app-shell) body {
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent;
 }
-.header-btn:hover { background: var(--field); }
+/* Only for a mouse: on a phone, hover sticks after a tap until you touch something else. */
+@media (hover: hover) and (pointer: fine) { .header-btn:hover { background: var(--field); } }
 /* Very small phones (e.g. 320px wide): the logo + REBORN word plus four
    buttons don't fit, and the profile button slid off the right edge.
    There, show just the logo mark. */
 @media (max-width: 359px) {
   .app-header .brand-text { display: none; }
 }
+/* 360-389px (most Android phones): everything fits until OVR shows its arrow,
+   then the profile button slid off the edge. A slightly tighter bar fits both. */
+@media (min-width: 360px) and (max-width: 389px) {
+  .app-header { padding-left: 12px; padding-right: 12px; }
+  .app-header .brand-text { font-size: 16px !important; letter-spacing: 0 !important; }
+  .app-header .header-btn { width: 32px; }
+}
+/* Small text links: look the same, but catch a fingertip (44px tall). */
+.tap { position: relative; }
+.tap::after { content: ''; position: absolute; inset: -12px -8px; }
 /* Header buttons look 36px but are tapped like 44px (the size of a fingertip):
    an invisible ring around each one catches near-misses. */
 .app-header button { position: relative; }

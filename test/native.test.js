@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 globalThis.document = { addEventListener() {} }; // durable.js listens for "app hidden"
 const { buildNativeReminders, reminderId } = await import('../src/native/reminders.js');
 const { snapshotOf, restoreInto } = await import('../src/native/durable.js');
+const { safeFileName, wasCancelled } = await import('../src/native/share.js');
+const { closeTopDialog } = await import('../src/native/back.js');
+const { readFileSync } = await import('node:fs');
 
 let passed = 0, failed = 0;
 const test = (name, fn) => {
@@ -62,6 +65,41 @@ test('ignores a broken or empty copy', () => {
   const s = memStore();
   for (const bad of [null, 'text', {}, { 'ops-log:__all__': 5 }]) assert.equal(restoreInto(s, bad), false);
   assert.equal(s.length, 0);
+});
+
+test('24-hour times read like a clock in the reminder', () => {
+  const r = buildNativeReminders([{ id: 'n', time: '21:00', label: 'Read' }, { id: 'm', time: '00:05', label: 'Sleep' }]);
+  assert.deepEqual(r.map(x => x.body), ['9:00 PM — Read', '12:05 AM — Sleep']);
+  assert.deepEqual(r[0].schedule.on, { hour: 21, minute: 0 });
+});
+
+test('shared files get a name every phone accepts', () => {
+  assert.equal(safeFileName('reborn-Sam-2026-12-01.json'), 'reborn-Sam-2026-12-01.json');
+  assert.equal(safeFileName('reborn-a/b:c?.json'), 'reborn-a-b-c-.json');
+  assert.equal(safeFileName('../../secret'), 'secret');
+  assert.equal(safeFileName(''), 'reborn-file');
+  assert.ok(safeFileName('x'.repeat(300) + '.json').endsWith('.json'));
+});
+
+test('closing the share sheet is not an error', () => {
+  assert.equal(wasCancelled(new Error('Share canceled')), true);
+  assert.equal(wasCancelled({ name: 'AbortError' }), true);
+  assert.equal(wasCancelled(new Error('disk full')), false);
+});
+
+test('back closes the top dialog only', () => {
+  globalThis.KeyboardEvent = class { constructor(type, o) { this.type = type; Object.assign(this, o); } };
+  const got = [];
+  const dlg = n => ({ dispatchEvent: e => got.push([n, e.key]) });
+  assert.equal(closeTopDialog({ querySelectorAll: () => [] }), false);
+  assert.equal(closeTopDialog({ querySelectorAll: () => [dlg('under'), dlg('top')] }), true);
+  assert.deepEqual(got, [['top', 'Escape']]);
+});
+
+test('the iPhone app ships Apple\'s privacy manifest', () => {
+  const m = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
+  assert.ok(m.includes('NSPrivacyAccessedAPICategoryFileTimestamp') && m.includes('C617.1'));
+  assert.equal((readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8').match(/PrivacyInfo\.xcprivacy in Resources/g) || []).length, 2);
 });
 
 console.log(`\nnative: ${passed} passed, ${failed} failed`);

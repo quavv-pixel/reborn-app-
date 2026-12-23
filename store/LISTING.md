@@ -83,6 +83,7 @@ GYM LOG
 • Gym book with drawings of 302 exercises, and how to do each one
 • Cardio, personal records and your weekly split
 • Forgot to log yesterday? Pick the day and add it
+• Got a weekly plan? Paste it in: targets, workouts, meals and groceries
 
 MONEY
 • Set a savings goal and watch it fill up
@@ -132,7 +133,11 @@ page is real and matches these answers.
 - **Data not linked to you:** Diagnostics → Crash Data → App Functionality,
   only if error reports (Sentry) are switched on with `VITE_SENTRY_DSN`. If
   not, leave it out.
-- People who don't make an account send nothing: their data stays on the phone.
+- **Data not linked to you:** Usage Data → Product Interaction → Analytics,
+  only if anonymous counts are switched on (`VITE_UMAMI_WEBSITE_ID`). If you
+  switch these on, add the same line to `ios/App/App/PrivacyInfo.xcprivacy`.
+- People who don't make an account send none of their habits, workouts, money
+  or notes: that data stays on the phone.
 
 ### Google Play: Data safety
 
@@ -144,6 +149,7 @@ page is real and matches these answers.
 - Encrypted in transit: **Yes**.
 - Can people ask for their data to be deleted? **Yes**: "Delete my account" in
   the app removes the cloud account and its data.
+- **Delete account URL:** https://reborn-app-nine.vercel.app/delete-account.html
 
 ### Google Play: other forms you'll see
 

@@ -11,8 +11,9 @@ import { verifyPassword } from '../lib/profiles.js';
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { DATA_KEY, exerciseHistory, heatmap, muscleSplit, overview, readProfiles, recordTimeline, toCSV, weeklySeries } from '../lib/gymStats.js';
 import { getState as cloudState, subscribe as cloudSubscribe, syncNow } from '../sync/cloud.js';
+import { isNativeApp, pageUrl } from '../platform.js';
 
-const REBORN_URL = `${import.meta.env.BASE_URL}`;
+const REBORN_URL = pageUrl('');
 const LAST_PROFILE = 'gym-progress:profile';
 const UNLOCKED = 'gym-progress:unlocked';
 
@@ -375,7 +376,11 @@ function Heatmap({ cols }) {
 }
 
 function Export({ profile }) {
-  function download(name, text, type) {
+  async function download(name, text, type) {
+    if (isNativeApp) {
+      await (await import('../native/share.js')).shareFile({ name, title: name, blob: new Blob([text], { type }) }).catch(() => window.alert('Could not share the file. Please try again.'));
+      return;
+    }
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a');
     a.href = url; a.download = name; a.click();

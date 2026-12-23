@@ -69,6 +69,13 @@ export function mirrorSoon() {
   timer = setTimeout(writeNow, 800);
 }
 
+/** The person chose to erase this phone's data: the copy has to go too, or it would come back. */
+export async function forgetCopy() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  const { Filesystem, Directory } = await fs();
+  await Filesystem.deleteFile({ path: FILE, directory: Directory.Data }).catch(() => {}); // no copy yet
+}
+
 // Leaving the app: write straight away, in case the phone closes it.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { if (timer) clearTimeout(timer); writeNow(); }

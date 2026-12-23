@@ -98,3 +98,11 @@ export async function loadKey(key, fallback) {
     return fallback;
   }
 }
+
+/** "21:00" (how a time box stores it) -> "9:00 PM". Anything else comes back as it is. */
+export function fmtTime(t) {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(t || '').trim());
+  if (!m) return t || '';
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}

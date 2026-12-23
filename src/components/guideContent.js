@@ -16,7 +16,7 @@ export const TOUR_STEPS = [
   },
   {
     id: 'backup', title: 'Your habits stay on this phone',
-    text: 'Your habits, notes and money stay on this device. There is no account and no password reset, so save a backup file now and then.',
+    text: 'Your habits, notes and money stay on this device. Your profile password can’t be reset, so save a backup file now and then.',
     points: ['Tap your name at the top right, then “Export backup”.'],
   },
 ];

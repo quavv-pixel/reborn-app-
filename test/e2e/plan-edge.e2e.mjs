@@ -94,6 +94,23 @@ try {
     check('a target longer than the limit is cut right away, not after a restart', shown <= 60);
     await ctx.close();
   }
+
+  console.log('\n--- Delete plan can be undone ---');
+  {
+    const { ctx, page, errors } = await fresh();
+    await openPlan(page, 'Daily targets\n2,000 calories · 150 g protein');
+    await page.getByTestId('plan-delete').click();
+    await page.getByTestId('plan-undo').waitFor({ timeout: 3000 });
+    check('after Delete the plan is gone', (await page.getByTestId('plan-today').count()) === 0);
+    check('an Undo bar says "Plan deleted"', /Plan deleted/.test(await page.getByTestId('plan-undo').innerText()));
+    await page.getByTestId('plan-undo').getByRole('button', { name: 'Undo' }).click();
+    await page.getByTestId('plan-today').waitFor({ timeout: 3000 });
+    check('Undo brings the plan back, with its targets', /2,000 calories/.test(await page.getByTestId('plan-today').innerText()));
+    check('the Undo bar goes away', (await page.getByTestId('plan-undo').count()) === 0);
+    await page.reload();
+    check('no JavaScript errors', errors.length === 0);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   await server.close();

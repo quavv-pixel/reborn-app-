@@ -4,7 +4,7 @@
 // one in. The logic lives in lib/plan.js.
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
-import { CheckCircle, dimText, inputStyle } from './ui.jsx';
+import { CheckCircle, UndoBar, dimText, inputStyle } from './ui.jsx';
 import { dayIndex, emptyPlan, groceryTotal, hasPlan, planFromFile, planFromText, planToFile, priceOf, splitExercise, toggleTarget } from '../lib/plan.js';
 import { saveJsonFile } from '../lib/backup.js';
 import { uid } from '../lib/utils.js';
@@ -35,6 +35,22 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
   const [pasteText, setPasteText] = useState('');
   const [msg, setMsg] = useState('');
   const fileRef = useRef(null);
+  // Delete plan: gone at once, with a few seconds to Undo (like deleting a habit).
+  const [deleted, setDeleted] = useState(null);
+  const undoTimer = useRef(null);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  function deletePlan() {
+    setDeleted(plan);
+    onChange({ ...emptyPlan() });
+    setMsg('');
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setDeleted(null), 6000);
+  }
+  function undoDelete() {
+    clearTimeout(undoTimer.current);
+    if (deleted) onChange(deleted);
+    setDeleted(null);
+  }
 
   useEffect(() => {
     // Leaving the field first makes it save what was typed (the edit boxes save when you leave them).
@@ -289,7 +305,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
                   <button onClick={() => setPasting(true)} className="text-sm px-3 py-2" style={{ borderRadius: 12, ...inputStyle }}>Paste a new plan</button>
                   <button onClick={() => fileRef.current && fileRef.current.click()} className="text-sm px-3 py-2" style={{ borderRadius: 12, ...inputStyle }}>Open a plan file</button>
                   <button onClick={share} className="text-sm px-3 py-2" style={{ borderRadius: 12, ...inputStyle }}>Share plan</button>
-                  <button onClick={() => { if (window.confirm('Delete this plan?')) { onChange({ ...emptyPlan() }); setMsg('Plan deleted.'); } }}
+                  <button onClick={deletePlan} data-testid="plan-delete"
                     className="text-sm px-3 py-2" style={{ ...dimText, background: 'transparent' }}>Delete plan</button>
                 </div>
               )}
@@ -297,6 +313,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
           )}
         </div>
       </div>
+      {deleted && <UndoBar label="Plan deleted" onUndo={undoDelete} testid="plan-undo" />}
     </div>
   );
 }

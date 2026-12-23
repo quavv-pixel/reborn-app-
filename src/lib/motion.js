@@ -72,11 +72,25 @@ export function tabIn(el, dir = 1) {
 }
 
 // Count from one number to another (the ring and its percent move together).
-export function countTo(from, to, onUpdate) {
-  const animate = getAnimate();
-  if (!animate || from === to) { onUpdate(to); return null; }
+// Counts a number up (or down) over ~0.45 s. Uses requestAnimationFrame, not
+// Motion: the 'motion/mini' build only animates elements, so animate(0, 7) never
+// moved and the number stayed stuck at 0. Always ends exactly on `to`.
+export function countTo(from, to, onUpdate, duration = 450) {
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null;
+  if (reducedMotion() || !raf || from === to) { onUpdate(to); return null; }
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const start = now();
+  let stopped = false;
   onUpdate(from);
-  return animate(from, to, { duration: 0.45, ease: [0.2, 0.8, 0.2, 1], onUpdate });
+  const step = () => {
+    if (stopped) return;
+    const t = Math.min(1, (now() - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);            // ease-out
+    onUpdate(t >= 1 ? to : from + (to - from) * eased);
+    if (t < 1) raf(step);
+  };
+  raf(step);
+  return { stop() { stopped = true; } };
 }
 
 // --- React hooks -------------------------------------------------------------

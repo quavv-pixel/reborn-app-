@@ -47,7 +47,7 @@ try {
   await page.getByPlaceholder('Password', { exact: true }).fill('pw');
   await page.getByRole('button', { name: 'Unlock' }).click();
   await page.getByTitle('Switch profile').waitFor({ timeout: 8000 });
-  if (await page.getByTestId('guide-tour').isVisible({ timeout: 1500 }).catch(() => false)) {
+  if (await page.getByTestId('guide-tour').waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
     await page.getByTestId('guide').getByRole('button', { name: 'Skip' }).click();
   }
   await page.locator('button', { hasText: 'Routine' }).last().click();

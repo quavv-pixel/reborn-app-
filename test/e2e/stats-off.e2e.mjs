@@ -44,7 +44,9 @@ try {
   await page.getByPlaceholder('Confirm password').fill('pw');
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByTitle('Switch profile').waitFor();
-  if (await page.getByTestId('guide-tour').isVisible({ timeout: 5000 }).catch(() => false)) {
+  // isVisible() never waits (its timeout is ignored), so on a slow machine the
+  // tour appeared just after this check and then blocked the Routine tap. Wait for it.
+  if (await page.getByTestId('guide-tour').waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) {
     await page.getByTestId('guide').getByRole('button', { name: 'Skip' }).click();
   }
   await page.locator('button', { hasText: 'Routine' }).last().click();

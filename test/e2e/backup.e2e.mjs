@@ -39,7 +39,7 @@ async function unlock(page, name, pw) {
 async function isIn(page) {
   const ok = await page.getByTitle('Switch profile').waitFor({ timeout: 6000 }).then(() => true, () => false);
   // A restored profile may show the welcome tour first; close it.
-  if (ok && await page.getByTestId('guide-tour').isVisible({ timeout: 1500 }).catch(() => false)) {
+  if (ok && await page.getByTestId('guide-tour').waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
     await page.getByTestId('guide').getByRole('button', { name: 'Skip' }).click();
     await page.getByTestId('guide').waitFor({ state: 'detached' });
   }

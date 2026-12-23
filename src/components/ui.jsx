@@ -13,23 +13,31 @@ export const dimText = { color: 'var(--dim)' };
 // tappable area is a full 44×44, the size a thumb can hit reliably.
 export const ICON_BTN = { minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', margin: '-8px -6px' };
 
-// A plain card: solid color, thin border, rounded corners. (The old version
-// used see-through "glass" with a blur, which older phones can't draw.)
+// A card. A gentle top-to-bottom gradient, a thin border, and a hairline of
+// light along the top edge: on a black screen that one line is what makes a
+// card look like an object instead of a painted rectangle. (No blur — older
+// phones can't draw it.)
 export function glassCard(radius = 18) {
   return {
-    background: 'var(--panel)',
+    background: 'linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 62%)',
     border: '1px solid var(--border)',
     borderRadius: radius,
-    boxShadow: 'var(--shadow)',
+    boxShadow: 'inset 0 1px 0 var(--hairline), var(--shadow)',
   };
 }
 
-export function Panel({ title, children, right, hint }) {
+// The gold bar/ring fill: real metal, not flat paint.
+export const GOLD_FILL = 'linear-gradient(90deg, var(--gold-deep) 0%, var(--gold) 55%, var(--gold-light) 100%)';
+
+export function Panel({ title, children, right, hint, icon: Icon }) {
   return (
     <section className="mb-3 p-4" style={glassCard(20)}>
       {(title || right) && (
         <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="text-lg font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.01em' }}>{title}</h2>
+          <h2 className="text-lg font-bold flex items-center gap-2 min-w-0" style={{ color: 'var(--text)', letterSpacing: '-0.015em' }}>
+            {Icon && <span className="chip-icon" aria-hidden="true"><Icon size={15} /></span>}
+            <span className="truncate">{title}</span>
+          </h2>
           {right}
         </div>
       )}
@@ -94,9 +102,9 @@ export function NavCard({ icon: Icon, title, subtitle, onClick, divider }) {
 export function ProgressBar({ value, max }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
-    <div style={{ height: 8, background: 'var(--field)', borderRadius: 999, overflow: 'hidden' }}
+    <div style={{ height: 8, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.45)' }}
       role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--accent-soft), var(--accent) 40%)', borderRadius: 999, transition: 'width 400ms cubic-bezier(.2,.9,.3,1.2)' }} />
+      <div style={{ width: `${pct}%`, height: '100%', background: GOLD_FILL, borderRadius: 999, transition: 'width 400ms cubic-bezier(.2,.9,.3,1.2)', boxShadow: pct > 0 ? '0 0 10px var(--glow-soft)' : 'none' }} />
     </div>
   );
 }
@@ -240,16 +248,17 @@ export function BottomNav({ tab, setTab }) {
             key={id}
             onClick={() => setTab(id)}
             className="flex flex-col items-center gap-0.5 pt-1.5 pb-1"
-            style={{ borderRadius: 0, color: tab === id ? `var(--c-${id})` : 'var(--dim)', background: 'transparent' }}
+            style={{ borderRadius: 0, color: tab === id ? 'var(--accent)' : 'var(--dim)', background: 'transparent' }}
             aria-current={tab === id ? 'page' : undefined}
           >
-            {/* Each tab has its own color; the open one sits in a soft pill. */}
-            <span className="flex items-center justify-center" style={{
-              width: 52, height: 30, borderRadius: 999,
-              background: tab === id ? `var(--c-${id}-soft)` : 'transparent',
-              transition: 'background-color .2s ease',
+            {/* The open tab sits in a filled gold pill: one glance tells you where you are. */}
+            <span className="flex items-center justify-center nav-pill" style={{
+              width: 56, height: 32, borderRadius: 999,
+              background: tab === id ? GOLD_FILL : 'transparent',
+              color: tab === id ? 'var(--on-accent)' : 'inherit',
+              boxShadow: tab === id ? '0 2px 10px var(--glow-soft)' : 'none',
             }}>
-              <Icon size={21} strokeWidth={tab === id ? 2.5 : 1.9} />
+              <Icon size={20} strokeWidth={tab === id ? 2.4 : 1.9} />
             </span>
             <span className="text-[12px]" style={{ fontWeight: tab === id ? 800 : 600 }}>{label}</span>
           </button>

@@ -86,15 +86,25 @@ const MAX_HABITS = 6;
 
 // Today's progress ring in the Home color. It fills and counts up with Motion
 // (nothing moves for people who chose "Reduce motion"; it just shows the number).
-function Ring({ pct, size = 72 }) {
-  const r = (size - 9) / 2, c = 2 * Math.PI * r;
+function Ring({ pct, size = 86 }) {
+  const stroke = 9;
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const { circle, label } = useRingMotion(pct, c);
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
-      <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0"
+      style={{ filter: pct > 0 ? 'drop-shadow(0 0 10px var(--glow-soft))' : undefined }}>
+      <defs>
+        {/* The ring is drawn in gold metal: dark at the start, bright at the end. */}
+        <linearGradient id="ringGold" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="var(--gold-deep)" />
+          <stop offset="55%" stopColor="var(--gold)" />
+          <stop offset="100%" stopColor="var(--gold-light)" />
+        </linearGradient>
+      </defs>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth={stroke} />
+      <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#ringGold)" strokeWidth={stroke} strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }} />
+      <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 19, fontWeight: 800, fill: 'var(--text)', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }} />
     </svg>
   );
 }
@@ -304,13 +314,16 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
 
       {/* 1. Greeting */}
       {/* The greeting card: a soft wash of the Home color, nothing loud. */}
-      <div className="relative overflow-hidden mb-3 p-4" data-testid="home-hero"
-        style={{ background: 'linear-gradient(135deg, var(--accent-soft) 0%, var(--panel) 85%)', border: '1px solid var(--border)', borderRadius: 22, boxShadow: 'var(--shadow)' }}>
+      <div className="relative overflow-hidden mb-3 p-4 pt-[18px]" data-testid="home-hero"
+        style={{
+          background: 'radial-gradient(120% 90% at 100% 0%, var(--glow-soft) 0%, rgba(0,0,0,0) 58%), linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 70%)',
+          border: '1px solid var(--border)', borderRadius: 24, boxShadow: 'inset 0 1px 0 var(--hairline), var(--shadow)',
+        }}>
         <div className="flex items-center justify-between gap-3">
           <div className="relative min-w-0">
-            <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
-            <p className="text-sm mt-0.5" style={dimText}>{status}</p>
+            <p className="text-[11px] font-bold uppercase" style={{ ...dimText, letterSpacing: '0.12em' }}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            <h1 className="font-display font-extrabold leading-[1.12] mt-1" style={{ fontSize: '1.6rem', letterSpacing: '-0.025em', overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
+            <p className="text-sm mt-1" style={dimText}>{status}</p>
           </div>
           <div className="relative"><Ring pct={pct} /></div>
         </div>

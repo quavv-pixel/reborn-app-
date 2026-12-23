@@ -9,7 +9,7 @@ import { markSvg } from '../src/lib/logoMark.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const res = `${root}android/app/src/main/res`;
-const BG = '#0E0E10'; // the app's background
+const BG = '#0A0A0C'; // the app's background
 
 const pngSize = f => { const b = readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
 

@@ -2,12 +2,12 @@
   "appId": "com.rebornlife.app",
   "appName": "REBORN",
   "webDir": "dist",
-  "backgroundColor": "#0E0E10",
+  "backgroundColor": "#0A0A0C",
   "android": {
-    "backgroundColor": "#0E0E10"
+    "backgroundColor": "#0A0A0C"
   },
   "ios": {
-    "backgroundColor": "#0E0E10",
+    "backgroundColor": "#0A0A0C",
     "contentInset": "never"
   },
   "plugins": {

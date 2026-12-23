@@ -5,17 +5,29 @@ import StatsSwitch from './StatsSwitch.jsx';
 import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
+import { Dumbbell, ListChecks, Wallet } from 'lucide-react';
 import { isNativeApp, legalUrl } from '../platform.js';
 
 export default function ProfilePicker({ confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmImportLocked, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
-      <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(120% 40% at 50% -5%, rgba(212,168,75,.10), transparent 70%), var(--bg)', color: 'var(--text)' }}>
+      <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(130% 46% at 50% -6%, var(--glow-soft), transparent 72%), var(--bg)', color: 'var(--text)' }}>
         <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 32px))' }}>
           <LogoMark size={72} />
           <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>
           <p className="text-sm mt-1.5 font-semibold" style={dimText}>Every day is a fresh start.</p>
+          {/* What the app is, in one glance, before anyone signs in. */}
+          {pickerMode === 'list' && (
+            <div className="flex gap-2 mt-4" aria-hidden="true">
+              {[[ListChecks, 'Habits'], [Dumbbell, 'Gym'], [Wallet, 'Money']].map(([Icon, label]) => (
+                <span key={label} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
+                  style={{ background: 'var(--field)', border: '1px solid var(--border)', borderRadius: 999, color: 'var(--dim)' }}>
+                  <Icon size={13} style={{ color: 'var(--accent)' }} />{label}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex-1 w-full max-w-sm mx-auto px-4 pt-6" style={{ paddingBottom: 'max(40px, env(safe-area-inset-bottom))' }}>

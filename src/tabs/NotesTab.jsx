@@ -75,8 +75,8 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
         </button>
       )}
       <div className="flex items-center gap-1 mt-2">
-        <span className="text-[11px] font-medium px-2 py-0.5" style={{ background: 'var(--field)', color: noteTagColor(nt.tag), borderRadius: 999 }}>{nt.tag}</span>
-        <span className="text-[11px] flex-1" style={dimText}>{when}</span>
+        <span className="text-[12px] font-medium px-2 py-0.5" style={{ background: 'var(--field)', color: noteTagColor(nt.tag), borderRadius: 999 }}>{nt.tag}</span>
+        <span className="text-[12px] flex-1" style={dimText}>{when}</span>
         <button onClick={onPin} aria-label={nt.pinned ? 'Unpin note' : 'Pin note'} aria-pressed={!!nt.pinned} style={ICON_BTN}>
           <Pin size={15} color={nt.pinned ? 'var(--accent)' : 'var(--dim)'} fill={nt.pinned ? 'var(--accent)' : 'none'} />
         </button>
@@ -173,7 +173,7 @@ export default function NotesTab({ addNote, deleteNote, restoreNote, updateNote,
         ) : (
           groups.map(({ g, list }) => (
             <div key={g} className="mb-3" data-testid={`notes-group-${g}`}>
-              <p className="text-[11px] font-semibold uppercase mb-1.5 px-1" style={{ ...dimText, letterSpacing: 1.2 }}>{g} · {list.length}</p>
+              <p className="text-[12px] font-semibold uppercase mb-1.5 px-1" style={{ ...dimText, letterSpacing: 1.2 }}>{g} · {list.length}</p>
               <ul className="space-y-2">
                 {list.map(nt => (
                   <NoteCard key={nt.id} nt={nt} today={today}

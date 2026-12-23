@@ -111,7 +111,7 @@ export default function RestTimer({ end, length, onAdjust, onStop, onPickLength,
         </div>
         {picking && !done && (
           <div className="flex items-center gap-1.5 px-4 pb-2 flex-wrap" role="group" aria-label="Rest length">
-            <span className="text-[11px] mr-1" style={{ color: 'var(--dim)' }}>Rest length:</span>
+            <span className="text-[12px] mr-1" style={{ color: 'var(--dim)' }}>Rest length:</span>
             {REST_CHOICES.map(s => (
               <button key={s} type="button" onClick={() => { setPicking(false); onPickLength(s); }}
                 aria-pressed={s === length} className="text-xs px-2.5 py-1"

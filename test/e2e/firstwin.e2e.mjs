@@ -73,8 +73,17 @@ try {
     && /Nice\. Tap the circle when you’ve done it and watch the ring move\./.test(await page.getByTestId('first-habit-hint').innerText()));
   await page.getByRole('button', { name: 'Done today: Drink a glass of water' }).click();
   await page.getByTestId('first-tick-toast').waitFor({ timeout: 3000 });
+  // The big "days shown up" number on Your week must move without a reload
+  // (it used to stay at 0: Motion's mini animate can't count numbers).
+  await page.waitForTimeout(1500);
+  check('Your week: the big number goes to 1 right after the first tick (no reload)',
+    (await page.getByTestId('week-days-shown').locator('span').first().innerText()).trim() === '1');
   check('the first tick shows "First one done. Your ring just moved."', /First one done\. Your ring just moved\./.test(await page.getByTestId('first-tick-toast').innerText()));
   check('the ring reads 33% after one of three', await page.getByRole('img', { name: '33% of today done' }).isVisible());
+  // What the eye sees, not just the screen-reader label (the painted % used to stay at 0%).
+  check('the ring SHOWS 33% on screen (painted number, not only the label)',
+    await page.getByRole('img', { name: '33% of today done' }).first()
+      .evaluate(el => /\b33%/.test((el.parentElement || el).textContent)));
   await page.waitForTimeout(4400);
   check('the toast goes away by itself after 4 seconds', (await page.getByTestId('first-tick-toast').count()) === 0);
   await page.getByRole('button', { name: 'Done today: Drink a glass of water' }).click();

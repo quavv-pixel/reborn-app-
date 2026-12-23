@@ -5,7 +5,7 @@
 // Stats use recent windows (last 2–4 weeks), so they rise when you show up
 // and slowly drift down when you don't, like form in a sports game.
 import { localDateStr, addDays } from './utils.js';
-import { currentStreak } from './progress.js';
+import { bounceDays, currentStreak } from './progress.js';
 import { recordTimeline } from './gymStats.js';
 import { muscleForExercise } from './constants.js';
 
@@ -121,6 +121,7 @@ export function computeBadges({ routine, gym, budget, notes }, today = localDate
     { id: 'bank-builder', name: 'Bank Builder', group: 'Money', what: 'dollars saved', value: saved, steps: [500, 1000, 5000, 10000] },
     { id: 'journal', name: 'Journal Keeper', group: 'Mind', what: 'notes written', value: (notes || []).length, steps: [5, 25, 100, 250] },
     { id: 'self-aware', name: 'Self-Aware', group: 'Mind', what: 'days you logged your mood', value: Object.keys(routine.moodLog || {}).length, steps: [7, 30, 90, 365] },
+    { id: 'bounced-back', name: 'Bounced Back', group: 'Streaks', what: 'comebacks after a missed day', value: bounceDays(routine, today).length, steps: [1, 5, 15, 30] },
   ];
   return list.map(b => {
     const tier = b.steps.filter(s => b.value >= s).length; // 0 = locked

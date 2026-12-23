@@ -23,13 +23,13 @@ function Card({ children, testid }) {
 }
 
 function Label({ children }) {
-  return <p className="text-[11px] font-semibold uppercase" style={{ ...dimText, letterSpacing: 1.2 }}>{children}</p>;
+  return <p className="text-[12px] font-semibold uppercase" style={{ ...dimText, letterSpacing: 1.2 }}>{children}</p>;
 }
 
 function MiniStat({ label, value, tone }) {
   return (
     <div className="flex-1 min-w-0 px-2.5 py-2" style={{ background: 'var(--field)', borderRadius: 12 }}>
-      <p className="text-[11px]" style={dimText}>{label}</p>
+      <p className="text-[12px]" style={dimText}>{label}</p>
       <p className="text-sm font-semibold truncate" style={{ color: tone || 'var(--text)' }}>{value}</p>
     </div>
   );
@@ -236,7 +236,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
                   <span className="min-w-0 text-sm truncate" style={{ flex: saving ? '0 1 auto' : '1 1 0%', color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>
                     {l.category}
                   </span>
-                  {saving && <span className="text-[10px] font-semibold px-1.5 py-0.5 flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 6 }}>→ goal</span>}
+                  {saving && <span className="text-[12px] font-semibold px-1.5 py-0.5 flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 6 }}>→ goal</span>}
                   <span className="text-sm font-medium ml-auto" style={{ color: done ? 'var(--dim)' : 'var(--text)' }}>{fmtMoney(l.amount)}</span>
                 </>
               )}
@@ -269,7 +269,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
           <MiniStat label={left < 0 ? 'Over by' : 'Left over'} value={fmtMoney(Math.abs(left))} tone={left < 0 ? 'var(--danger)' : 'var(--accent)'} />
         </div>
       )}
-      {!isEmpty && <p className="text-[11px] mt-2 text-center" style={dimText}>Ticks reset every Monday.</p>}
+      {!isEmpty && <p className="text-[12px] mt-2 text-center" style={dimText}>Ticks reset every Monday.</p>}
     </Card>
   );
 }
@@ -295,7 +295,7 @@ function RhythmCard({ goal, today }) {
           </div>
         ))}
       </div>
-      <div className="flex justify-between text-[10px] mt-1" style={dimText}>
+      <div className="flex justify-between text-[12px] mt-1" style={dimText}>
         <span>{shortDate(weeks[0].week)}</span><span>This week</span>
       </div>
     </Card>

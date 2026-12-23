@@ -18,7 +18,7 @@ export default function TabTip({ tab, onDismiss, onMore }) {
       <ol className="space-y-1 mb-3">
         {tip.steps.map((s, i) => (
           <li key={s} className="flex gap-2 text-sm">
-            <span className="flex-shrink-0 text-[11px] font-bold flex items-center justify-center" style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--accent)', color: 'var(--on-accent)', marginTop: 1 }}>{i + 1}</span>
+            <span className="flex-shrink-0 text-[12px] font-bold flex items-center justify-center" style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--accent)', color: 'var(--on-accent)', marginTop: 1 }}>{i + 1}</span>
             <span>{s}</span>
           </li>
         ))}

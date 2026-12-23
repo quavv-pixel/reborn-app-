@@ -148,7 +148,7 @@ export default function GymBook({ onPick, workouts = [], favorites = [], onToggl
               style={{ background: 'var(--field)', border: '1px solid var(--border)', borderRadius: RADIUS_SM }}>
               <ExerciseFigure slug={e.slug} size={72} label={e.name} />
               <span className="text-xs mt-1 leading-tight">{isFav(e) ? '⭐ ' : ''}{e.name}</span>
-              <span className="text-[10px] mt-0.5" style={dimText}>{e.muscle}</span>
+              <span className="text-[12px] mt-0.5" style={dimText}>{e.muscle}</span>
             </button>
           ))}
         </div>
@@ -166,7 +166,7 @@ export default function GymBook({ onPick, workouts = [], favorites = [], onToggl
 
 function Tag({ children, accent }) {
   return (
-    <span className="text-[11px] px-2 py-0.5" style={{
+    <span className="text-[12px] px-2 py-0.5" style={{
       fontFamily: MONO, borderRadius: 999,
       border: `1px solid ${accent ? 'var(--accent)' : 'var(--border)'}`,
       color: accent ? 'var(--accent)' : 'var(--dim)',
@@ -176,7 +176,7 @@ function Tag({ children, accent }) {
 
 export function Credit({ source }) {
   return (
-    <p className="text-[10px] mt-3" style={dimText}>
+    <p className="text-[12px] mt-3" style={dimText}>
       {ATTRIBUTION.text} · <a href={ATTRIBUTION.licenseUrl} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>{ATTRIBUTION.license}</a>
       {' · '}<a href={source || ATTRIBUTION.sourceUrl} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>source</a>
     </p>

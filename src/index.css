@@ -39,6 +39,14 @@
   --brand-ink: #E2C27A;
   --brand-metal: linear-gradient(90deg, #F2F3F6 0%, #B9BBC3 45%, #E7C873 70%, #C9A04A 100%);
 
+  /* Gold glow: for the "this is a win" moments only (milestones, the streak
+     flame, big weekly numbers). Use as `box-shadow: 0 0 12px var(--glow)`. */
+  --glow: rgba(212, 168, 75, 0.40);
+  --glow-soft: rgba(212, 168, 75, 0.16);
+  --glow-strong: rgba(212, 168, 75, 0.55);
+  --gold-light: #F6DD92;               /* the bright and dark ends of the gold metal */
+  --gold-deep: #9C7428;
+
   --c-home: var(--gold);    --c-home-soft: var(--gold-soft);
   --c-gym: var(--gold);     --c-gym-soft: var(--gold-soft);
   --c-routine: var(--gold); --c-routine-soft: var(--gold-soft);
@@ -59,7 +67,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-weight: 500;
+  font-weight: 400;                    /* Nunito Regular for body text; headings and labels set their own */
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;  /* numbers line up in lists */
@@ -68,6 +76,12 @@ html, body {
 /* Headings and big numbers use the sporty display font. */
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .text-xl, .text-2xl, .text-3xl, .text-4xl { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+/* Type hierarchy (phone): the page title is the heaviest, section titles are one
+   step above body text, body is Nunito Regular. The compound selectors are on
+   purpose: they beat Tailwind's single-class sizes without !important. */
+h1.font-bold { font-weight: 800; }
+h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 
 /* The REBORN wordmark: silver flowing into gold. Brighter metals at night,
    deeper ones by day so it stays readable on the light background. */
@@ -163,3 +177,59 @@ html:has(.app-shell), html:has(.app-shell) body {
 .app-header button { position: relative; }
 .app-header button::after { content: ''; position: absolute; inset: -4px; }
 @media (min-width: 768px) { .app-header nav button::after { display: none; } }
+
+/* ==========================================================================
+   Celebration kit: big, quick, gold. Every animation is 0.2–0.6s (the glow
+   breathing is the one slow loop) and is switched off by "Reduce motion"
+   (rule near the top). Elements are fully visible without the animation:
+   the "from" state only exists inside the keyframes.
+   ========================================================================== */
+
+/* Heavy display type for the numbers and titles that should feel big. */
+.font-black-display { font-family: var(--font-display); font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+.font-bold-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.015em; }
+
+/* Gold metal text for big numbers (falls back to flat gold). */
+.gold-text {
+  color: var(--brand-ink);
+  /* A little side room: tight letter-spacing makes the text box a hair narrower
+     than the glyphs, and background-clip would cut the last digit's edge. */
+  padding: 0 .08em; margin: 0 -.08em;
+  background: var(--brand-gradient);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Scale-bounce: 1 -> 1.2 -> 1 over 0.6s (it grows in from small first). */
+@keyframes bounceIn { 0% { scale: .5; opacity: 0; } 50% { scale: 1.2; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+.bounce-in { animation: bounceIn .6s cubic-bezier(.3, .7, .3, 1) both; }
+
+/* "Bounced back" toast: a quick flip-style pop, 1 -> .8 -> 1.2 -> 1. */
+@keyframes flipPop { 0% { scale: 1; opacity: 0; } 25% { scale: .8; opacity: 1; } 70% { scale: 1.2; } 100% { scale: 1; opacity: 1; } }
+.flip-pop { animation: flipPop .5s ease-out both; }
+
+/* Stagger: children fade up one after another (set style="--i: n"). */
+@keyframes fadeUp { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+.stagger { animation: fadeUp .3s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+/* A soft gold halo that slowly breathes behind a big moment. */
+@keyframes glowBreathe { 0%, 100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
+.glow-halo { animation: glowBreathe 2.6s ease-in-out infinite; }
+
+/* The streak flame: a round gold-tinted badge that glows. */
+.flame-orb {
+  width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent);
+  box-shadow: 0 0 12px var(--glow);
+}
+
+/* Full-screen milestone: black with a gold glow rising behind the number. */
+.milestone-screen {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  text-align: center; overflow-y: auto;
+  background: radial-gradient(ellipse 90% 55% at 50% 34%, var(--glow-strong) 0%, var(--glow-soft) 45%, transparent 75%), var(--bg);
+}
+

@@ -59,7 +59,7 @@ export function Meter({ label, value, max, displayValue, displayMax }) {
   return (
     <div className="p-3 min-w-0" style={glassCard(14)}>
       <div className="flex items-center justify-between gap-1 mb-1">
-        <span className="text-[11px] truncate" style={dimText}>{label}</span>
+        <span className="text-[12px] truncate" style={dimText}>{label}</span>
         <svg width={size} height={size} className="flex-shrink-0" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth={stroke} />
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth={stroke}
@@ -67,7 +67,7 @@ export function Meter({ label, value, max, displayValue, displayMax }) {
         </svg>
       </div>
       <div className="text-lg font-bold font-display leading-tight truncate">{displayValue !== undefined ? displayValue : value}</div>
-      <div className="text-[11px] truncate" style={dimText}>of {displayMax !== undefined ? displayMax : max}</div>
+      <div className="text-[12px] truncate" style={dimText}>of {displayMax !== undefined ? displayMax : max}</div>
     </div>
   );
 }
@@ -140,7 +140,7 @@ export function StreakBadge({ streak = 0, best = 0, unit = 'days' }) {
   return (
     <span className="text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap" data-testid="streak-badge"
       style={{ visibility: show ? 'visible' : 'hidden' }} title={show ? label : undefined} role={show ? "img" : undefined} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
-      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block' }}>🔥{streak}{wk}</span>}
+      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block', fontWeight: 700, filter: streak >= 3 ? 'drop-shadow(0 0 6px var(--glow))' : undefined }}>🔥{streak}{wk}</span>}
       {bestText && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>{bestText}{bestText.startsWith('Best') ? wk : ''}</span>}
     </span>
   );
@@ -201,9 +201,9 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
               aria-label={`Your build, OVR ${ovr}`} title="Your build"
               className="text-sm font-bold flex items-center gap-1 px-3"
               style={{ height: 36, background: 'var(--field)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
-              <span className="text-[10px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
-              {ovrChange > 0 && <span className="text-[10px]" style={{ color: 'var(--good)' }} aria-hidden="true">▲</span>}
-              {ovrChange < 0 && <span className="text-[10px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
+              <span className="text-[12px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
+              {ovrChange > 0 && <span className="text-[12px]" style={{ color: 'var(--good)' }} aria-hidden="true">▲</span>}
+              {ovrChange < 0 && <span className="text-[12px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}
           <button onClick={onSwitchProfile} title="Switch profile" aria-label={`Switch profile (${profile})`}
@@ -251,7 +251,7 @@ export function BottomNav({ tab, setTab }) {
             }}>
               <Icon size={21} strokeWidth={tab === id ? 2.5 : 1.9} />
             </span>
-            <span className="text-[11px]" style={{ fontWeight: tab === id ? 800 : 600 }}>{label}</span>
+            <span className="text-[12px]" style={{ fontWeight: tab === id ? 800 : 600 }}>{label}</span>
           </button>
         ))}
       </div>

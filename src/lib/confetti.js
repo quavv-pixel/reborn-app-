@@ -2,14 +2,17 @@
 // Plain DOM + the Web Animations API: no library, nothing to download.
 // Does nothing for people who asked their phone for less motion.
 const COLORS = ['#A79DDB', '#D98FA3', '#E0A27F', '#E8CF8A', '#86C0A1', '#8DB6D2'];
+// Black & gold bursts for the big milestones (gold shades with a little silver).
+const GOLD = ['#D4A84B', '#F6DD92', '#E2C27A', '#9C7428', '#ECECEF', '#A9ABB3'];
 
-export function celebrate({ count = 45, originY = 0.35 } = {}) {
+export function celebrate({ count = 45, originY = 0.35, gold = false, zIndex = 60 } = {}) {
+  const palette = gold ? GOLD : COLORS;
   if (typeof document === 'undefined' || !document.body || !document.body.animate) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');
   layer.setAttribute('aria-hidden', 'true');
   layer.dataset.confetti = '';
-  Object.assign(layer.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '60', overflow: 'hidden' });
+  Object.assign(layer.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: String(zIndex), overflow: 'hidden' });
   document.body.appendChild(layer);
   const w = window.innerWidth, h = window.innerHeight;
   let longest = 0;
@@ -20,7 +23,7 @@ export function celebrate({ count = 45, originY = 0.35 } = {}) {
     Object.assign(p.style, {
       position: 'absolute', left: `${w / 2}px`, top: `${h * originY}px`,
       width: `${size}px`, height: `${round ? size : size * 0.45}px`,
-      background: COLORS[i % COLORS.length], borderRadius: round ? '50%' : '2px',
+      background: palette[i % palette.length], borderRadius: round ? '50%' : '2px',
     });
     layer.appendChild(p);
     const angle = Math.random() * Math.PI * 2;

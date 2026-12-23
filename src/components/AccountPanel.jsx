@@ -93,7 +93,7 @@ export default function AccountPanel() {
             style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Upgrade to Pro</a>
         )}
         {s.status === 'needs-payment' && upgrade && (
-          <p className="text-[11px] -mt-1 mb-3 text-center" style={dimText}>
+          <p className="text-[12px] -mt-1 mb-3 text-center" style={dimText}>
             You'll see the full price before you pay. Cancel any time.{' '}
             <a href={`${import.meta.env.BASE_URL}refund.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Refund policy</a>
           </p>

@@ -51,7 +51,7 @@ function Stat({ value, label }) {
   return (
     <div className="flex-1 text-center py-2" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
       <div className="text-lg font-bold leading-tight">{value}</div>
-      <div className="text-[11px]" style={dimText}>{label}</div>
+      <div className="text-[12px]" style={dimText}>{label}</div>
     </div>
   );
 }
@@ -97,8 +97,8 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               {gym.split.map((s, i) => (
                 <label key={s.day} className="flex flex-col items-center gap-1 p-1"
                   style={{ border: `1px solid ${i === todayIdx ? 'var(--accent)' : 'var(--border)'}`, borderRadius: RADIUS_SM }}>
-                  <span className="text-[10px] uppercase" style={{ color: i === todayIdx ? 'var(--accent)' : 'var(--dim)' }}>{s.day}</span>
-                  <input className="w-full bg-transparent text-[11px] text-center focus:outline-none" value={s.type}
+                  <span className="text-[12px] uppercase" style={{ color: i === todayIdx ? 'var(--accent)' : 'var(--dim)' }}>{s.day}</span>
+                  <input className="w-full bg-transparent text-[12px] text-center focus:outline-none" value={s.type}
                     onChange={e => updateSplitDay(i, e.target.value)} aria-label={`${s.day} workout`} />
                 </label>
               ))}
@@ -223,7 +223,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               : [['lb', gWeight, setGWeight, '135'], ['reps', gReps, setGReps, '10'], ['sets', gSets, setGSets, '3']]
             ).map(([label, value, set, ph]) => (
               <label key={label} className="flex-1 min-w-0">
-                <span className="text-[10px] block mb-0.5" style={dimText}>{label}</span>
+                <span className="text-[12px] block mb-0.5" style={dimText}>{label}</span>
                 <input type="number" inputMode="decimal" className="w-full text-base px-2 py-2 text-center focus:outline-none" style={{ ...inputStyle, borderRadius: RADIUS_SM }}
                   value={value} onChange={e => set(e.target.value)} placeholder={ph} />
               </label>
@@ -269,14 +269,14 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
             <p className="text-sm" style={dimText}>Log a few workouts and your progress shows up here.</p>
           ) : (
             <>
-              <p className="text-[11px] mb-1" style={dimText}>Workouts per week · last 8 weeks</p>
+              <p className="text-[12px] mb-1" style={dimText}>Workouts per week · last 8 weeks</p>
               <div className="flex items-end gap-1.5 h-16 mb-1" data-testid="weeks-chart">
                 {weeks.map(w => (
                   <div key={w.week} className="flex-1" title={`Week of ${fmtDate(w.week)}: ${w.sessions}`}
                     style={{ height: `${Math.max(6, (w.sessions / maxWeek) * 100)}%`, background: w.sessions ? 'var(--accent)' : 'var(--border)', borderRadius: 4, opacity: w.sessions ? 1 : 0.6 }} />
                 ))}
               </div>
-              <div className="flex justify-between text-[10px] mb-3" style={dimText}><span>8 weeks ago</span><span>this week</span></div>
+              <div className="flex justify-between text-[12px] mb-3" style={dimText}><span>8 weeks ago</span><span>this week</span></div>
 
               {personalBests.length > 0 && (
                 <>
@@ -315,7 +315,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
                 <div className="space-y-3 mt-3 max-h-80 overflow-y-auto" data-testid="history">
                   {workoutsByDate.map(([date, list]) => (
                     <div key={date}>
-                      <div className="text-[11px] uppercase tracking-wide mb-1" style={dimText}>{fmtDate(date)}</div>
+                      <div className="text-[12px] uppercase tracking-wide mb-1" style={dimText}>{fmtDate(date)}</div>
                       {list.map(w => (
                         <div key={w.id} className="flex items-center justify-between text-sm py-1">
                           <span>{w.exercise} <span style={dimText}>{setLine(w)}</span></span>

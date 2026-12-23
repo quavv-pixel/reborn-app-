@@ -1361,7 +1361,9 @@ export default function LifeTracker() {
         </Suspense>
       )}
       {cheer && (
-        <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', pointerEvents: 'none' }}>
+        // Sits under the Bounced back toast when both happen on the same tick
+        // (e.g. a bounce that also levels you up), instead of on top of it.
+        <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ top: `calc(env(safe-area-inset-top, 0px) + ${bounce ? 160 : 64}px)`, pointerEvents: 'none' }}>
           <div data-cheer className="px-5 py-3 text-sm text-center" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.12)', color: 'var(--text)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
             {cheer}
           </div>

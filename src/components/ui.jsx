@@ -140,7 +140,7 @@ export function StreakBadge({ streak = 0, best = 0, unit = 'days' }) {
   return (
     <span className="text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap" data-testid="streak-badge"
       style={{ visibility: show ? 'visible' : 'hidden' }} title={show ? label : undefined} role={show ? "img" : undefined} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
-      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block' }}>🔥{streak}{wk}</span>}
+      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block', fontWeight: 700, filter: streak >= 3 ? 'drop-shadow(0 0 6px var(--glow))' : undefined }}>🔥{streak}{wk}</span>}
       {bestText && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>{bestText}{bestText.startsWith('Best') ? wk : ''}</span>}
     </span>
   );

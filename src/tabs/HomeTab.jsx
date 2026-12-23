@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
-import { ChevronRight, ClipboardList, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
+import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
@@ -19,7 +19,9 @@ import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
 import { reducedMotion, riseIn, useRingMotion } from '../lib/motion.js';
-import { bestStreak } from '../lib/progress.js';
+import { bestStreak, topStreak } from '../lib/progress.js';
+import StreakFlame from '../components/StreakFlame.jsx';
+import WeekRecap from '../components/WeekRecap.jsx';
 import { hasEverTicked, pickedText, starterPicks, wantsStarters, wantsWelcomeBack, welcomeBackText, welcomeBackTitle } from '../lib/firstwin.js';
 
 // Monthly nudge to save a backup file (only when not using cloud sync).
@@ -253,6 +255,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   const savedPct = target ? Math.min(100, Math.round((saved / target) * 100)) : 0;
   const pinned = (notes || []).filter(n => n.pinned).slice(0, 3);
   const firstName = (profile || '').split(' ')[0];
+  const streak = topStreak(routine, today);
   // First minute: the starter chips stay while the person picks (they are only
   // offered to a profile that had no habits when Home opened), then a gentle
   // line, then one toast on the very first tick.
@@ -305,6 +308,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
           <p className="text-xs font-semibold" style={dimText}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
           <h1 className="text-[1.4rem] font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
           <p className="text-sm mt-0.5" style={dimText}>{status}</p>
+          {streak.current > 0 && <div className="mt-3"><StreakFlame current={streak.current} best={streak.best} /></div>}
         </div>
         <div className="relative"><Ring pct={pct} /></div>
       </div>
@@ -394,23 +398,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
       <ChallengeCard compact progress={challenge} onOpen={() => setTab('routine')} />
       <GoalRuns compact runs={runs} onOpen={() => setTab('routine')} />
 
-      {shows('week') && <Panel title="Your week" right={
-        <button onClick={shareProgress} className="flex items-center gap-1 text-xs px-2.5 py-1.5"
-          style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
-          <Share2 size={12} /> Share
-        </button>
-      }>
-        <div className="grid grid-cols-3 gap-2 text-center" data-testid="week-summary">
-          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{week.habitPct}%</div><div className="text-[11px]" style={dimText}>habits done</div></div>
-          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{week.workouts}</div><div className="text-[11px]" style={dimText}>workout days</div></div>
-          <div className="py-2" style={{ background: 'var(--field)', borderRadius: 12 }}><div className="text-lg font-bold">{fmtMoney(week.saved)}</div><div className="text-[11px]" style={dimText}>saved</div></div>
-        </div>
-        <p className="text-xs mt-3" style={dimText}>
-          {week.bestDay
-            ? `Best day: ${new Date(week.bestDay + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long' })}. Keep it going!`
-            : 'Tick a habit or log a workout and your week fills in here.'}
-        </p>
-      </Panel>}
+      {shows('week') && <WeekRecap week={week} shareProgress={shareProgress} />}
 
       {/* 5. Pinned notes + thought */}
       {pinned.length > 0 && shows('pinned') && (

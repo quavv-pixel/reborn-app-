@@ -16,7 +16,8 @@ import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './p
 import { isNativeApp } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
-import { CHALLENGES, challengeProgress, goalRunProgress, isPersonalRecord, isWeekly, lastWorkoutDay, weekSummary, weeklyProgress } from './lib/progress.js';
+import { CHALLENGES, challengeProgress, daysShownUp, goalRunProgress, isPersonalRecord, isWeekly, lastWorkoutDay, weekSummary, weeklyProgress } from './lib/progress.js';
+import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
@@ -33,6 +34,7 @@ const Guide = lazy(() => import('./components/Guide.jsx'));
 const PlanScreen = lazy(() => import('./components/PlanScreen.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
 const NotesTab = lazy(() => import('./tabs/NotesTab.jsx'));
+const Milestone = lazy(() => import('./components/Milestone.jsx'));
 
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
 const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
@@ -1188,6 +1190,25 @@ export default function LifeTracker() {
     return () => { cancelled = true; };
   }, [profile, buildOvr, buildLevel]);
 
+  // Milestones (Day 7 / 30 / 100 shown up): a full-screen moment when one more
+  // day takes you across the line. Each is shown once per profile, on this phone.
+  const [milestone, setMilestone] = useState(null);
+  const shownUp = profile && !loading ? daysShownUp(routine, gym.workouts.map(w => w.date), todayStr()) : null;
+  const shownPrev = useRef(null);
+  useEffect(() => {
+    if (shownUp == null) { shownPrev.current = null; return; }   // still loading, or no profile
+    const before = shownPrev.current;
+    shownPrev.current = shownUp;
+    if (before == null) return;                                  // first look at this profile: never a party
+    let seen = 0;
+    try { seen = Number(localStorage.getItem(milestoneKey(profile))) || 0; } catch { /* not important */ }
+    const m = crossedMilestone(before, shownUp, seen);
+    if (!m) return;
+    try { localStorage.setItem(milestoneKey(profile), String(m)); } catch { /* worst case it shows again */ }
+    setTimeout(() => setMilestone(m), 500);                      // let the tick pop first
+  }, [profile, shownUp]);
+  useEffect(() => { setMilestone(null); }, [profile]);
+
   if (!profile) {
     return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
   }
@@ -1260,9 +1281,13 @@ export default function LifeTracker() {
   const runs = (routine.runs || []).map(r => goalRunProgress(r, { budget, gym }, today));
   const week = weekSummary({ routine, gym, budget }, today);
   // Share your progress (text) with a friend or to social media.
+  async function shareMilestone() {
+    try { await navigator.share({ text: `🔥 ${milestone} days shown up on REBORN. One small tap a day adds up.` }); } catch { /* share sheet closed */ }
+  }
   async function shareProgress() {
     const lines = [
       challenge ? `${challenge.emoji} Day ${challenge.day} of ${challenge.name}` : '💪 My week on REBORN',
+      `🔥 ${week.daysShown} of 7 days shown up`,
       `✅ ${habitsToday.length}/${routine.habits.length} habits today · ${week.habitPct}% this week`,
       `🏋️ ${week.workouts} workout${week.workouts === 1 ? '' : 's'} this week`,
     ];
@@ -1299,6 +1324,12 @@ export default function LifeTracker() {
       {showGuide && (
         <Suspense fallback={null}>
           <Guide mode={showGuide} onClose={() => setShowGuide(null)} onTourDone={finishTour} onGoTo={setTab} />
+        </Suspense>
+      )}
+      {milestone && (
+        <Suspense fallback={null}>
+          <Milestone day={milestone} firstName={(profile || '').split(' ')[0]} onClose={() => setMilestone(null)}
+            onShare={typeof navigator !== 'undefined' && navigator.share ? shareMilestone : undefined} />
         </Suspense>
       )}
       {cheer && (

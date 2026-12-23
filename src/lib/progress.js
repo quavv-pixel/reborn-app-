@@ -287,11 +287,39 @@ export function weekSummary({ routine, gym, budget }, today = localDateStr(new D
   const workouts = new Set(gym.workouts.filter(w => days.includes(w.date)).map(w => w.date)).size;
   const saved = ((budget.goal && budget.goal.history) || [])
     .filter(e => days.includes(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  // "Showed up" = ticked a habit or logged a workout that day. One entry per day, oldest first.
+  const workoutDates = new Set(gym.workouts.map(w => w.date));
+  const shown = days.map(date => ({ date, shown: (routine.logs[date] || []).length > 0 || workoutDates.has(date) }));
   return {
     habitPct: possible ? Math.min(100, Math.round((done / possible) * 100)) : 0,
     habitsDone, workouts, saved,
+    daysShown: shown.filter(d => d.shown).length, shown,
     bestDay: bestCount > 0 ? bestDay : null,
+    bestCount: Math.max(bestCount, 0),
   };
+}
+
+// ---- days shown up (a number that only goes up) -----------------------------
+// Every day you ticked a habit or logged a workout counts, in a row or not.
+// A missed day never takes one away, so this is the "I keep showing up" number.
+// `workoutDays` is a list of 'YYYY-MM-DD' dates from the Gym log.
+export function daysShownUp(routine, workoutDays = [], today = localDateStr(new Date())) {
+  const days = new Set();
+  const logs = (routine && routine.logs) || {};
+  for (const d of Object.keys(logs)) if (d <= today && (logs[d] || []).length) days.add(d);
+  for (const d of workoutDays) if (d && d <= today) days.add(d);
+  return days.size;
+}
+
+// The biggest current streak across daily habits, and the best run ever on any
+// of them (weekly habits are counted in weeks, so they stay out of this).
+export function topStreak(routine, today = localDateStr(new Date())) {
+  let current = 0, best = 0;
+  for (const h of (routine.habits || []).filter(h => !isWeekly(h))) {
+    current = Math.max(current, currentStreak(h.id, routine, today));
+    best = Math.max(best, bestStreak(h.id, routine, today));
+  }
+  return { current, best: Math.max(best, current) };
 }
 
 // ---- gym: beat last time ---------------------------------------------------

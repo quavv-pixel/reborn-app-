@@ -1,0 +1,8 @@
+# Which files CodeQL should skip: things we don't write by hand
+# (installed libraries, build output, the generated phone-app projects).
+name: REBORN CodeQL config
+paths-ignore:
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - 'android/**'
+  - 'ios/**'

@@ -5,18 +5,22 @@
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
-import { useState } from 'react';
-import { CheckCircle, Panel, dimText, glassCard } from '../components/ui.jsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { fmtMoney, greeting } from '../lib/utils.js';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Share2, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
+import { isWeekly, weeklyProgress } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
 import GoalRuns from '../components/GoalRuns.jsx';
 import InstallPrompt from '../components/InstallPrompt.jsx';
 import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
+import { reducedMotion, riseIn, useRingMotion } from '../lib/motion.js';
+import { bestStreak } from '../lib/progress.js';
+import { hasEverTicked, pickedText, starterPicks, wantsStarters, wantsWelcomeBack, welcomeBackText, welcomeBackTitle } from '../lib/firstwin.js';
 
 // Monthly nudge to save a backup file (only when not using cloud sync).
 function BackupReminder({ profile, hasData, backupNow }) {
@@ -24,10 +28,22 @@ function BackupReminder({ profile, hasData, backupNow }) {
   const synced = !!cloud.user && cloud.status !== 'needs-payment';
   const [state, setState] = useState(() => loadBackupState(profile));
   const [busy, setBusy] = useState(false);
+  // The file is locked with the profile password, so "Back up now" first
+  // opens a password box, then saves.
+  const [asking, setAsking] = useState(false);
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
   if (!backupDue(state, { hasData, synced })) return null;
-  async function now() {
+  async function now(e) {
+    if (e) e.preventDefault();
+    if (!asking) { setAsking(true); setErr(''); return; }
+    if (!pw) { setErr('Type your profile password.'); return; }
     setBusy(true);
-    try { if (await backupNow()) setState(loadBackupState(profile)); } finally { setBusy(false); }
+    try {
+      const res = await backupNow(pw);
+      if (res === 'wrong-password') { setErr('Wrong password.'); return; }
+      if (res) { setPw(''); setAsking(false); setState(loadBackupState(profile)); }
+    } finally { setBusy(false); }
   }
   function later() { snoozeBackup(profile); setState(loadBackupState(profile)); }
   return (
@@ -40,13 +56,23 @@ function BackupReminder({ profile, hasData, backupNow }) {
             Everything is saved only on this phone. Save a backup file so a lost or broken phone doesn't lose it.
             {' '}Last backup: {backupAgo(state.last)}.
           </p>
-          <div className="flex gap-2 mt-3">
-            <button type="button" onClick={now} disabled={busy} className="text-sm font-semibold px-4 py-2"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, opacity: busy ? 0.6 : 1 }}>
-              {busy ? 'Saving…' : 'Back up now'}
-            </button>
-            <button type="button" onClick={later} className="text-sm px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>Later</button>
-          </div>
+          <form onSubmit={now}>
+            {asking && (
+              <>
+                <p className="text-xs mt-3 mb-1.5" style={dimText}>Your profile password locks the file, so only you can open it.</p>
+                <SecretInput autoFocus value={pw} onChange={e => { setPw(e.target.value); setErr(''); }} aria-label="Profile password for the backup"
+                  placeholder="Profile password" className="w-full text-sm px-3 py-2 focus:outline-none" style={inputStyle} />
+                {err && <p className="text-xs mt-1.5" style={{ color: 'var(--danger)' }}>{err}</p>}
+              </>
+            )}
+            <div className="flex gap-2 mt-3">
+              <button type="submit" disabled={busy} className="text-sm font-semibold px-4 py-2"
+                style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, opacity: busy ? 0.6 : 1 }}>
+                {busy ? 'Saving…' : asking ? 'Save backup' : 'Back up now'}
+              </button>
+              <button type="button" onClick={later} className="text-sm px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>Later</button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -55,16 +81,17 @@ function BackupReminder({ profile, hasData, backupNow }) {
 
 const MAX_HABITS = 6;
 
-// Today's progress ring in the Home color.
+// Today's progress ring in the Home color. It fills and counts up with Motion
+// (nothing moves for people who chose "Reduce motion"; it just shows the number).
 function Ring({ pct, size = 72 }) {
   const r = (size - 9) / 2, c = 2 * Math.PI * r;
+  const { circle, label } = useRingMotion(pct, c);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth="7" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dashoffset 500ms ease' }} />
-      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }}>{pct}%</text>
+      <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 16, fontWeight: 700, fill: 'var(--text)', fontFamily: 'var(--font-display)' }} />
     </svg>
   );
 }
@@ -106,6 +133,93 @@ function GetStarted({ steps, setTab }) {
   );
 }
 
+// "Pick 3 easy ones to start": tappable habit chips for a brand-new Home, so the
+// first tick is seconds away. The person chooses; nothing is added for them.
+// Tap a chip to add that habit (it turns into a ✓ chip); tap it again to remove it.
+function Starters({ routine, addHabit, removeHabit, setTab }) {
+  const picks = starterPicks(routine);
+  const n = picks.filter(p => p.habit).length;
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--accent)' }} data-testid="starters" aria-labelledby="starters-title">
+      <h2 id="starters-title" className="text-lg font-bold">Pick 3 easy ones to start</h2>
+      <p className="text-xs mt-0.5 mb-3" style={dimText}>Small is fine. Tap to add. You can rename or delete them any time.</p>
+      <div className="flex flex-wrap gap-2">
+        {picks.map(p => {
+          const on = !!p.habit;
+          return (
+            <button key={p.name} type="button" data-testid="starter-chip" aria-pressed={on}
+              aria-label={on ? `Added: ${p.name}` : `Add habit: ${p.name}`}
+              onClick={() => (on ? removeHabit(p.habit.id) : addHabit(p.name, p.category))}
+              className="text-sm font-medium px-3.5 inline-flex items-center gap-1.5 text-left"
+              style={{ minHeight: 44, borderRadius: 999, background: on ? 'var(--accent)' : 'var(--accent-soft)', color: on ? 'var(--on-accent)' : 'var(--accent)', border: '1px solid var(--accent)' }}>
+              <span aria-hidden="true">{on ? '✓' : '+'}</span>{p.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-3">
+        <p className="text-xs" style={dimText} aria-live="polite" data-testid="starters-count">{pickedText(n)}</p>
+        <button type="button" onClick={() => setTab('routine')} className="text-xs font-semibold px-2" style={{ color: 'var(--accent)', background: 'transparent', minHeight: 44, margin: '-12px -8px -12px 0' }}>Add my own instead</button>
+      </div>
+    </section>
+  );
+}
+
+// A small, calm toast the first time a habit is ticked (4 seconds, or tap to close).
+function FirstTickToast({ onClose }) {
+  const bar = useRef(null);
+  useEffect(() => { riseIn(bar.current); const t = setTimeout(onClose, 4000); return () => clearTimeout(t); }, [onClose]);
+  return (
+    <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + var(--rest-bar, 0px) + env(safe-area-inset-bottom, 0px))' }}>
+      <div ref={bar} role="status" data-testid="first-tick-toast" className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm"
+        style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)', maxWidth: '100%' }}>
+        <span>First one done. Your ring just moved.</span>
+        <button type="button" onClick={onClose} aria-label="Dismiss" className="text-sm font-semibold px-3 flex-shrink-0" style={{ minHeight: 44, background: 'transparent', color: 'inherit' }}>✕</button>
+      </div>
+    </div>
+  );
+}
+
+// A calm "welcome back" after 2 or more full days away: no guilt, no "you lost…".
+// It stays for the rest of that day (even after a tick) until it's dismissed.
+const wbKey = profile => `reborn:welcome-back:${profile}`;
+function loadWb(profile) { try { return JSON.parse(localStorage.getItem(wbKey(profile)) || '{}') || {}; } catch { return {}; } }
+function WelcomeBack({ profile, firstName, routine, today, workoutDays }) {
+  const [st, setSt] = useState(() => loadWb(profile));
+  const away = wantsWelcomeBack(routine, today, workoutDays);
+  const showing = st.day === today ? !st.dismissed : away;
+  useEffect(() => {
+    if (showing && st.day !== today) {
+      const next = { day: today };
+      setSt(next);
+      try { localStorage.setItem(wbKey(profile), JSON.stringify(next)); } catch { /* not important */ }
+    }
+  }, [showing, st.day, today, profile]);
+  if (!showing) return null;
+  const bestRun = Math.max(0, ...routine.habits.filter(h => !isWeekly(h)).map(h => bestStreak(h.id, routine, today)));
+  function close() {
+    const next = { day: today, dismissed: true };
+    setSt(next);
+    try { localStorage.setItem(wbKey(profile), JSON.stringify(next)); } catch { /* not important */ }
+  }
+  function goToToday() {
+    const el = document.querySelector('[data-testid="home-today"]');
+    if (el) el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
+  return (
+    <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--border)' }} data-testid="welcome-back" role="status">
+      <h2 className="text-lg font-bold">{welcomeBackTitle(firstName)}</h2>
+      <p className="text-sm mt-1" style={dimText}>{welcomeBackText(bestRun)}</p>
+      <div className="flex gap-2 mt-3">
+        <button type="button" onClick={goToToday} className="text-sm font-semibold px-4"
+          style={{ minHeight: 44, borderRadius: 12, background: 'var(--accent)', color: 'var(--on-accent)' }}>Tick one now</button>
+        <button type="button" onClick={close} className="text-sm font-semibold px-4"
+          style={{ minHeight: 44, borderRadius: 12, border: '1px solid var(--border)', color: 'var(--dim)', background: 'transparent' }}>Dismiss</button>
+      </div>
+    </section>
+  );
+}
+
 // Cards people can hide from Home ("Edit Home" at the bottom). The greeting
 // and today's habits always stay. Saved per profile, on this phone.
 const HOME_PARTS = [
@@ -122,11 +236,14 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
+export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
-  const counted = habits.filter(h => !skipped.has(h.id));
+  // A weekly habit ("4 times a week") is only due today when it's ticked or every
+  // remaining day is needed; otherwise it's optional and doesn't lower the ring.
+  const counted = habits.filter(h => !skipped.has(h.id)
+    && (!isWeekly(h) || habitsToday.includes(h.id) || weeklyProgress(h, routine, today).status === 'needs-today'));
   const doneCount = counted.filter(h => habitsToday.includes(h.id)).length;
   const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
   const mood = routine.moodLog ? routine.moodLog[today] : undefined;
@@ -136,6 +253,23 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
   const savedPct = target ? Math.min(100, Math.round((saved / target) * 100)) : 0;
   const pinned = (notes || []).filter(n => n.pinned).slice(0, 3);
   const firstName = (profile || '').split(' ')[0];
+  // First minute: the starter chips stay while the person picks (they are only
+  // offered to a profile that had no habits when Home opened), then a gentle
+  // line, then one toast on the very first tick.
+  const [pickingStarters] = useState(() => wantsStarters(routine));
+  const everTicked = hasEverTicked(routine);
+  const showStarters = pickingStarters && !everTicked;
+  const [firstToast, setFirstToast] = useState(false);
+  const wasTicked = useRef(everTicked);
+  const closeToast = useCallback(() => setFirstToast(false), []);
+  useEffect(() => {
+    if (everTicked && !wasTicked.current) {
+      let seen = false;
+      try { seen = localStorage.getItem(`reborn:first-tick:${profile}`) === '1'; localStorage.setItem(`reborn:first-tick:${profile}`, '1'); } catch { /* not important */ }
+      if (!seen) setFirstToast(true);
+    }
+    wasTicked.current = everTicked;
+  }, [everTicked, profile]);
   const [hidden, setHidden] = useState(() => loadHidden(profile));
   const [editing, setEditing] = useState(false);
   const shows = part => !hidden.includes(part);
@@ -175,7 +309,10 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
         <div className="relative"><Ring pct={pct} /></div>
       </div>
 
-      {showStart && <GetStarted steps={steps} setTab={setTab} />}
+      <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />
+      {showStarters && <Starters routine={routine} addHabit={addHabit} removeHabit={removeHabit} setTab={setTab} />}
+      {showStart && !showStarters && <GetStarted steps={steps} setTab={setTab} />}
+      {firstToast && <FirstTickToast onClose={closeToast} />}
       {backupNow && (
         <BackupReminder profile={profile} backupNow={backupNow}
           hasData={routine.habits.length > 0 || gym.workouts.length > 0 || (notes || []).length > 0 || saved > 0} />
@@ -204,6 +341,9 @@ export default function HomeTab({ backupNow, runs, challenge, week, shareProgres
           <p className="text-xs" style={dimText}>{doneCount}/{counted.length} habits done today</p>
         </div>
         {restDay && <p className="text-xs mb-1" style={{ color: 'var(--accent)' }}>😌 Rest day: your streaks are safe.</p>}
+        {!showStarters && routine.habits.length > 0 && !everTicked && (
+          <p className="text-xs mb-1" style={dimText} data-testid="first-habit-hint">Nice. Tap the circle when you’ve done it and watch the ring move.</p>
+        )}
         {habits.length === 0 && showStart ? (
           <p className="text-sm py-2" style={dimText}>Your habits show up here, ready to tick.</p>
         ) : habits.length === 0 ? (

@@ -1,0 +1,103 @@
+name: Supabase backup
+
+# Supabase's free plan keeps NO daily backups. This job makes one every night:
+#   1. dumps the database (your accounts + synced data),
+#   2. checks the dump is a real, readable file,
+#   3. locks it with a PUBLIC key (only your private key, kept by you, can open it),
+#   4. saves the locked file as a workflow artifact for 30 days.
+#
+# It does nothing (and shows a grey "skipped" note, not a red failure) until the
+# owner adds the two repository secrets below. Step-by-step: SUPABASE_BACKUP.md.
+#
+#   SUPABASE_DB_URL        database connection string ("Session pooler" one)
+#   BACKUP_AGE_PUBLIC_KEY  the public half of a key pair made by `age-keygen`
+#
+# The repo is public, so artifacts and logs can be seen by anyone. That is why the
+# file is encrypted before upload and this job never prints the connection string.
+on:
+  schedule:
+    - cron: '17 7 * * *'   # every day, 07:17 UTC
+  workflow_dispatch:       # "Run workflow" button, for the first test
+
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Must match your Supabase project's Postgres major version
+  # (Supabase -> Project Settings -> Infrastructure). Newer projects use 17.
+  PG_MAJOR: '17'
+
+jobs:
+  backup:
+    name: Back up the database (encrypted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Are the secrets set?
+        id: check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Backup skipped::Add the secrets SUPABASE_DB_URL and BACKUP_AGE_PUBLIC_KEY (see SUPABASE_BACKUP.md)."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the Postgres tools and age
+        if: steps.check.outputs.run == 'true'
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
+
+      - name: Dump, check and encrypt
+        if: steps.check.outputs.run == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          PGBIN="/usr/lib/postgresql/${PG_MAJOR}/bin"
+          STAMP="$(date -u +%Y-%m-%d)"
+          mkdir -p out
+
+          # public = REBORN's tables; auth = the accounts (emails + password hashes).
+          # The skipped auth tables only hold short-lived sign-in sessions and logs.
+          "$PGBIN/pg_dump" "$SUPABASE_DB_URL" \
+            --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth \
+            --exclude-table-data='auth.audit_log_entries' \
+            --exclude-table-data='auth.refresh_tokens' \
+            --exclude-table-data='auth.sessions' \
+            --exclude-table-data='auth.flow_state' \
+            --exclude-table-data='auth.one_time_tokens' \
+            --file="out/reborn-${STAMP}.dump"
+
+          # Is it a real dump, and does it contain our main table?
+          "$PGBIN/pg_restore" --list "out/reborn-${STAMP}.dump" > out/contents.txt
+          grep -q 'TABLE DATA public kv' out/contents.txt \
+            || { echo "::error::The dump has no public.kv data. Not saving it."; exit 1; }
+          echo "Dump OK: $(wc -c < "out/reborn-${STAMP}.dump") bytes, $(wc -l < out/contents.txt) entries"
+
+          # Lock it. Only the owner's private key can open this.
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "out/reborn-${STAMP}.dump.age" "out/reborn-${STAMP}.dump"
+          rm -f "out/reborn-${STAMP}.dump" out/contents.txt
+          ls -l out
+
+      - name: Save the locked backup (kept 30 days)
+        if: steps.check.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: reborn-backup-${{ github.run_id }}
+          path: out/*.age
+          retention-days: 30
+          if-no-files-found: error

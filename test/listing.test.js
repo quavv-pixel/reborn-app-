@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'fs';
 
-const md = readFileSync(new URL('../store/LISTING.md', import.meta.url), 'utf8');
+// Windows checkouts may turn line endings into CRLF; read the text the same either way.
+const md = readFileSync(new URL('../store/LISTING.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const field = name => {
-  const m = md.match(new RegExp(`<!-- ${name} -->\\n([\\s\\S]*?)\\n<!-- /${name} -->`));
+  const m = md.match(new RegExp(`<!-- ${name} -->\\r?\\n([\\s\\S]*?)\\r?\\n<!-- /${name} -->`));
   assert.ok(m, `missing <!-- ${name} --> section`);
   return m[1].trim();
 };

@@ -29,7 +29,7 @@ function contentSecurityPolicy() {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
-          `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://vercel.live${supabase}`,
+          `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://gateway.umami.is https://vercel.live${supabase}`,
           "frame-src https://vercel.live",
           "worker-src 'self'",
           "manifest-src 'self'",

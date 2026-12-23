@@ -5,6 +5,7 @@ import StatsSwitch from './StatsSwitch.jsx';
 import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
+import { isNativeApp, legalUrl } from '../platform.js';
 
 export default function ProfilePicker({ confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmImportLocked, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
     const [accountPassword, setAccountPassword] = useState('');
@@ -57,11 +58,11 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                   <AccountPanel />
                   <StatsSwitch />
                   <p className="text-xs mt-6 text-center" style={dimText}>
-                    <a href={`${import.meta.env.BASE_URL}privacy.html`} style={{ textDecoration: 'underline' }}>Privacy</a>
+                    <a href={legalUrl('privacy')} target={isNativeApp ? '_blank' : undefined} rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy</a>
                     {' · '}
-                    <a href={`${import.meta.env.BASE_URL}terms.html`} style={{ textDecoration: 'underline' }}>Terms</a>
-                    {' · '}
-                    <a href={`${import.meta.env.BASE_URL}refund.html`} style={{ textDecoration: 'underline' }}>Refunds</a>
+                    <a href={legalUrl('terms')} target={isNativeApp ? '_blank' : undefined} rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
+                    {/* Nothing is sold in the store app, so no refund page there. */}
+                    {!isNativeApp && <>{' · '}<a href={legalUrl('refund')} style={{ textDecoration: 'underline' }}>Refunds</a></>}
                   </p>
                 </>
               )}
@@ -162,7 +163,7 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                 placeholder="Password" autoFocus />
               {pickerError && <p className="text-xs mb-2" style={{ color: 'var(--danger, #f87171)' }}>{pickerError}</p>}
               <div className="flex gap-2">
-                <BtnPrimary onClick={confirmExportProfile}>Download backup</BtnPrimary>
+                <BtnPrimary onClick={confirmExportProfile}>{isNativeApp ? 'Save backup' : 'Download backup'}</BtnPrimary>
                 <button onClick={() => { setPickerError(''); setPickerMode('unlock'); }} className="text-sm px-3 py-2" style={dimText}>Back</button>
               </div>
             </>

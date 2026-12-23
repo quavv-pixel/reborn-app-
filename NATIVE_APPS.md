@@ -42,6 +42,9 @@ After changing the logo: `node scripts/make-native-icons.mjs`.
 - Sign-up and password-reset emails link to the website, since the app's
   own address (`capacitor://localhost`) means nothing in an email.
 - The website's password gate doesn't apply: the app's files are on the phone.
+- Nothing is sold: no "Upgrade to Pro", Stripe or refund links. Apple and
+  Google reject apps that send people to an outside checkout for app features.
+- Privacy and Terms open the live website pages in the phone's browser.
 
 ## Phone features (store apps only)
 
@@ -53,8 +56,56 @@ After changing the logo: `node scripts/make-native-icons.mjs`.
   written to the app's private files (included in the phone's iCloud /
   Google backup). If the phone clears the web view's storage, the data is put
   back on the next open. The cloud sign-in token is not copied.
+  Erasing on purpose ("Delete my account", "Sign out & clear this device")
+  deletes this copy too.
+- **Back button** (`src/native/back.js`, Android): closes the open screen, then
+  goes to Home, and only from Home leaves the app.
+- **Sharing files** (`src/native/share.js`): backups, plans, cards, the calendar
+  file and gym exports go through the phone's share sheet. Downloads don't work
+  inside an Android app.
 - Tested by `npm run test:e2e:native` (the store build in Chromium, using the
   plugins' web fallbacks) and `test/native.test.js`.
+
+## Version numbers
+
+The version people see is `version` in `package.json` (Android reads it from
+there; for iPhone set `MARKETING_VERSION` in Xcode to the same). Android's
+upload number goes up by itself with every "Store builds" run.
+
+## Google Play upload key (once, about 10 minutes, only you)
+
+Google needs every upload signed with your own key. Do this on your computer
+(it needs Java, which comes with Android Studio) and never send the file or
+password to anyone, including in chat.
+
+1. Make the key. It asks for a password and your name:
+
+   ```bash
+   keytool -genkeypair -v -keystore reborn-upload.jks -alias reborn -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Put `reborn-upload.jks` and its password in your password manager.
+3. Turn the file into text. Windows PowerShell:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("reborn-upload.jks")) | Set-Clipboard
+   ```
+
+4. GitHub → the repository → Settings → Secrets and variables → Actions → New
+   repository secret, four times: `ANDROID_KEYSTORE_BASE64` (paste),
+   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`reborn`) and
+   `ANDROID_KEY_PASSWORD` (same password).
+5. On the **Variables** tab next to it add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY`, the same public values as in Vercel.
+6. Actions → **Store builds** → Run workflow. Download **reborn-google-play**
+   and upload the `.aab` in the Play Console.
+
+## iPhone upload (after joining the Apple Developer Program)
+
+Every pull request already proves the App Store version compiles. To send it
+to Apple, open `ios/App/App.xcodeproj` on a Mac (or connect the repository to a
+cloud Mac service such as Codemagic), choose your team under Signing, then
+Product → Archive → Distribute App.
 
 ## Still to do before the stores
 

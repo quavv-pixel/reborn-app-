@@ -6,6 +6,7 @@
 // the share sheet is exactly what gets sent.
 import { ICON_PATHS, archetypeIcon } from './archetypeIcons.js';
 import { ARROW_STROKE, HIGH_ARROW, LOW_ARROW, RING, RING_STROKE } from './logoMark.js';
+import { isNativeApp } from '../platform.js';
 
 export const PLAYER_SIZE = { w: 1080, h: 1350 };      // 4:5, fits Instagram and message apps
 export const CHALLENGE_SIZE = { w: 1200, h: 630 };    // 1.91:1, the shape of a link preview
@@ -250,6 +251,7 @@ export async function drawChallengeCard(canvas, d) {
 // ---- sharing -----------------------------------------------------------------
 
 export const canShareFiles = () => {
+  if (isNativeApp) return true;
   try {
     if (typeof navigator === 'undefined' || !navigator.share || !navigator.canShare || typeof File === 'undefined') return false;
     return navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
@@ -262,6 +264,7 @@ export const canvasToBlob = canvas => new Promise((resolve, reject) => canvas.to
 // (most desktops), save it as a file instead. Returns 'shared' | 'saved' | 'cancelled'.
 export async function shareImage(canvas, { text, title, filename }) {
   const blob = await canvasToBlob(canvas);
+  if (isNativeApp) return (await import('../native/share.js')).shareFile({ name: filename, blob, title, text });
   if (canShareFiles()) {
     const file = new File([blob], filename, { type: 'image/png' });
     try { await navigator.share({ files: [file], text, title }); return 'shared'; }

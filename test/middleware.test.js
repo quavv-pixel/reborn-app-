@@ -180,7 +180,7 @@ await test('pages do NOT bypass', () => {
 
 console.log('\nisPublicPage (legal pages skip the gate)');
 await test('privacy and terms are public', () => {
-  for (const p of ['/privacy', '/privacy.html', '/terms', '/terms.html', '/refund', '/refund.html']) assert.strictEqual(isPublicPage(p), true, p);
+  for (const p of ['/privacy', '/privacy.html', '/terms', '/terms.html', '/refund', '/refund.html', '/delete-account', '/delete-account.html']) assert.strictEqual(isPublicPage(p), true, p);
 });
 await test('the app itself is not', () => {
   for (const p of ['/', '/code', '/privacy-ish']) assert.strictEqual(isPublicPage(p), false, p);

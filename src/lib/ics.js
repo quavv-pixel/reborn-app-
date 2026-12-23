@@ -1,5 +1,6 @@
 // Turns the daily schedule into an .ics file the phone calendar can import.
 import { localDateStr } from './utils.js';
+import { isNativeApp } from '../platform.js';
 
 // ---- .ics calendar export -------------------------------------------------
 export function parseTimeLabel(t) {
@@ -51,9 +52,10 @@ export function buildScheduleICS(schedule) {
   return lines.join('\r\n');
 }
 
-export function downloadICS(schedule) {
+export async function downloadICS(schedule) {
   const ics = buildScheduleICS(schedule);
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  if (isNativeApp) return (await import('../native/share.js')).shareFile({ name: 'reborn-schedule.ics', title: 'REBORN schedule', blob });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

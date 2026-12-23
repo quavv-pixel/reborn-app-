@@ -8,6 +8,7 @@
 //
 // Only loaded inside the store app (see isNativeApp in ../platform.js).
 import { parseTimeLabel } from '../lib/ics.js';
+import { fmtTime } from '../lib/utils.js';
 
 const ON_KEY = 'reborn:native-reminders'; // "on" when the user turned the bell on
 
@@ -32,7 +33,7 @@ export function buildNativeReminders(schedule) {
     out.push({
       id,
       title: 'REBORN',
-      body: `${block.time} — ${block.label}`,
+      body: `${fmtTime(block.time)} — ${block.label}`,
       schedule: { on: { hour: t.h, minute: t.min }, repeats: true, allowWhileIdle: true },
     });
   }

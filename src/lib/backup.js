@@ -9,6 +9,8 @@
 //   - never backed up:  due once the profile is 7 days old on this phone
 //   - "Later" hides it for 7 days
 //   - signed in to cloud sync: never shown (the cloud is the backup)
+import { isNativeApp } from '../platform.js';
+
 export const DAY = 86400000;
 export const BACKUP_EVERY_DAYS = 30;
 export const FIRST_AFTER_DAYS = 7;
@@ -79,6 +81,10 @@ export async function saveBackupFile(payload) {
 
 /** Shares a JSON file (phone share sheet) or downloads it. False if cancelled. */
 export async function saveJsonFile(text, name, title) {
+  if (isNativeApp) {
+    const { shareFile } = await import('../native/share.js');
+    return (await shareFile({ name, title, blob: new Blob([text], { type: 'application/json' }) })) === 'shared';
+  }
   try {
     const file = new File([text], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {

@@ -209,7 +209,8 @@ export async function verifyFailCookie(secret, value, nowMs = Date.now()) {
 export function isPublicPage(pathname) {
   return pathname === '/privacy' || pathname === '/privacy.html'
     || pathname === '/terms' || pathname === '/terms.html'
-    || pathname === '/refund' || pathname === '/refund.html';
+    || pathname === '/refund' || pathname === '/refund.html'
+    || pathname === '/delete-account' || pathname === '/delete-account.html';
 }
 
 export function isStaticAsset(pathname) {

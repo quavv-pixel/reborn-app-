@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Version: the name people see comes from package.json. The number must go up
+// with every upload to Google Play; the "Store builds" job on GitHub passes
+// its run number, so nobody has to remember.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def buildNumber = (System.getenv('REBORN_BUILD_NUMBER') ?: '1').toInteger()
+
+// Signing: the upload key is never in this repo. Without these four settings
+// a release build still works, it's just unsigned (Google Play won't take it).
+def keystorePath = System.getenv('REBORN_KEYSTORE_FILE')
+
 android {
     namespace = "com.rebornlife.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +17,8 @@ android {
         applicationId "com.rebornlife.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode buildNumber
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +26,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        upload {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('REBORN_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('REBORN_KEY_ALIAS')
+                keyPassword System.getenv('REBORN_KEY_PASSWORD') ?: System.getenv('REBORN_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath) signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

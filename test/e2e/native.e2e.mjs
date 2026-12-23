@@ -19,6 +19,12 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
   await ctx.grantPermissions(['notifications'], { origin: server.url });
   const page = await ctx.newPage();
+  // Stand-in for the phone's share sheet: remember what was shared.
+  await page.addInitScript(() => {
+    window.__shared = [];
+    navigator.share = async d => { window.__shared.push(d); };
+    navigator.canShare = () => true;
+  });
   const vercel = [];
   page.on('request', r => { if (r.url().includes('/_vercel/')) vercel.push(r.url()); });
   const errors = [];
@@ -51,6 +57,43 @@ try {
   check('bell turns them off again', (await bell.getAttribute('aria-pressed')) === 'false'
     && (await page.evaluate(() => localStorage.getItem('reborn:native-reminders'))) === null);
 
+  console.log('\n--- Back button ---');
+  const back1 = () => page.evaluate(() => window.dispatchEvent(new Event('reborn:back')));
+  const tabNow = () => page.locator('.app-shell').getAttribute('data-tab');
+  await page.locator('button', { hasText: 'Gym' }).last().click();
+  await page.getByTestId('gym-plan-add').click();
+  await page.getByTestId('plan-screen').waitFor();
+  await back1();
+  await page.getByTestId('plan-screen').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  check('back closes the open screen first', (await page.getByTestId('plan-screen').count()) === 0 && (await tabNow()) === 'gym');
+  await back1(); await page.waitForTimeout(200);
+  check('then back goes to Home', (await tabNow()) === 'home');
+  await back1(); await page.waitForTimeout(200);
+  check('back on Home keeps you signed in to the profile', (await tabNow()) === 'home');
+
+  console.log('\n--- Files leave through the share sheet ---');
+  let downloads = 0; page.on('download', () => downloads++);
+  await page.locator('button', { hasText: 'Gym' }).last().click();
+  check('All charts opens its own page file', (await page.getByTestId('open-gym-progress').getAttribute('href')).endsWith('gym-progress/index.html'));
+  await page.getByTitle('Switch profile').click();
+  await page.getByText(/\bNat\b/).first().click();
+  await page.getByRole('button', { name: 'Export backup' }).click();
+  await page.getByPlaceholder('Password', { exact: true }).fill('pw12345');
+  await page.getByRole('button', { name: 'Save backup' }).click();
+  await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 8000 }).catch(() => {});
+  check('Export backup opens the share sheet, not a download', (await page.evaluate(() => window.__shared.length)) === 1 && downloads === 0);
+  check('it counts as backed up', await page.evaluate(() => !!JSON.parse(localStorage.getItem('reborn:backup:Nat') || '{}').last));
+  const legal = await page.getByRole('link', { name: 'Privacy' }).getAttribute('href');
+  check('Privacy opens the live page', /^https:.*\/privacy\.html$/.test(legal));
+  check('no refund link (nothing is sold in the app)', (await page.getByRole('link', { name: 'Refunds' }).count()) === 0);
+  await page.getByText('+ New profile').click();
+  await back1(); await page.waitForTimeout(200);
+  check('back leaves "New profile"', await page.getByText('+ New profile').isVisible());
+  await page.getByText(/\bNat\b/).first().click();
+  await page.getByPlaceholder('Password', { exact: true }).fill('pw12345');
+  await page.keyboard.press('Enter');
+  await page.getByTitle('Switch profile').waitFor();
+
   console.log('\n--- File copy brings data back after a wipe ---');
   await page.waitForTimeout(1500); // the copy is written shortly after a save
   await page.evaluate(() => localStorage.clear());
@@ -60,6 +103,15 @@ try {
   if (!back) await page.screenshot({ path: '.native-build/wipe.png' });
   check('profile is back after the web view storage was wiped', back);
   check('saved data restored', await page.evaluate(() => (localStorage.getItem('ops-log:__all__') || '').includes('Nat')));
+
+  console.log('\n--- Small Android phone (360px) ---');
+  await page.evaluate(() => { // the widest header: OVR in two digits plus its arrow
+    const pill = document.querySelector('[data-testid="ovr-pill"]');
+    if (pill && !/[▲▼]/.test(pill.textContent)) { const a = document.createElement('span'); a.className = 'text-[12px]'; a.textContent = '▲'; pill.append(a); }
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  const edge = await page.getByTitle('Switch profile').evaluate(e => e.getBoundingClientRect().right);
+  check(`profile button is fully on screen (right edge ${Math.round(edge)} of 360)`, edge <= 352);
 
   check('no page errors', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 3));

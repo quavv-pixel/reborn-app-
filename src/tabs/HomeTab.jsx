@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
-import { fmtMoney, greeting } from '../lib/utils.js';
+import { fmtTime, fmtMoney, greeting } from '../lib/utils.js';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
@@ -375,7 +375,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
                     {h.name}
                   </button>
                   {skip ? <span className="text-[12px]" style={dimText}>skipped</span>
-                    : h.time ? <span className="text-[12px]" style={dimText}>{h.time}</span> : null}
+                    : h.time ? <span className="text-[12px]" style={dimText}>{fmtTime(h.time)}</span> : null}
                 </li>
               );
             })}
@@ -413,7 +413,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
       {/* 5. Pinned notes + thought */}
       {pinned.length > 0 && shows('pinned') && (
         <Panel title="📌 Pinned" right={
-          <button onClick={() => setTab('notes')} className="text-xs" style={{ color: 'var(--accent)', background: 'transparent' }}>All notes</button>
+          <button onClick={() => setTab('notes')} className="text-xs tap" style={{ color: 'var(--accent)', background: 'transparent' }}>All notes</button>
         }>
           <ul className="space-y-1.5" data-testid="home-pinned">
             {pinned.map(n => (

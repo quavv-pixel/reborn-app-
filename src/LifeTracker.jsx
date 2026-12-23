@@ -69,6 +69,21 @@ export default function LifeTracker() {
     const t = setTimeout(go, 800); return () => clearTimeout(t);
   }, []);
   useTabSlide(mainRef, tab, TAB_ORDER);
+  // Android's back button (store app): close the open screen, then go to Home,
+  // then leave. The ref always holds the latest version of the decision.
+  const goBack = useRef(null);
+  useEffect(() => {
+    if (!isNativeApp) return undefined;
+    let off = () => {}, gone = false;
+    import('./native/back.js').then(m => {
+      if (gone) return;
+      const onBack = () => { if (!m.closeTopDialog() && !goBack.current()) m.leaveApp(); };
+      window.addEventListener(m.BACK_EVENT, onBack);
+      off = () => window.removeEventListener(m.BACK_EVENT, onBack);
+      m.listenForBack();
+    }).catch(() => {});
+    return () => { gone = true; off(); };
+  }, []);
   const [loading, setLoading] = useState(true);
   const [theme, setThemeState] = useState('noir');
   const writeDebounced = useDebouncedStorage(500);
@@ -273,7 +288,9 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === pickerTarget);
     if (!entry) return;
     if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    if (await saveBackupFile(await encryptBackup(await buildBackup(entry), pickerPassword))) { markBackedUp(entry.name); statsBackupExported(todayStr()); }
+    try {
+      if (await saveBackupFile(await encryptBackup(await buildBackup(entry), pickerPassword))) { markBackedUp(entry.name); statsBackupExported(todayStr()); }
+    } catch { setPickerError('Could not save the backup. Please try again.'); return; }
     setPickerMode('list');
     setPickerError('');
   }
@@ -283,7 +300,9 @@ export default function LifeTracker() {
     const entry = profileList.find(p => p.name === profile);
     if (!entry) return false;
     if (!(await passwordMatches(entry, password))) return 'wrong-password';
-    const ok = await saveBackupFile(await encryptBackup(await buildBackup(entry), password));
+    let ok = false;
+    try { ok = await saveBackupFile(await encryptBackup(await buildBackup(entry), password)); }
+    catch { celebrate('Could not save the backup. Please try again.'); }
     if (ok) { markBackedUp(entry.name); statsBackupExported(todayStr()); celebrate('✅ Backup saved. Keep the file somewhere safe.'); }
     return ok;
   }
@@ -1219,6 +1238,18 @@ export default function LifeTracker() {
   }, [profile, shownUp]);
   useEffect(() => { setMilestone(null); setShareSheet(null); setBounce(false); }, [profile]);
 
+  // One step back (see the back-button effect at the top). False = nothing left to go back to.
+  goBack.current = () => {
+    if (!profile) {
+      if (pickerMode === 'list') return false;
+      setPickerError(''); setPickerPassword(''); setPickerPassword2(''); setPickerMode('list');
+      return true;
+    }
+    if (tab === 'home') return false;
+    setTab('home');
+    return true;
+  };
+
   if (!profile) {
     return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
   }
@@ -1308,6 +1339,7 @@ export default function LifeTracker() {
     ];
     const text = lines.join('\n');
     try {
+      if (isNativeApp) { await (await import('./native/share.js')).shareText(text); return; }
       if (navigator.share) { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text);
       celebrate('📋 Copied. Paste it anywhere!');

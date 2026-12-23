@@ -16,6 +16,7 @@ import RestTimer, { REST_CHOICES, fmtClock } from '../components/RestTimer.jsx';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
 import { findInBook } from '../lib/gymBook.js';
 import { hasPlan, planForDate } from '../lib/plan.js';
+import { pageUrl } from '../platform.js';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const setLine = workoutLine;
@@ -91,7 +92,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
       <div>
         {/* 1. Today */}
         <Panel title={`${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`}
-          right={<button className="text-xs" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Edit my week'}</button>}>
+          right={<button className="text-xs tap" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Edit my week'}</button>}>
           {editWeek && (
             <div className="grid grid-cols-7 gap-1 mb-3" data-testid="week-editor">
               {gym.split.map((s, i) => (
@@ -133,7 +134,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }} data-testid="gym-plan">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold uppercase tracking-wide" style={dimText}>My plan{day && day.name ? ` · ${day.name}` : ''}</span>
-                  <button className="text-xs" style={{ color: 'var(--accent)' }} onClick={openPlan}>Open plan</button>
+                  <button className="text-xs tap" style={{ color: 'var(--accent)' }} onClick={openPlan}>Open plan</button>
                 </div>
                 {day && day.items.length ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -147,7 +148,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               </div>
             );
           })() : openPlan ? (
-            <button className="text-xs mt-3" style={{ color: 'var(--accent)' }} onClick={openPlan} data-testid="gym-plan-add">+ Add your own weekly plan</button>
+            <button className="text-xs mt-3 tap" style={{ color: 'var(--accent)' }} onClick={openPlan} data-testid="gym-plan-add">+ Add your own weekly plan</button>
           ) : null}
         </Panel>
 
@@ -262,7 +263,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
 
         {/* 4. Progress */}
         <Panel title="Progress" right={
-          <a href={`${import.meta.env.BASE_URL}gym-progress/`} className="text-xs px-2.5 py-1.5" data-testid="open-gym-progress"
+          <a href={pageUrl('gym-progress/')} className="text-xs px-2.5 py-1.5" data-testid="open-gym-progress"
             style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>📈 All charts</a>
         }>
           {gym.workouts.length === 0 ? (

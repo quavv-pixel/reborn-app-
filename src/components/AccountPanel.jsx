@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import * as cloud from '../sync/cloud.js';
 import { BtnPrimary, dimText, glassCard } from './ui.jsx';
+import { isNativeApp, legalUrl } from '../platform.js';
 
 export function useCloudState() {
   const [s, setS] = useState(cloud.getState());
@@ -26,7 +27,7 @@ const STATUS_TEXT = {
   synced: 'Synced',
   offline: 'Offline — will sync when you’re back online',
   error: 'Sync problem — will retry',
-  'needs-payment': 'Cloud sync is part of REBORN Pro',
+  'needs-payment': isNativeApp ? 'Sync isn’t on for this account. Everything stays saved on this phone.' : 'Cloud sync is part of REBORN Pro',
 };
 
 export default function AccountPanel() {
@@ -95,7 +96,7 @@ export default function AccountPanel() {
         {s.status === 'needs-payment' && upgrade && (
           <p className="text-[12px] -mt-1 mb-3 text-center" style={dimText}>
             You'll see the full price before you pay. Cancel any time.{' '}
-            <a href={`${import.meta.env.BASE_URL}refund.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Refund policy</a>
+            <a href={legalUrl('refund')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Refund policy</a>
           </p>
         )}
         <div className="flex flex-wrap gap-3 text-xs">
@@ -178,9 +179,9 @@ export default function AccountPanel() {
               data-testid="signup-consent" className="mt-0.5" style={{ width: 18, height: 18, accentColor: 'var(--accent)', flexShrink: 0 }} />
             <span>
               I'm 13 or older and I agree to the{' '}
-              <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
+              <a href={legalUrl('terms')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
               {' '}and{' '}
-              <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy Policy</a>.
+              <a href={legalUrl('privacy')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy Policy</a>.
             </span>
           </label>
         )}

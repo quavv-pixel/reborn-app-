@@ -1,0 +1,70 @@
+# Makes the file you upload to Google Play (a signed .aab).
+# Run it by hand: Actions -> "Store builds" -> Run workflow, then download
+# "reborn-google-play" at the bottom of the run.
+#
+# Needs four repository secrets (how to make them: NATIVE_APPS.md, "Google Play
+# upload key"). The key itself is never in the code.
+# Cloud sync in the app needs two repository *variables* (they are public
+# values, the same ones the website uses): VITE_SUPABASE_URL and
+# VITE_SUPABASE_ANON_KEY. Without them the app works, just without accounts.
+#
+# iPhone: needs an Apple Developer account first; see NATIVE_APPS.md.
+name: Store builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  google-play:
+    name: Google Play file (.aab)
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'   # only what's published can go to the store
+    steps:
+      - name: Check the upload key is set up
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ] || [ -z "$ALIAS" ]; then
+            echo "::error::The upload key isn't set up yet. See NATIVE_APPS.md, 'Google Play upload key'."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:native
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      - name: Build and sign
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          REBORN_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          REBORN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          REBORN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          REBORN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          REBORN_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$REBORN_KEYSTORE_FILE"
+          ./gradlew bundleRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q 'jar verified'
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: reborn-google-play
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30

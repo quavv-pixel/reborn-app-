@@ -1,11 +1,12 @@
 // History sheet for one habit: the last 30 (or 90) days as a calendar, so a
 // missed day looks like one quiet square among many gold ones instead of a
 // streak dropping to 0. Read-only. Opened from the "History" button on a
-// Routine row. Weekly-target habits show one row per week instead.
+// Routine row, where the habit can also be renamed (its id, and so its whole
+// history, stays the same). Weekly-target habits show one row per week instead.
 // Every state has its own shape or icon (not colour alone); a miss is a plain
 // dark square, never red and never an "X". Spec: reborn-lessons/specs/history-calendar.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, Pencil, X } from 'lucide-react';
 import { historyGrid, historySummary, historyWeeks, isWeekly, weeklyStatusLabel } from '../lib/progress.js';
 
 const STATE_WORD = { done: 'done', rest: 'Rest day', skip: 'Skipped', missed: 'Not done', before: 'Before you started', future: 'Still to come' };
@@ -48,8 +49,16 @@ function Legend() {
   );
 }
 
-export default function HistorySheet({ habit, routine, today, onClose }) {
+export default function HistorySheet({ habit, routine, today, renameHabit, onClose }) {
   const [range, setRange] = useState(30);
+  // Renaming: the title turns into a box. An empty name is refused.
+  const [newName, setNewName] = useState(null);
+  const nameBox = useRef(null);
+  useEffect(() => { if (newName !== null && nameBox.current) nameBox.current.focus(); }, [newName]);
+  function saveName(e) {
+    if (e) e.preventDefault();
+    if (renameHabit(habit.id, newName)) setNewName(null);
+  }
   const [picked, setPicked] = useState(null);
   const weekly = isWeekly(habit);
   const closedByBack = useRef(false);
@@ -89,7 +98,31 @@ export default function HistorySheet({ habit, routine, today, onClose }) {
         className="w-full md:max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden p-4"
         style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: '20px 20px 0 0', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))', overscrollBehavior: 'contain' }}>
         <div className="flex items-start gap-2 mb-2">
-          <h2 className="flex-1 min-w-0 text-lg font-bold break-words" style={{ color: 'var(--text)' }}>{habit.name}</h2>
+          {newName === null ? (
+            <>
+              <h2 className="flex-1 min-w-0 text-lg font-bold break-words" style={{ color: 'var(--text)' }}>{habit.name}</h2>
+              {renameHabit && (
+                <button onClick={() => setNewName(habit.name)} aria-label={`Rename ${habit.name}`} title="Rename"
+                  className="inline-flex items-center justify-center flex-shrink-0" data-testid="rename-habit"
+                  style={{ minWidth: 44, minHeight: 44, margin: '-10px 0 0 0', background: 'transparent', color: 'var(--dim)' }}>
+                  <Pencil size={17} />
+                </button>
+              )}
+            </>
+          ) : (
+            <form onSubmit={saveName} className="flex-1 min-w-0 flex items-center gap-2">
+              <input ref={nameBox} value={newName} onChange={e => setNewName(e.target.value)} maxLength={80}
+                aria-label="Habit name" data-testid="rename-box"
+                onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setNewName(null); } }}
+                className="flex-1 min-w-0 text-base font-bold px-3 py-2 focus:outline-none"
+                style={{ background: 'var(--field)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)' }} />
+              <button type="submit" aria-label="Save the new name" disabled={!newName.trim()}
+                className="inline-flex items-center justify-center flex-shrink-0"
+                style={{ minWidth: 44, minHeight: 44, background: 'transparent', color: newName.trim() ? 'var(--accent)' : 'var(--dim)' }}>
+                <Check size={20} />
+              </button>
+            </form>
+          )}
           <button onClick={onClose} aria-label="Close history" className="inline-flex items-center justify-center flex-shrink-0"
             style={{ minWidth: 44, minHeight: 44, margin: '-10px -10px 0 0', background: 'transparent', color: 'var(--dim)' }}>
             <X size={20} />

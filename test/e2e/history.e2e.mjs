@@ -102,6 +102,29 @@ try {
   await page.getByRole('button', { name: 'Close history' }).click();
   check('the close button closes it', await sheet.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false));
 
+  console.log('\n--- Renaming a habit from its own screen ---');
+  await page.getByRole('button', { name: 'History: Read' }).click();
+  await sheet.waitFor();
+  const streakBefore = await sheet.getByTestId('history-summary').innerText();
+  await page.getByTestId('rename-habit').click();
+  await page.getByTestId('rename-box').fill('   ');
+  check('an empty name is refused', await page.getByRole('button', { name: 'Save the new name' }).isDisabled());
+  await page.getByTestId('rename-box').fill('Read 10 pages');
+  await page.getByRole('button', { name: 'Save the new name' }).click();
+  await page.waitForTimeout(400);
+  check('the new name shows at the top', (await sheet.locator('h2').innerText()) === 'Read 10 pages');
+  check('the streak and the 30-day count are unchanged', (await sheet.getByTestId('history-summary').innerText()) === streakBefore);
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  check('the Routine list shows the new name', await page.getByTestId('habit-row').filter({ hasText: 'Read 10 pages' }).isVisible());
+  await page.reload();
+  await page.getByTitle('Switch profile').waitFor();
+  await page.getByRole('button', { name: 'Routine' }).last().click();
+  await page.waitForTimeout(600);
+  const afterReload = await page.locator('main').innerText();
+  check('the new name is still there after closing and opening the app', afterReload.includes('Read 10 pages'));
+  check('the day squares are still filled in', (await page.getByRole('button', { name: /History: Read 10 pages/ }).count()) === 1);
+
   console.log('\n--- Weekly-target habit: one row per week ---');
   await page.getByRole('button', { name: 'History: Gym' }).click();
   const weeks = sheet.getByTestId('history-week');

@@ -874,6 +874,14 @@ export default function LifeTracker() {
     if (Number.isInteger(target) && target >= 1 && target <= 6) statsWeeklyTargetSet(todayStr());
     updateRoutine({ ...routine, habits });
   }
+  // Renaming keeps the habit's id, so its whole history and streak stay with it.
+  function renameHabit(id, name) {
+    const clean = (name || '').trim().slice(0, 80);
+    if (!clean) return false;
+    const habits = routine.habits.map(h => (h.id === id ? { ...h, name: clean } : h));
+    updateRoutine(withSchedule({ ...routine, habits }));
+    return true;
+  }
   function setHabitTime(id, time) {
     const habits = routine.habits.map(h => {
       if (h.id !== id) return h;
@@ -1351,7 +1359,7 @@ export default function LifeTracker() {
       <style>{`
         /* Mood toast: fade in, hold, fade out — 5s, matching the timer that removes it. */
         @keyframes cheerPop {
-          0% { opacity: 0; transform: translateY(-10px); }
+          0% { opacity: 0; transform: translateY(10px); }
           6% { opacity: 1; transform: translateY(0); }
           88% { opacity: 1; }
           100% { opacity: 0; }
@@ -1389,10 +1397,12 @@ export default function LifeTracker() {
         </Suspense>
       )}
       {cheer && (
-        // Sits under the Bounced back toast when both happen on the same tick
-        // (e.g. a bounce that also levels you up), instead of on top of it.
-        <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ top: `calc(env(safe-area-inset-top, 0px) + ${bounce ? 160 : 64}px)`, pointerEvents: 'none' }}>
-          <div data-cheer className="px-5 py-3 text-sm text-center" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.12)', color: 'var(--text)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
+        // Rises from the bottom, above the menu and above the Undo bar's slot:
+        // a toast at the top of the screen covered whatever card was there.
+        <div className="fixed inset-x-0 z-50 flex justify-center px-6" style={{ bottom: 'calc(128px + var(--rest-bar, 0px) + env(safe-area-inset-bottom, 0px))', pointerEvents: 'none' }}>
+          {/* Light on dark, like the Undo bar: a toast that floats over a card
+              must not look like part of it. */}
+          <div data-cheer className="px-5 py-3 text-sm font-semibold text-center" style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 10px 30px rgba(0,0,0,.55)', maxWidth: 340, animation: 'cheerPop 5s ease forwards' }}>
             {cheer}
           </div>
         </div>
@@ -1402,12 +1412,14 @@ export default function LifeTracker() {
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
         {/* Each tab's code downloads the first time you open it (faster start). */}
-        {ovrTipDue && !guideSeen.ovr && !showGuide && (
-          <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
-        )}
-        {!guideSeen.tips[tab] && !showGuide && (
+        {/* One explainer at a time. The tab's own tip comes first, because it
+            explains the screen you are looking at; the OVR card waits its turn
+            instead of stacking two boxes above the content. */}
+        {!guideSeen.tips[tab] && !showGuide ? (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
-        )}
+        ) : ovrTipDue && !guideSeen.ovr && !showGuide ? (
+          <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
+        ) : null}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
@@ -1419,7 +1431,7 @@ export default function LifeTracker() {
         )}
 
         {tab === 'routine' && (
-          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} newHabitTarget={newHabitTarget} setNewHabitTarget={setNewHabitTarget} setHabitTarget={setHabitTarget} routine={routine} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
+          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} newHabitTarget={newHabitTarget} setNewHabitTarget={setNewHabitTarget} setHabitTarget={setHabitTarget} routine={routine} renameHabit={renameHabit} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
         )}
 
         {tab === 'budget' && (

@@ -109,6 +109,10 @@ try {
   check('"Got it" hides the tip', (await page.getByTestId('tab-tip').count()) === 0);
   await nav(page, 'Gym');
   check('each tab has its own tip (Gym)', /How to log a set/.test(await page.getByTestId('tab-tip').innerText()));
+  // Two explainer cards stacked above the content was the old behaviour; the
+  // tab's own tip comes first and the OVR card waits its turn.
+  check('never two explainer cards at once',
+    (await page.getByTestId('tab-tip').count()) + (await page.getByTestId('ovr-tip').count()) <= 1);
   await page.getByRole('button', { name: 'Hide this tip' }).click();
   await nav(page, 'Home');
   await page.getByTestId('guide-button').click();

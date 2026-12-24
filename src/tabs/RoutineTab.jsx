@@ -80,7 +80,7 @@ function WeeklyLine({ p, name }) {
   );
 }
 
-export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, newHabitTarget, setNewHabitTarget, setHabitTarget, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, newHabitTarget, setNewHabitTarget, renameHabit, setHabitTarget, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
   // After a delete, offer Undo for a few seconds (the habit and its history).
   const [undo, setUndo] = useState(null);
   const undoTimer = useRef(null);
@@ -114,7 +114,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
         <Panel
           title="Habits & reminders"
           right={timed.length > 0 && (
-            <button onClick={() => downloadICS(routine.schedule).catch(() => window.alert('Could not share the calendar file. Please try again.'))} className="flex items-center gap-1 text-xs px-2 py-1"
+            <button onClick={() => downloadICS(routine.schedule).catch(() => window.alert('Could not share the calendar file. Please try again.'))} className="flex items-center gap-1 text-xs px-2 py-1 whitespace-nowrap flex-shrink-0"
               style={{ border: '1px solid var(--accent)', color: 'var(--accent)' }}>
               <Download size={12} /> Add to calendar
             </button>
@@ -291,7 +291,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
           )}
         </Panel>
       </div>
-      {historyHabit && <HistorySheet habit={historyHabit} routine={routine} today={today} onClose={() => setHistoryId(null)} />}
+      {historyHabit && <HistorySheet habit={historyHabit} routine={routine} today={today} renameHabit={renameHabit} onClose={() => setHistoryId(null)} />}
       {undo && (
         <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
           onUndo={() => { restoreHabit(undo); setRestored(undo.habit.id); setUndo(null); clearTimeout(undoTimer.current); }} />

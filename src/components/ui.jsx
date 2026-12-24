@@ -36,7 +36,7 @@ export function Panel({ title, children, right, hint, icon: Icon }) {
         <div className="flex items-center justify-between gap-2 mb-3">
           <h2 className="text-lg font-bold flex items-center gap-2 min-w-0" style={{ color: 'var(--text)', letterSpacing: '-0.015em' }}>
             {Icon && <span className="chip-icon" aria-hidden="true"><Icon size={15} /></span>}
-            <span className="truncate">{title}</span>
+            <span className="min-w-0">{title}</span>
           </h2>
           {right}
         </div>

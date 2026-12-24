@@ -139,8 +139,18 @@ try {
   await wb.waitFor({ timeout: 4000 });
   check('title uses the first name', /Welcome back, Sam\./.test(await wb.innerText()));
   check('best run of 5 days is named kindly', /Your best run was 5 days\. That’s still yours\. Today can be day 1 of the next one\./.test(await wb.innerText()));
-  check('it is a calm status card with two 44px buttons', (await wb.getAttribute('role')) === 'status'
-    && (await wb.getByRole('button').evaluateAll(els => els.length === 2 && els.every(e => e.getBoundingClientRect().height >= 44))));
+  // Measured after the layout settles: a button caught mid-press is drawn at
+  // 96% (42px), and the tab still sliding in has moved its children, so a
+  // single instant reading can be short on a slow machine. Poll, then report
+  // the real numbers if it is still wrong.
+  const btnSizes = async () => wb.getByRole('button').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
+  let sizes = await btnSizes();
+  for (let i = 0; i < 20 && !(sizes.length === 2 && sizes.every(h => h >= 44)); i++) {
+    await page.waitForTimeout(100);
+    sizes = await btnSizes();
+  }
+  check(`it is a calm status card with two 44px buttons (heights: ${sizes.join(', ') || 'none'})`,
+    (await wb.getAttribute('role')) === 'status' && sizes.length === 2 && sizes.every(h => h >= 44));
   await wb.getByRole('button', { name: 'Tick one now' }).click();
   check('"Tick one now" keeps the card and scrolls to Today', await page.getByTestId('home-today').isVisible());
   await wb.getByRole('button', { name: 'Dismiss' }).click();

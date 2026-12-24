@@ -48,6 +48,7 @@ try {
     await nav(page, 'Notes');
     await page.getByLabel('New note').fill('ANN PRIVATE DRAFT');
     await page.getByTitle('Switch profile').click();
+  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
     await createProfile(page, 'Ben', 'pw2');
     await nav(page, 'Notes');
     check('the next profile starts with an empty note box', (await page.getByLabel('New note').inputValue()) === '');

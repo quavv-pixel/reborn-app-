@@ -4,6 +4,7 @@
 import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import Logo from './Logo.jsx';
+import ProfileMenu from './ProfileMenu.jsx';
 import { getAnimate, riseIn, useBumpWhenUp, usePopWhenOn } from '../lib/motion.js';
 import { streakWords } from '../lib/firstwin.js';
 
@@ -177,7 +178,7 @@ export const NAV_ITEMS = [
   { id: 'notes', label: 'Notes', Icon: StickyNote },
 ];
 
-export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
+export function Header({ tab, setTab, profile, onBackup, onLock, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
     <header className="app-header flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       {/* One row, one height: every control is 36px tall and round, so the
@@ -207,11 +208,7 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
               {ovrChange < 0 && <span className="text-[12px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}
-          <button onClick={onSwitchProfile} title="Lock app and switch profile" aria-label={`Lock app and switch profile (${profile})`} data-testid="avatar-lock"
-            className="font-display font-bold flex items-center justify-center flex-shrink-0 ml-0.5"
-            style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 15 }}>
-            {(String(profile || '?').trim()[0] || '?').toUpperCase()}
-          </button>
+          <ProfileMenu profile={profile} onBackup={onBackup} onLock={onLock} onSwitch={onSwitchProfile} />
         </div>
       </div>
       <nav className="hidden md:flex gap-1 max-w-2xl lg:max-w-4xl mx-auto mt-2">

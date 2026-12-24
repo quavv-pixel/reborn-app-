@@ -163,6 +163,7 @@ try {
 
   console.log('\n--- Forgot a profile password: reset with the account password ---');
   await B.page.getByTitle('Switch profile').click();
+  await B.page.getByRole('menuitem', { name: /Switch profile/ }).click();
   await B.page.getByRole('button', { name: 'Me' }).click();
   await B.page.getByText('Forgot password?').click();
   await B.page.getByPlaceholder('Account password').fill('not-my-account-password');
@@ -176,11 +177,13 @@ try {
   await profileOpen(B.page).waitFor({ timeout: 5000 }).catch(() => {});
   check('the right account password resets it and opens the profile', await profileOpen(B.page).isVisible());
   await B.page.getByTitle('Switch profile').click();
+  await B.page.getByRole('menuitem', { name: /Switch profile/ }).click();
   await unlock(B.page, 'Me', 'newpw');
   check('the new profile password works', await profileOpen(B.page).isVisible());
 
   console.log('\n--- ...but a stranger with their own account cannot ---');
   await B.page.getByTitle('Switch profile').click();
+  await B.page.getByRole('menuitem', { name: /Switch profile/ }).click();
   await panel(B.page).getByRole('button', { name: 'Sign out', exact: true }).click();
   await panel(B.page).getByText('New here? Create an account').click();
   await B.page.getByPlaceholder('Email').fill('stranger@example.com');
@@ -206,6 +209,7 @@ try {
   check('an unpaid upload is refused and kept on the phone', (await pendingUploads(A.page)) > 0);
   check('the refused change is still on the phone', await A.page.getByText('Read').first().isVisible());
   await A.page.getByTitle('Switch profile').click();
+  await A.page.getByRole('menuitem', { name: /Switch profile/ }).click();
   check('account panel explains Pro is needed', await panel(A.page).getByText('Cloud sync is part of REBORN Pro').isVisible());
   const href = await panel(A.page).getByRole('link', { name: 'Upgrade to Pro' }).getAttribute('href');
   check('Upgrade link tells Stripe which account is paying', /client_reference_id=[0-9a-f-]{36}/.test(href) && href.includes('prefilled_email='));

@@ -107,7 +107,7 @@ function LinkRow({ icon: Icon, title, detail, onClick, testid }) {
       <span className="w-9 h-9 flex items-center justify-center flex-shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 10 }}><Icon size={17} /></span>
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs truncate" style={dimText}>{detail}</span>
+        <span className="block text-xs break-words" style={dimText}>{detail}</span>
       </span>
       <ChevronRight size={16} style={dimText} />
     </button>

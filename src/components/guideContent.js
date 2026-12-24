@@ -17,7 +17,7 @@ export const TOUR_STEPS = [
   {
     id: 'backup', title: 'Your habits stay on this phone',
     text: 'Your habits, notes and money stay on this device. Your profile password can’t be reset, so save a backup file now and then.',
-    points: ['Tap your name on the lock screen, then “Export backup” (a button under the password box). To get there, tap the round letter at the top right. That locks the app.'],
+    points: ['Tap the round letter at the top right. It opens a small menu: Back up, Lock app, Switch profile. Choose Back up and type your password.'],
   },
 ];
 
@@ -37,9 +37,9 @@ export const GUIDE_SECTIONS = [
       { q: 'What is REBORN?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and Score go up.' },
       { q: 'What should I do first?', a: '1) Routine: add 2 or 3 easy habits. 2) Gym: log your next workout. 3) Budget: set what you’re saving for. That’s it. Come back each day and tick things off.' },
       { webOnly: true, q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
-      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap the round letter at the top right to lock the app and switch.' },
+      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap the round letter at the top right for a small menu: Back up, Lock app, Switch profile.' },
       { q: 'Does REBORN send anything about me?', a: 'Your habits, notes, workouts and money stay on this phone. If anonymous usage counts are turned on, the app only sends counts like “the app was opened” or “a first habit was ticked”: never names, habits, notes or amounts. You can switch it off on the “Who’s this?” screen.' },
-      { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap the round letter at the top right (that locks the app), tap your name, then “Export backup”, the button under the password box. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
+      { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap the round letter at the top right and choose “Back up”. Type your profile password and the file saves. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
       { q: 'I forgot my profile password', a: 'Profile passwords stay on this phone and can’t be recovered. If you made a backup you can import it, or delete the profile and start fresh.' },
     ],
   },

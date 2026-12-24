@@ -23,6 +23,7 @@ import { bounceKey } from './lib/comeback.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
+import BackupSheet from './components/BackupSheet.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
 import { getAnimate, preloadMotion, useTabSlide } from './lib/motion.js';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
@@ -81,6 +82,7 @@ export default function LifeTracker() {
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');
   const [pickerMode, setPickerMode] = useState('list'); // list | new | unlock | rename | delete | export | import
+  const [showBackup, setShowBackup] = useState(false); // the Back up box from the round-letter menu
   const [pickerTarget, setPickerTarget] = useState(null); // profile name being unlocked
   const importFileRef = useRef(null);
   // The scrolling middle of the app; a new tab opens at its top.
@@ -1333,6 +1335,7 @@ export default function LifeTracker() {
           100% { opacity: 0; }
         }
       `}</style>
+      {showBackup && <BackupSheet onSave={backupNow} onClose={() => setShowBackup(false)} />}
       {showBuild && (
         <Suspense fallback={null}>
           <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
@@ -1373,7 +1376,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onBackup={() => setShowBackup(true)} onLock={() => { const me = profile; clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>

@@ -2,6 +2,7 @@
    Run: node test/money.test.js (part of npm test). */
 import assert from 'assert';
 import { isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange, weekStart } from '../src/lib/money.js';
+import { fmtMoney, toMoney } from '../src/lib/utils.js';
 
 let passed = 0, failed = 0;
 const test = (name, fn) => {
@@ -59,6 +60,28 @@ test('no saving yet means no finish date, and a reached goal is done', () => {
 test('left over = income minus the plan, and can go negative', () => {
   assert.deepStrictEqual(weekBreakdown(800, [{ amount: 300 }, { amount: '120' }]), { income: 800, planned: 420, left: 380 });
   assert.strictEqual(weekBreakdown(100, [{ amount: 300 }]).left, -200);
+});
+
+test('money shows cents only when there are cents', () => {
+  assert.strictEqual(fmtMoney(25), '$25');
+  assert.strictEqual(fmtMoney(1200), '$1,200');
+  assert.strictEqual(fmtMoney(0), '$0');
+  assert.strictEqual(fmtMoney(12.55), '$12.55');   // used to read "$13"
+  assert.strictEqual(fmtMoney(7.5), '$7.50');
+  assert.strictEqual(fmtMoney(0.99), '$0.99');
+  assert.strictEqual(fmtMoney(-12.5), '-$12.50');
+  assert.strictEqual(fmtMoney(1234.5), '$1,234.50');
+  assert.strictEqual(fmtMoney('nonsense'), '$0');
+  assert.strictEqual(fmtMoney(25.001), '$25', 'a rounding crumb is not cents');
+});
+
+test('an amount is stored to the cent', () => {
+  assert.strictEqual(toMoney('12.555'), 12.56);
+  assert.strictEqual(toMoney('7.5'), 7.5);
+  assert.strictEqual(toMoney(''), 0);
+  assert.strictEqual(toMoney('abc'), 0);
+  assert.strictEqual(toMoney('0.1') + toMoney('0.2'), 0.30000000000000004); // still floats
+  assert.strictEqual(toMoney(toMoney('0.1') + toMoney('0.2')), 0.3);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

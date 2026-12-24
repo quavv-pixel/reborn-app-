@@ -10,7 +10,7 @@ import { useDebouncedStorage } from './lib/useDebouncedStorage.js';
 import { isLegacyHash, loadProfileList, makePassword, pKey, saveProfileList, verifyPassword } from './lib/profiles.js';
 import { decryptBackup, encryptBackup, isEncryptedBackup } from './lib/backupCrypto.js';
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
-import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
+import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, toMoney, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { isNativeApp, WEB_URL } from './platform.js';
@@ -1044,7 +1044,7 @@ export default function LifeTracker() {
   }
   function addPlanLine(category, amount) {
     if (!category.trim()) return;
-    updateBudget({ ...budget, weeklyPlan: [...budget.weeklyPlan, { id: uid(), category: category.trim(), amount: Number(amount) || 0, done: false }] },
+    updateBudget({ ...budget, weeklyPlan: [...budget.weeklyPlan, { id: uid(), category: category.trim(), amount: toMoney(amount), done: false }] },
       { label: `${category.trim()} added`, key: `add:${uid()}` });
   }
   function deletePlanLine(id) {
@@ -1167,7 +1167,8 @@ export default function LifeTracker() {
   // fromBudgetTab=false (a money goal run on Routine): no Undo, since undoing
   // only the budget half would leave the run out of step.
   function addToSavings(amountStr, { fromBudgetTab = true } = {}) {
-    const amount = Number(amountStr);
+    // Money is kept to the cent: $12.555 is saved as $12.56, never as $12.555.
+    const amount = toMoney(amountStr);
     if (!Number.isFinite(amount) || amount <= 0) return;
     const id = uid();
     const history = [...(budget.goal.history || []), { id, date: todayStr(), amount }];

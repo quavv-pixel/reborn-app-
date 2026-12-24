@@ -55,9 +55,21 @@ export function heatColor(progress) {
   return `hsl(${hue.toFixed(0)}, 85%, 58%)`;
 }
 
+// Money, the way people write it: whole amounts stay clean ($25, $1,200) and
+// cents only appear when there are any ($12.55). Rounding everything to whole
+// dollars used to show $13 for the $12.55 someone had just typed in.
 export function fmtMoney(n) {
-  const v = Math.round(Number(n) || 0);
-  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US');
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  const cents = Math.abs(v % 1) > 0.0001;
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US',
+    cents ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
+}
+
+// Money kept as money: two decimals, never a third. Used wherever an amount
+// someone typed is stored.
+export function toMoney(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
 }
 
 // ---- calendar dates ('YYYY-MM-DD') -------------------------------------------

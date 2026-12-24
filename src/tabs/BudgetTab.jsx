@@ -7,7 +7,7 @@
 //   3. Saving rhythm: the last 8 weeks of saving.
 // All data and changes come in as props from LifeTracker.jsx.
 import { useState } from 'react';
-import { BtnPrimary, CheckCircle, ICON_BTN, dimText, glassCard, inputStyle } from '../components/ui.jsx';
+import { BtnPrimary, CheckCircle, GOLD_FILL, ICON_BTN, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { fmtDate, fmtMoney } from '../lib/utils.js';
 import { isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange } from '../lib/money.js';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -101,9 +101,9 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
         <span className="text-4xl font-bold tracking-tight" data-testid="saved-amount">{fmtMoney(saved)}</span>
         <span className="text-sm" style={dimText}>of {fmtMoney(target)}</span>
       </div>
-      <div className="relative mt-3" style={{ height: 14, background: 'var(--field)', borderRadius: 999, overflow: 'hidden' }}
+      <div className="relative mt-3" style={{ height: 14, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.45)' }}
         role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Savings progress">
-        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: 999, transition: 'width 400ms ease' }} />
+        <div style={{ width: `${pct}%`, height: '100%', background: GOLD_FILL, borderRadius: 999, transition: 'width 400ms ease', boxShadow: pct > 0 ? '0 0 10px var(--glow-soft)' : 'none' }} />
       </div>
       <p className="text-xs mt-1.5 text-right" style={dimText}>{pct}%</p>
 

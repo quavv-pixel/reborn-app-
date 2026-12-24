@@ -323,6 +323,12 @@ try {
   check('quick-add +$25 works', (await savedAmt()) === '$525');
   await page.getByRole('button', { name: /^Undo \$25/ }).click();
   check('a deposit can be undone from Recent', (await savedAmt()) === '$500');
+  // Cents used to be rounded away: $12.55 showed up as $13.
+  await page.getByPlaceholder('Amount to add').fill('12.55');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  check('an amount with cents is kept to the cent', (await savedAmt()) === '$512.55');
+  await page.getByRole('button', { name: /^Undo \$12\.55/ }).click();
+  check('…and whole amounts stay clean', (await savedAmt()) === '$500');
 
   console.log('\n--- Budget: this week ---');
   await page.getByLabel('Weekly income').fill('800');

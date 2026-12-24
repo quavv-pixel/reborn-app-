@@ -24,6 +24,7 @@ import StreakFlame from '../components/StreakFlame.jsx';
 import ShownUpBadge from '../components/ShownUpBadge.jsx';
 import WeekRecap from '../components/WeekRecap.jsx';
 import { hasEverTicked, pickedText, starterPicks, wantsStarters, wantsWelcomeBack, welcomeBackText, welcomeBackTitle } from '../lib/firstwin.js';
+import { goalIsSet } from '../lib/money.js';
 
 // Monthly nudge to save a backup file (only when not using cloud sync).
 function BackupReminder({ profile, hasData, backupNow }) {
@@ -138,13 +139,13 @@ function GetStarted({ steps, setTab }) {
 
 // "Pick 3 easy ones to start": tappable habit chips for a brand-new Home, so the
 // first tick is seconds away. The person chooses; nothing is added for them.
-// Tap a chip to add that habit (it turns into a ✓ chip); tap it again to remove it.
+// Tap a chip to add that habit (it turns gold and says "Added"); tap it again to remove it.
 function Starters({ routine, addHabit, removeHabit, setTab }) {
   const picks = starterPicks(routine);
   const n = picks.filter(p => p.habit).length;
   return (
     <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--accent)' }} data-testid="starters" aria-labelledby="starters-title">
-      <h2 id="starters-title" className="text-lg font-bold">Pick 3 easy ones to start</h2>
+      <h2 id="starters-title" className="text-lg font-bold" data-testid="starters-title">{n >= 3 ? `${n} added. Now tick one below.` : 'Pick 3 easy ones to start'}</h2>
       <p className="text-xs mt-0.5 mb-3" style={dimText}>Small is fine. Tap to add. You can rename or delete them any time.</p>
       <div className="flex flex-wrap gap-2">
         {picks.map(p => {
@@ -155,7 +156,7 @@ function Starters({ routine, addHabit, removeHabit, setTab }) {
               onClick={() => (on ? removeHabit(p.habit.id) : addHabit(p.name, p.category))}
               className="text-sm font-medium px-3.5 inline-flex items-center gap-1.5 text-left"
               style={{ minHeight: 44, borderRadius: 999, background: on ? 'var(--accent)' : 'var(--accent-soft)', color: on ? 'var(--on-accent)' : 'var(--accent)', border: '1px solid var(--accent)' }}>
-              <span aria-hidden="true">{on ? '✓' : '+'}</span>{p.name}
+              {on ? <span>Added: {p.name}</span> : <><span aria-hidden="true">+</span>{p.name}</>}
             </button>
           );
         })}
@@ -289,7 +290,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   const steps = [
     { label: 'Add your first habit', tab: 'routine', done: routine.habits.length > 0 },
     { label: 'Log a workout', tab: 'gym', done: gym.workouts.length > 0 },
-    { label: 'Set a savings goal', tab: 'budget', done: saved > 0 || (goal.history || []).length > 0 },
+    { label: 'Set a savings goal', tab: 'budget', done: goalIsSet(goal) },
   ];
   const showStart = steps.some(s => !s.done);
 
@@ -321,6 +322,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
           <div className="relative grid grid-cols-2 gap-3 mt-3" data-testid="home-stats">
             {streak.current > 0 && <StreakFlame current={streak.current} best={streak.best} />}
             {shownUp > 0 && <ShownUpBadge count={shownUp} />}
+            <p className="col-span-2 text-xs" style={dimText} data-testid="stats-explain">A day counts when you tick a habit or log a workout. Streaks reset after a miss. Days shown up never go down.</p>
           </div>
         )}
       </div>
@@ -404,8 +406,8 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
             : hasGymPlan ? 'Rest day on your plan. Light walk?'
             : 'No gym plan yet. Tap to log a workout.'} />}
         {shows('money') && <LinkRow icon={Wallet} testid="home-money" onClick={() => setTab('budget')}
-          title={`${fmtMoney(saved)} saved`}
-          detail={target ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Set a savings goal'} />}
+          title={goalIsSet(goal) ? `${fmtMoney(saved)} saved` : 'Savings'}
+          detail={target && goalIsSet(goal) ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Savings: no goal yet. Tap to set one.'} />}
       </section>
 
       {/* 4. Challenge, runs, week */}

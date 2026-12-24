@@ -60,10 +60,10 @@ try {
   check('7 chips, each at least 44px tall', (await page.getByTestId('starter-chip').count()) === 7
     && (await page.getByTestId('starter-chip').evaluateAll(els => els.every(e => e.getBoundingClientRect().height >= 44))));
   for (const n of ['Drink a glass of water', 'Walk for 10 minutes', 'Read 10 pages']) await page.getByRole('button', { name: `Add habit: ${n}` }).click();
-  check('3 picks: "3 of 3 picked" and 3 habits on Home', /3 of 3 picked/.test(await page.getByTestId('starters-count').innerText())
+  check('3 picks: "3 of 3 added" and 3 habits on Home', /3 of 3 added/.test(await page.getByTestId('starters-count').innerText())
     && (await page.getByTestId('home-today').locator('li').count()) === 3);
   await page.getByRole('button', { name: 'Add habit: Make my bed' }).click();
-  check('a 4th pick is allowed: "4 picked"', /^4 picked/.test(await page.getByTestId('starters-count').innerText()));
+  check('a 4th pick is allowed: "4 added"', /^4 added/.test(await page.getByTestId('starters-count').innerText()));
   await page.getByRole('button', { name: 'Added: Make my bed' }).click();
   await page.getByRole('button', { name: 'Add my own instead' }).click();
   await page.getByPlaceholder('New habit').waitFor({ timeout: 5000 });
@@ -162,8 +162,9 @@ try {
     const controls = row(page, name).getByTestId('habit-controls');
     const lines = await controls.evaluate(el => new Set([...el.children].filter(c => c.getBoundingClientRect().width > 0)
       .map(c => Math.round((c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2) / 10))).size);
-    check(`${name}: Skip / How often / Time / History / Delete fit on one line at 360px`, lines === 1);
-    check(`${name}: History and Delete are still 44px tap targets`, await controls.evaluate(el =>
+    check(`${name}: Skip / How often / Time / Past days fit on one line at 360px`, lines === 1);
+    // Delete now sits at the end of the top line (next to the name) so "Past days" has room to be a word.
+    check(`${name}: Past days and Delete are still 44px tap targets`, await row(page, name).evaluate(el =>
       [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].length === 2
       && [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].every(b => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)));
   }

@@ -28,9 +28,9 @@ export function starterPicks(routine) {
   return STARTERS.map(s => ({ ...s, habit: (routine.habits || []).find(h => same(h.name, s.name)) || null }));
 }
 
-// "0 of 3 picked" … "3 of 3 picked", then "4 picked". Picking more than 3 is fine.
+// "0 of 3 added" … "3 of 3 added", then "4 added". Picking more than 3 is fine.
 export function pickedText(n) {
-  return n > 3 ? `${n} picked` : `${n} of 3 picked`;
+  return n > 3 ? `${n} added` : `${n} of 3 added`;
 }
 
 // Has the person ever ticked a habit (on any day)?

@@ -12,6 +12,7 @@ import { decryptBackup, encryptBackup, isEncryptedBackup } from './lib/backupCry
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
+import { hasEverTicked } from './lib/firstwin.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
@@ -473,18 +474,25 @@ export default function LifeTracker() {
   }, [realPushArmed, routine.schedule]);
 
   async function toggleNotifications() {
+    const say = on => celebrate(on ? '🔔 Reminders on. We’ll nudge you at the times you set.' : '🔕 Reminders off.');
+    const blocked = '🔕 Notifications are blocked. Turn them on for REBORN in your phone settings.';
     if (isNativeApp) {
       const m = await nativeReminders();
-      setNotifsEnabled(await m.toggleNativeReminders(notifsEnabled));
+      const on = await m.toggleNativeReminders(notifsEnabled);
+      setNotifsEnabled(on);
+      say(on);
       return;
     }
-    if (typeof Notification === 'undefined') return;
+    if (typeof Notification === 'undefined') { celebrate('🔕 This browser can’t show reminders. Try adding REBORN to your Home Screen.'); return; }
     if (Notification.permission === 'granted') {
-      setNotifsEnabled(v => !v); // toggle app-level on/off; browser permission stays granted
+      setNotifsEnabled(!notifsEnabled); // toggle app-level on/off; browser permission stays granted
+      say(!notifsEnabled);
       return;
     }
+    if (Notification.permission === 'denied') { celebrate(blocked); return; }
     const perm = await Notification.requestPermission();
     setNotifsEnabled(perm === 'granted');
+    if (perm === 'granted') say(true); else celebrate(blocked);
   }
 
   useEffect(() => {
@@ -1188,7 +1196,7 @@ export default function LifeTracker() {
       // Don't cover a toast that's already up (e.g. a new personal record).
       if (cheerTimer.current && document.querySelector('[data-cheer]')) { /* skip */ }
       else if (seen && buildLevel > seen.level) { confetti({ count: 50 }); celebrate(`⬆️ Level up! You're now level ${buildLevel}.`); }
-      else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your OVR went up to ${buildOvr}!`);
+      else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your Score went up to ${buildOvr}!`);
       if (seen && seen.ovr !== buildOvr) setOvrTipDue(true);
       if (!seen || seen.ovr !== buildOvr || seen.level !== buildLevel) {
         window.storage.set(key, JSON.stringify({ ovr: buildOvr, level: buildLevel })).catch(() => {});
@@ -1373,7 +1381,7 @@ export default function LifeTracker() {
         {ovrTipDue && !guideSeen.ovr && !showGuide && (
           <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
         )}
-        {!guideSeen.tips[tab] && !showGuide && (
+        {!guideSeen.tips[tab] && !showGuide && !(tab === 'home' && !hasEverTicked(routine)) && (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
         )}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>

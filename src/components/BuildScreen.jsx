@@ -1,5 +1,5 @@
 // The "Real-Life Build" screen: a full-screen page that slides over the app
-// when you tap the OVR badge in the header. It only reads your data; closing
+// when you tap the score pill in the header. It only reads your data; closing
 // it puts you back exactly where you were.
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Share2 } from 'lucide-react';
@@ -50,7 +50,7 @@ function StatTile({ st, open, onTap }) {
       className="text-left p-3 w-full"
       style={{ background: open ? '#1f1f23' : '#0f0f11', border: `1px solid ${open ? g.color : '#27272a'}`, borderRadius: 14 }}>
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-bold" style={{ letterSpacing: 1.5, color: '#a1a1aa' }}>{st.code}</span>
+        <span className="text-xs font-bold truncate" style={{ color: '#e4e4e7' }}>{st.name}</span>
         {st.change !== 0 && st.change != null && (
           <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
             {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
@@ -58,7 +58,6 @@ function StatTile({ st, open, onTap }) {
         )}
       </div>
       <p className="text-3xl font-black leading-none mt-1" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
-      <p className="text-xs mt-1 truncate" style={{ color: '#e4e4e7' }}>{st.name}</p>
       {/* 10-segment meter */}
       <div className="flex gap-[2px] mt-2" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
@@ -70,6 +69,8 @@ function StatTile({ st, open, onTap }) {
 }
 
 function Attributes({ stats }) {
+  // "Best" and "Work on" only mean something once two stats differ.
+  const differ = new Set(stats.map(st => st.value)).size > 1;
   const [openCode, setOpenCode] = useState(null);
   const open = stats.find(st => st.code === openCode);
   const best = [...stats].sort((a, b) => b.value - a.value)[0];
@@ -81,14 +82,14 @@ function Attributes({ stats }) {
         <p className="text-[12px]" style={{ color: '#71717a' }}>last 2–4 weeks</p>
       </div>
       <Radar stats={stats} />
-      <div className="flex gap-2 text-xs mb-3">
+      {differ && <div className="flex gap-2 text-xs mb-3" data-testid="best-worst">
         <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
           Best: <b style={{ color: grade(best.value).color }}>{best.name}</b>
         </span>
         <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
           Work on: <b style={{ color: '#f4f4f5' }}>{weakest.name}</b>
         </span>
-      </div>
+      </div>}
       <div className="grid grid-cols-3 gap-2">
         {stats.map(st => (
           <StatTile key={st.code} st={st} open={openCode === st.code}
@@ -143,12 +144,12 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
               </div>
               <div className="text-center px-3 py-2" style={{ background: '#E2C27A', color: '#0b0b0d', borderRadius: 14, minWidth: 76 }}>
                 <p className="text-3xl font-black leading-none" data-testid="build-ovr">{ovr}</p>
-                <p className="text-[12px] font-bold" style={{ letterSpacing: 2 }}>OVR</p>
+                <p className="text-[12px] font-bold" style={{ letterSpacing: 2 }}>SCORE</p>
               </div>
             </div>
             <p className="text-xs mt-2" data-testid="build-change"
               style={{ color: change > 0 ? '#E2C27A' : change < 0 ? '#f87171' : '#a1a1aa' }}>
-              {change > 0 ? `▲ +${change} this week` : change < 0 ? `▼ ${change} this week. Slacking lowers your stats, so get back in.` : 'Same as last week'}
+              {change > 0 ? `▲ +${change} this week` : change < 0 ? `▼ ${change} this week. Slacking lowers your stats, so get back in.` : 'Everyone starts at 40. It goes up when you tick habits, train, save and write notes. It drops slowly if you stop.'}
             </p>
             <div className="mt-3">
               <div style={{ height: 8, background: '#27272a', borderRadius: 999, overflow: 'hidden' }}>
@@ -158,7 +159,9 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
             </div>
             {onShare && (
               <button type="button" onClick={onShare} data-testid="build-share" className="w-full mt-4 font-bold inline-flex items-center justify-center gap-2"
-                style={{ minHeight: 48, borderRadius: 14, fontSize: 16, background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 0 12px var(--glow)' }}>
+                style={earned === 0
+                  ? { minHeight: 48, borderRadius: 14, fontSize: 16, background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' }
+                  : { minHeight: 48, borderRadius: 14, fontSize: 16, background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 0 12px var(--glow)' }}>
                 <Share2 size={17} aria-hidden="true" /> Share my card
               </button>
             )}
@@ -177,7 +180,7 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
                   <p className="text-sm font-semibold">{b.name}</p>
                   <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>
                     {b.next
-                      ? `${Math.floor(b.value).toLocaleString()} / ${b.next.toLocaleString()} ${b.what} for ${b.nextName}`
+                      ? `${Math.floor(b.value).toLocaleString()} / ${b.next.toLocaleString()} ${b.what}. Next: ${b.nextName}`
                       : `Maxed: ${Math.floor(b.value).toLocaleString()} ${b.what}`}
                   </p>
                 </div>

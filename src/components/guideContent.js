@@ -10,20 +10,20 @@ export const TOUR_STEPS = [
     points: ['Skip a habit on a busy day and your streak stays safe.', 'Need a full day off? Take a rest day.'],
   },
   {
-    id: 'welcome', title: 'Gym, Budget and Notes are there when you want them',
+    id: 'welcome', title: 'Routine, Gym, Budget and Notes are in the bar at the bottom',
     text: 'Log a lift, save toward a goal, jot a note. Skip them for now if you like. Each tab shows a short tip the first time you open it.',
-    points: [],
+    points: ['The Score at the top goes up when you show up. Tap it to see why.'],
   },
   {
     id: 'backup', title: 'Your habits stay on this phone',
     text: 'Your habits, notes and money stay on this device. Your profile password can’t be reset, so save a backup file now and then.',
-    points: ['Tap your name at the top right, then “Export backup”.'],
+    points: ['Tap your name on the lock screen, then “Export backup” (a button under the password box). To get there, tap the round letter at the top right. That locks the app.'],
   },
 ];
 
 // A one-time tip at the top of each tab: three steps to get going.
 export const TAB_TIPS = {
-  home: { title: 'New here? Start with Home', steps: ['Pick how you feel today.', 'Tick a habit when it’s done.', 'Watch the ring fill up.'] },
+  home: { title: 'How Home works', steps: ['Tick a habit when it’s done.', 'Watch the ring fill up.', 'Tap Score at the top to see what moves it.'] },
   routine: { title: 'How Routine works', steps: ['Type a habit and tap +.', 'Tap Time to get a reminder.', 'Tick it each day to build a streak.'] },
   gym: { title: 'How to log a set', steps: ['Tap a muscle, then an exercise.', 'Enter lb, reps and sets.', 'Tap Add. Forgot one? Tap Today ▾ to pick another day.'] },
   budget: { title: 'How Budget works', steps: ['Set your savings goal at the top.', 'Enter your weekly income.', 'Add lines for where money goes, tick them when paid.'] },
@@ -34,18 +34,19 @@ export const TAB_TIPS = {
 export const GUIDE_SECTIONS = [
   {
     id: 'start', title: 'Getting started', items: [
-      { q: 'What is REBORN?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and OVR go up.' },
+      { q: 'What is REBORN?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and Score go up.' },
       { q: 'What should I do first?', a: '1) Routine: add 2 or 3 easy habits. 2) Gym: log your next workout. 3) Budget: set what you’re saving for. That’s it. Come back each day and tick things off.' },
       { webOnly: true, q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
-      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap your name at the top right to switch.' },
+      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap the round letter at the top right to lock the app and switch.' },
       { q: 'Does REBORN send anything about me?', a: 'Your habits, notes, workouts and money stay on this phone. If anonymous usage counts are turned on, the app only sends counts like “the app was opened” or “a first habit was ticked”: never names, habits, notes or amounts. You can switch it off on the “Who’s this?” screen.' },
-      { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap your name at the top right, then “Export backup” under your profile. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
+      { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap the round letter at the top right (that locks the app), tap your name, then “Export backup”, the button under the password box. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
       { q: 'I forgot my profile password', a: 'Profile passwords stay on this phone and can’t be recovered. If you made a backup you can import it, or delete the profile and start fresh.' },
     ],
   },
   {
     id: 'home', tab: 'home', title: 'Home', items: [
       { q: 'What does the ring mean?', a: 'How many of today’s habits you’ve done. Skipped habits don’t count against you.' },
+      { q: 'What is a streak, and what is “shown up”?', a: 'A day counts when you tick a habit or log a workout. Your streak is days in a row, and it resets after a miss. “Days shown up” is the total, and it never goes down.' },
       { q: 'How do I log my mood?', a: 'Tap one of the five faces on Home (or Routine). You can change it any time today.' },
       { q: 'Why is a note on Home?', a: 'You pinned it. Pinned notes show on Home so you see them every day. Unpin it in Notes.' },
     ],
@@ -53,12 +54,12 @@ export const GUIDE_SECTIONS = [
   {
     id: 'routine', tab: 'routine', title: 'Routine (habits)', items: [
       { q: 'How do I add a habit?', a: 'Go to Routine, type it in “New habit”, pick a category if you like, and tap +.' },
-      { q: 'How do I get reminders?', a: 'Tap “Time” on a habit and pick a time. Then tap the bell at the top of the app to turn reminders on.' },
+      { q: 'How do I get reminders?', a: 'Tap “Time” on a habit and pick a time. Then tap the bell icon at the top right of the app to turn reminders on.' },
       { q: 'I can’t do a habit today', a: 'Tap Skip on that habit. Your streak stays safe. For a full day off, tap “Take a rest day”.' },
       { q: 'I deleted a habit by mistake', a: 'Tap Undo in the bar that pops up at the bottom. The habit comes back with all its ticks and its streak.' },
-      { q: 'Can a habit be a few times a week?', a: 'Yes. When you add it, pick “Some days a week” under “How often?” and choose 1 to 6. For a habit you already have, tap “Daily” on it and pick a number. The dots show how many you’ve done this week (Monday to Sunday). A missed week just says “Fresh start Monday”.' },
-      { q: 'How do I see my past days?', a: 'Tap the little calendar on a habit. You see the last 30 days (or 90): gold = done, moon = rest day, a line = skipped, dark = not done. One missed day is just one square, not the end of your progress. Weekly habits show one row per week.' },
-      { q: 'What are challenges?', a: 'Ready-made plans like Winter Arc, 75 Soft or Monk Mode. Pick one and it adds the habits for you and counts the days.' },
+      { q: 'Can a habit be a few times a week?', a: 'Yes. When you add it, pick “Some days a week” under “How often?” and choose 1 to 6. For a habit you already have, tap “Daily ▾” on it and pick a number. The dots show how many you’ve done this week (Monday to Sunday). A missed week just says “Fresh start Monday”.' },
+      { q: 'How do I see my past days?', a: 'Tap “Past days” on a habit. You see the last 30 days (or 90): gold = done, moon = rest day, a line = skipped, dark = not done. One missed day is just one square, not the end of your progress. Weekly habits show one row per week.' },
+      { q: 'What are challenges?', a: 'Ready-made sets of habits for 30 to 90 days, like Winter Arc, 75 Soft or Monk Mode. Pick one and it adds the habits for you and counts the days.' },
       { q: 'What are goal runs?', a: 'A big target with a deadline, like “save $1,000 in 90 days” or “hit the gym 60 times”. REBORN tracks it and tells you if you’re on pace.' },
     ],
   },
@@ -68,7 +69,7 @@ export const GUIDE_SECTIONS = [
       { q: 'How do I log cardio?', a: 'Tap Cardio and pick an exercise like Running. It asks for minutes (and miles if you want) instead of weight.' },
       { q: 'I forgot to log yesterday', a: 'Tap “Today ▾” next to “Log a set” and pick Yesterday (or an earlier day). Log it, then tap “Back to today”.' },
       { q: 'How do I see how an exercise is done?', a: 'Scroll to the Gym book and search for it. Tap it to see the drawing and steps, then “Log this exercise”. Tap ☆ Save to keep it in ⭐ Mine.' },
-      { q: 'How do I set my workout week?', a: 'Tap “Edit my week” at the top of Gym and type what each day is (like Push, Pull, Legs or Rest). The exercise buttons follow today’s plan.' },
+      { q: 'How do I set my workout week?', a: 'Tap “Set my gym days” at the top of Gym and type what each day is (like Push, Pull, Legs or Rest). The exercise buttons follow today’s plan.' },
       { q: 'What does “Beat it” mean?', a: 'After you pick an exercise, REBORN shows what you did last time and a small step up to try today.' },
     ],
   },
@@ -87,10 +88,10 @@ export const GUIDE_SECTIONS = [
     ],
   },
   {
-    id: 'ovr', title: 'OVR and stats', items: [
-      { q: 'What is OVR?', a: 'Your overall score from 1 to 99, made from six stats. It rises when you show up and slowly drifts down when you don’t.' },
+    id: 'ovr', title: 'Score and stats', items: [
+      { q: 'What is my Score (OVR)?', a: 'Your overall score from 1 to 99, made from six stats. Everyone starts at 40. It rises when you show up and slowly drifts down when you don’t. It is the average of the six stats, so one tick moves a stat before it moves the Score.' },
       { q: 'What are the six stats?', a: 'STR (lifting), END (training often and cardio), DIS (ticking habits), WLT (saving money), MND (notes, mood, personal habits), REC (sleep habits and rest days). Tap the OVR badge to see yours.' },
-      { q: 'How do I raise my OVR fast?', a: 'Tap the OVR badge, then tap your lowest stat. It tells you exactly what moves it.' },
+      { q: 'How do I raise my OVR fast?', a: 'Tap the Score at the top, then tap your lowest stat. It tells you exactly what moves it.' },
     ],
   },
 ];

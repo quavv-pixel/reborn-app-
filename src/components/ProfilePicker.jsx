@@ -103,13 +103,14 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
                 <BtnPrimary onClick={confirmUnlock}>Unlock</BtnPrimary>
                 <button onClick={() => setPickerMode('list')} className="text-sm px-3 py-2" style={dimText}>Back</button>
               </div>
-              <div className="flex gap-4 mt-5 flex-wrap">
+              <button onClick={() => { setPickerPassword(''); setPickerError(''); setPickerMode('export'); }}
+                data-testid="export-backup" className="w-full text-sm font-semibold mt-5 px-4"
+                style={{ minHeight: 44, borderRadius: 999, border: '1px solid var(--accent)', color: 'var(--accent)', background: 'transparent' }}>Export backup (save a copy of my data)</button>
+              <div className="flex gap-4 mt-4 flex-wrap">
                 <button onClick={() => { setPickerPassword(''); setPickerPassword2(''); setAccountPassword(''); setPickerError(''); setPickerMode('forgot'); }}
                   className="text-xs" style={dimText}>Forgot password?</button>
                 <button onClick={() => { setNewProfileName(pickerTarget); setPickerPassword(''); setPickerError(''); setPickerMode('rename'); }}
                   className="text-xs" style={dimText}>Rename profile</button>
-                <button onClick={() => { setPickerPassword(''); setPickerError(''); setPickerMode('export'); }}
-                  className="text-xs" style={dimText}>Export backup</button>
                 <button onClick={() => { setPickerPassword(''); setPickerError(''); setPickerMode('delete'); }}
                   className="text-xs" style={{ color: 'var(--danger, #f87171)' }}>Delete profile</button>
               </div>

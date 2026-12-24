@@ -10,7 +10,7 @@ export default function ShownUpBadge({ count = 0 }) {
   const num = useRef(null);
   useBumpWhenUp(num, count);
   const { next, pct, toGo } = milestoneProgress(count);
-  const sub = next ? `${toGo} to Day ${next}` : 'Every day counts';
+  const sub = next ? `${toGo} more ${toGo === 1 ? 'day' : 'days'} to Day ${next}` : 'Every day counts';
   const label = `${count} ${count === 1 ? 'day' : 'days'} shown up. ${next ? `${toGo} more to Day ${next}.` : 'Every day counts.'}`;
   return (
     <div className="relative overflow-hidden min-w-0 px-3 pt-2 pb-3" data-testid="shown-up" role="img" aria-label={label}
@@ -18,8 +18,8 @@ export default function ShownUpBadge({ count = 0 }) {
       <span className="block leading-none" aria-hidden="true">
         <span ref={num} className="inline-block gold-text font-black-display" style={{ fontSize: 30, paddingBottom: 2 }}>{count}</span>
       </span>
-      <span className="block text-[12px] font-bold uppercase mt-1.5" aria-hidden="true" style={{ color: 'var(--text)', letterSpacing: '0.1em' }}>Shown up</span>
-      <span className="block text-[12px] font-bold uppercase mt-0.5" aria-hidden="true" style={{ color: 'var(--dim)', letterSpacing: '0.1em' }}>{sub}</span>
+      <span className="block text-[12px] font-bold uppercase mt-1.5" aria-hidden="true" style={{ color: 'var(--text)', letterSpacing: '0.1em' }}>{count === 1 ? 'Day' : 'Days'} shown up</span>
+      <span className="block text-[12px] font-semibold mt-0.5" aria-hidden="true" style={{ color: 'var(--dim)' }}>{sub}</span>
       {/* The rail */}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0" style={{ height: 4, background: 'var(--border)' }}>
         <span data-testid="shown-up-rail" className="block h-full" style={{ width: `${pct}%`, background: 'linear-gradient(90deg, var(--gold-deep), var(--accent), var(--gold-light))', transition: 'width .4s ease' }} />

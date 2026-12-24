@@ -60,7 +60,7 @@ try {
     await page.goto(BASE);
     await createProfile(page, 'Cat', 'pw1');
     await nav(page, 'Budget');
-    await page.getByLabel('Edit goal').click();
+    await page.getByRole('button', { name: 'Set a goal' }).click();
     await page.getByLabel('Goal amount').fill('1000000000000');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByLabel('Add $10 to savings').click();

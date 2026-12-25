@@ -98,21 +98,23 @@ try {
     if (!(await next.count())) break;
     await next.click();
   }
-  check('the tour is 3 short cards', titles.length === 3 && /ring/i.test(titles[0]) && /Gym, Budget and Notes/.test(titles[1]) && /stay on this phone/.test(titles[2]));
+  check('the tour is 3 short cards', titles.length === 3 && /ring/i.test(titles[0]) && /Routine, Gym, Budget and Notes/.test(titles[1]) && /stay on this phone/.test(titles[2]));
   await page.getByRole('button', { name: 'Back' }).click();
-  check('Back goes to the previous card', /Gym, Budget and Notes/.test(await page.getByTestId('tour-title').innerText()));
+  check('Back goes to the previous card', /Routine, Gym, Budget and Notes/.test(await page.getByTestId('tour-title').innerText()));
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Let’s go' }).click();
   check('"Let’s go" closes the tour', (await page.getByTestId('guide').count()) === 0);
-  check('Home shows a how-to tip the first time', /Start with Home/.test(await page.getByTestId('tab-tip').innerText()));
-  await page.getByRole('button', { name: 'Got it' }).click();
-  check('"Got it" hides the tip', (await page.getByTestId('tab-tip').count()) === 0);
+  check('a brand-new Home shows no tip card (the habit picker is the instruction)', (await page.getByTestId('tab-tip').count()) === 0);
   await nav(page, 'Gym');
   check('each tab has its own tip (Gym)', /How to log a set/.test(await page.getByTestId('tab-tip').innerText()));
   // Two explainer cards stacked above the content was the old behaviour; the
   // tab's own tip comes first and the OVR card waits its turn.
   check('never two explainer cards at once',
     (await page.getByTestId('tab-tip').count()) + (await page.getByTestId('ovr-tip').count()) <= 1);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  check('"Got it" hides the tip', (await page.getByTestId('tab-tip').count()) === 0);
+  await nav(page, 'Routine');
+  check('Routine has its own tip too', /How Routine works/.test(await page.getByTestId('tab-tip').innerText()));
   await page.getByRole('button', { name: 'Hide this tip' }).click();
   await nav(page, 'Home');
   await page.getByTestId('guide-button').click();
@@ -142,16 +144,16 @@ try {
   check('home shows 0 habits for a brand-new profile (no seeded data)',
     (await habitCount(page)) === '0/0');
   check('a new profile with no habits is offered "Pick 3 easy ones to start"', /Pick 3 easy ones to start/.test(await page.getByTestId('starters').innerText())
-    && /0 of 3 picked/.test(await page.getByTestId('starters-count').innerText()));
+    && /0 of 3 added/.test(await page.getByTestId('starters-count').innerText()));
   await page.getByRole('button', { name: 'Add habit: Drink a glass of water' }).click();
-  check('tapping a chip adds that habit and turns it into a tick', (await habitCount(page)) === '0/1'
-    && /1 of 3 picked/.test(await page.getByTestId('starters-count').innerText())
+  check('tapping a chip adds that habit and turns it into an "Added" chip', (await habitCount(page)) === '0/1'
+    && /1 of 3 added/.test(await page.getByTestId('starters-count').innerText())
     && (await page.getByRole('button', { name: 'Added: Drink a glass of water' }).getAttribute('aria-pressed')) === 'true');
   await page.getByRole('button', { name: 'Added: Drink a glass of water' }).click();
-  check('tapping it again takes it back off', (await habitCount(page)) === '0/0' && /0 of 3 picked/.test(await page.getByTestId('starters-count').innerText()));
+  check('tapping it again takes it back off', (await habitCount(page)) === '0/0' && /0 of 3 added/.test(await page.getByTestId('starters-count').innerText()));
 
   const ovrPill = () => page.getByTestId('ovr-pill');
-  check('the OVR badge sits next to the profile button', /OVR\s*40/.test(await ovrPill().innerText()));
+  check('the Score badge sits next to the profile button', /Score\s*40/.test(await ovrPill().innerText()));
 
   console.log('\n--- Every tab renders ---');
   for (const t of ['Gym', 'Routine', 'Budget', 'Notes', 'Home']) {
@@ -169,12 +171,12 @@ try {
   await tag('Chest').click();
   await chip('Bench Press').click();
   check('tapping a muscle then an exercise picks it', (await picked()) === 'Bench Press');
-  await page.getByPlaceholder('135').fill('225');
+  await page.getByLabel('lb', { exact: true }).fill('225');
   await page.getByRole('button', { name: 'Add lift' }).click();
   check("the set shows under Today", (await page.getByTestId('today-sets').innerText()).includes('Bench Press'));
   check('the lift appears under Personal bests', await page.getByText('225 lb').first().isVisible());
   check('"beat last time" hint suggests +5 lb', /Last time: 225 lb .* try 230 lb/.test(await page.getByTestId('beat-last-time').innerText()));
-  await page.getByPlaceholder('135').fill('235');
+  await page.getByLabel('lb', { exact: true }).fill('235');
   await page.getByRole('button', { name: 'Add lift' }).click();
   await page.getByText(/New personal record/).waitFor({ timeout: 3000 }).catch(() => {});
   check('beating your best shows a personal-record message', await page.getByText(/New personal record/).isVisible());
@@ -222,7 +224,7 @@ try {
   check('tapping the same muscle again goes back to today\'s plan', (await tag('Core').getAttribute('aria-pressed')) === 'false');
   await tag('Chest').click();
   await chip('Bench Press').click();
-  check('your last numbers fill in for the picked exercise', (await page.getByPlaceholder('135').inputValue()) === '235');
+  check('your last numbers fill in for the picked exercise', (await page.getByLabel('lb', { exact: true }).inputValue()) === '235');
   await tag('Chest').click();
   await page.getByRole('button', { name: 'See all workouts' }).click();
   check('"See all workouts" lists your history', (await page.getByTestId('history').innerText()).includes('Bench Press'));
@@ -231,14 +233,14 @@ try {
   await tag('Cardio').click();
   await chip('Incline Walk').click();
   check('cardio asks for minutes, not lb / reps / sets',
-    (await page.getByLabel('minutes', { exact: true }).isVisible()) && (await page.getByPlaceholder('135').count()) === 0);
+    (await page.getByLabel('minutes', { exact: true }).isVisible()) && (await page.getByLabel('lb', { exact: true }).count()) === 0);
   await page.getByLabel('minutes', { exact: true }).fill('25');
   await page.getByLabel('miles', { exact: true }).fill('1.2');
   await page.getByRole('button', { name: 'Add cardio' }).click();
   check('the walk shows as minutes and miles under Today', (await page.getByTestId('today-sets').innerText()).includes('Incline Walk 25 min · 1.2 mi'));
   check('"beat last time" for cardio suggests 2 more minutes', /Last time: 25 min · 1\.2 mi\. Beat it: try 27 min/.test(await page.getByTestId('beat-last-time').innerText()));
   await chip('Burpees').click();
-  check('burpees still use reps and sets', await page.getByPlaceholder('135').isVisible());
+  check('burpees still use reps and sets', await page.getByLabel('lb', { exact: true }).isVisible());
   await tag('Cardio').click();
 
   console.log('\n--- Gym: log a forgotten set for yesterday ---');
@@ -249,7 +251,7 @@ try {
   await page.getByRole('group', { name: 'Log for day' }).getByRole('button', { name: 'Yesterday' }).click();
   await tag('Back').click();
   await chip('Barbell Row').click();
-  await page.getByPlaceholder('135').fill('70');
+  await page.getByLabel('lb', { exact: true }).fill('70');
   await page.getByRole('button', { name: 'Add lift' }).click();
   check('the set is saved for yesterday', /Logging for Yesterday.*1 logged/.test(await page.getByTestId('past-day-banner').innerText())
     && (await page.getByTestId('past-day-sets').innerText()).includes('Barbell Row'));
@@ -315,6 +317,10 @@ try {
   console.log('\n--- Budget: savings, and fixing a mistake ---');
   await nav(page, 'Budget');
   check('no bills card any more', !(await page.getByText('Bills this month').isVisible()));
+  // A new profile has no savings goal yet: the card asks for one first.
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Goal amount').fill('1000');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByPlaceholder('Amount to add').fill('500');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   check('adding to savings works', (await page.getByTestId('saved-amount').innerText()) === '$500');
@@ -589,6 +595,7 @@ try {
 
   console.log('\n--- Profile lock ---');
   await page.getByTitle('Switch profile').click();
+  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
   await page.getByRole('button', { name: 'Tester' }).click();
   await page.getByPlaceholder('Password', { exact: true }).fill('wrong');
   await page.getByPlaceholder('Password', { exact: true }).press('Enter');

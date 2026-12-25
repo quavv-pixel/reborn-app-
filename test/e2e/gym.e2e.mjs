@@ -51,14 +51,14 @@ try {
   await page.getByRole('button', { name: 'Log this exercise' }).click();
   const sel2 = await page.getByTestId('picked-exercise').innerText();
   check('book-only exercise is selectable', sel2 === 'Nordic Hamstring Curl');
-  await page.getByPlaceholder('135').fill('0');
+  await page.getByLabel('lb', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Add lift' }).click();
 
   // Two bench sessions so there's a record and a trend.
   // daysAgo: picked from the in-app day buttons (Today, Yesterday, ... 6 days ago).
   const logLift = async (daysAgo, weight) => {
     await page.getByTestId('exercise-chips').getByRole('button', { name: 'Bench Press', exact: true }).click();
-    await page.getByPlaceholder('135').fill(String(weight));
+    await page.getByLabel('lb', { exact: true }).fill(String(weight));
     await page.getByRole('button', { name: /^Log for:/ }).click();
     await page.getByRole('group', { name: 'Log for day' }).getByRole('button').nth(daysAgo).click();
     await page.getByRole('button', { name: 'Add lift' }).click();
@@ -111,7 +111,7 @@ try {
     await r.locator('nav button', { hasText: 'Gym' }).last().click();
     await r.getByRole('group', { name: 'Muscle groups', exact: true }).getByRole('button', { name: 'Chest', exact: true }).click();
     await r.getByTestId('exercise-chips').getByRole('button', { name: 'Bench Press', exact: true }).click();
-    await r.getByPlaceholder('135').fill('135');
+    await r.getByLabel('lb', { exact: true }).fill('135');
     check('no rest timer before a set', await r.getByTestId('rest-timer').count() === 0);
     await r.getByRole('button', { name: 'Add lift' }).click();
     await r.getByTestId('rest-timer').waitFor({ timeout: 3000 });

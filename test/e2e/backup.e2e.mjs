@@ -79,6 +79,7 @@ try {
     await gp.close();
 
     await page.getByTitle('Switch profile').click();
+  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
     await unlock(page, 'Oldie', 'pw1');
     check('after the upgrade the same password still opens it', await isIn(page));
     check('no JavaScript errors', errors.length === 0);

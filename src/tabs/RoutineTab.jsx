@@ -40,9 +40,9 @@ function TimeField({ value, onChange, label }) {
 // picker. "Daily" or "4× a week".
 function OftenField({ value, onChange, label }) {
   return (
-    <label className="relative flex items-center px-2.5 py-1.5 flex-shrink-0 text-xs font-medium"
+    <label className="relative flex items-center px-2 py-1.5 flex-shrink-0 text-xs font-medium"
       style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : 'transparent', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
-      <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[400px]:inline"> a week</span><span className="min-[400px]:hidden">/wk</span></> : 'Daily'}</span>
+      <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[400px]:inline"> a week</span><span className="min-[400px]:hidden">/wk</span> ▾</> : 'Daily ▾'}</span>
       <select value={value || 0} onChange={e => onChange(Number(e.target.value))} aria-label={label}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
         <option value={0}>Every day</option>
@@ -119,7 +119,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
               <Download size={12} /> Add to calendar
             </button>
           )}
-          hint="Tick a habit when it's done, or Skip it today without losing your streak. Give it a time for a reminder (turn on the bell at the top)."
+          hint="Tick a habit when it's done, or Skip it today without losing your streak. Give it a time for a reminder (tap the bell icon at the top right)."
         >
           <button onClick={() => toggleRestDay(today)} aria-pressed={restToday}
             className="w-full text-sm px-3 py-2 mb-3 text-left"
@@ -159,6 +159,9 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                               <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                             </button>
                               <span className={`flex-shrink-0 ${streak > 0 || best >= 2 ? "" : "hidden"}`}><StreakBadge streak={streak} best={best} unit={unit} /></span>
+<button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px 0' }} aria-label={`Delete ${h.name}`}>
+                                <Trash2 size={16} />
+                              </button>
                             </div>
                             <div className="flex flex-wrap items-center justify-end gap-x-1.5 min-[360px]:gap-x-2 gap-y-1 w-full md:w-auto pl-0 pb-1 md:pb-0" data-testid="habit-controls">
                               {!done && !restToday && (
@@ -170,12 +173,10 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                               )}
                               <OftenField value={h.weeklyTarget} onChange={n => setHabitTarget(h.id, n)} label={`How often: ${h.name}`} />
                               <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
-                              <button onClick={() => setHistoryId(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px' }} aria-label={`History: ${h.name}`} title="History">
-                                <CalendarDays size={16} />
+                              <button onClick={() => setHistoryId(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -4px' }} aria-label={`History: ${h.name}`} title="Past days">
+                                <span className="text-[12px] whitespace-nowrap underline" style={{ textUnderlineOffset: 3 }}>Past days</span>
                               </button>
-                              <button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px -4px' }} aria-label={`Delete ${h.name}`}>
-                                <Trash2 size={16} />
-                              </button>
+
                             </div>
                             {wp && <WeeklyLine p={wp} name={h.name} />}
                           </div>

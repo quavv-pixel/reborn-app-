@@ -12,6 +12,7 @@ import { decryptBackup, encryptBackup, isEncryptedBackup } from './lib/backupCry
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, toMoney, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
+import { hasEverTicked } from './lib/firstwin.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
@@ -22,6 +23,7 @@ import { bounceKey } from './lib/comeback.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
+import BackupSheet from './components/BackupSheet.jsx';
 import { BottomNav, Header, UndoBar } from './components/ui.jsx';
 import { getAnimate, preloadMotion, useTabSlide } from './lib/motion.js';
 import { buildBackup, markBackedUp, saveBackupFile } from './lib/backup.js';
@@ -95,6 +97,7 @@ export default function LifeTracker() {
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');
   const [pickerMode, setPickerMode] = useState('list'); // list | new | unlock | rename | delete | export | import
+  const [showBackup, setShowBackup] = useState(false); // the Back up box from the round-letter menu
   const [pickerTarget, setPickerTarget] = useState(null); // profile name being unlocked
   const importFileRef = useRef(null);
   // The scrolling middle of the app; a new tab opens at its top.
@@ -492,18 +495,25 @@ export default function LifeTracker() {
   }, [realPushArmed, routine.schedule]);
 
   async function toggleNotifications() {
+    const say = on => celebrate(on ? '🔔 Reminders on. We’ll nudge you at the times you set.' : '🔕 Reminders off.');
+    const blocked = '🔕 Notifications are blocked. Turn them on for REBORN in your phone settings.';
     if (isNativeApp) {
       const m = await nativeReminders();
-      setNotifsEnabled(await m.toggleNativeReminders(notifsEnabled));
+      const on = await m.toggleNativeReminders(notifsEnabled);
+      setNotifsEnabled(on);
+      say(on);
       return;
     }
-    if (typeof Notification === 'undefined') return;
+    if (typeof Notification === 'undefined') { celebrate('🔕 This browser can’t show reminders. Try adding REBORN to your Home Screen.'); return; }
     if (Notification.permission === 'granted') {
-      setNotifsEnabled(v => !v); // toggle app-level on/off; browser permission stays granted
+      setNotifsEnabled(!notifsEnabled); // toggle app-level on/off; browser permission stays granted
+      say(!notifsEnabled);
       return;
     }
+    if (Notification.permission === 'denied') { celebrate(blocked); return; }
     const perm = await Notification.requestPermission();
     setNotifsEnabled(perm === 'granted');
+    if (perm === 'granted') say(true); else celebrate(blocked);
   }
 
   useEffect(() => {
@@ -1216,7 +1226,7 @@ export default function LifeTracker() {
       // Don't cover a toast that's already up (e.g. a new personal record).
       if (cheerTimer.current && document.querySelector('[data-cheer]')) { /* skip */ }
       else if (seen && buildLevel > seen.level) { confetti({ count: 50 }); celebrate(`⬆️ Level up! You're now level ${buildLevel}.`); }
-      else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your OVR went up to ${buildOvr}!`);
+      else if (seen && buildOvr > seen.ovr) celebrate(`📈 Your Score went up to ${buildOvr}!`);
       if (seen && seen.ovr !== buildOvr) setOvrTipDue(true);
       if (!seen || seen.ovr !== buildOvr || seen.level !== buildLevel) {
         window.storage.set(key, JSON.stringify({ ovr: buildOvr, level: buildLevel })).catch(() => {});
@@ -1366,6 +1376,7 @@ export default function LifeTracker() {
           100% { opacity: 0; }
         }
       `}</style>
+      {showBackup && <BackupSheet onSave={backupNow} onClose={() => setShowBackup(false)} />}
       {showBuild && (
         <Suspense fallback={null}>
           <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
@@ -1408,7 +1419,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onBackup={() => setShowBackup(true)} onLock={() => { const me = profile; clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
@@ -1416,7 +1427,7 @@ export default function LifeTracker() {
         {/* One explainer at a time. The tab's own tip comes first, because it
             explains the screen you are looking at; the OVR card waits its turn
             instead of stacking two boxes above the content. */}
-        {!guideSeen.tips[tab] && !showGuide ? (
+        {!guideSeen.tips[tab] && !showGuide && !(tab === 'home' && !hasEverTicked(routine)) ? (
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
         ) : ovrTipDue && !guideSeen.ovr && !showGuide ? (
           <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />

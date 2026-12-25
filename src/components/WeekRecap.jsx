@@ -36,16 +36,16 @@ export default function WeekRecap({ week, shareProgress }) {
   const dots = week.shown || [];
   const best = week.bestDay
     ? `Best day: ${dayName(week.bestDay, 'long')}${week.bestCount ? ` · ${week.bestCount} ${week.bestCount === 1 ? 'habit' : 'habits'} done` : ''}`
-    : n > 0 ? 'Every day you show up counts.' : 'Tick a habit or log a workout and your week fills in here.';
-  const dotsLabel = `Days shown up this week: ${dots.map(d => `${dayName(d.date, 'short')} ${d.shown ? 'yes' : 'no'}`).join(', ')}`;
+    : n > 0 ? 'Every day you show up counts.' : 'Tick a habit or log a workout and this fills in.';
+  const dotsLabel = `Days shown up in the last 7 days: ${dots.map(d => `${dayName(d.date, 'short')} ${d.shown ? 'yes' : 'no'}`).join(', ')}`;
 
   return (
-    <Panel title="Your week" right={
-      <button onClick={shareProgress} className="flex items-center gap-1.5 text-sm font-semibold px-3" aria-label="Share your week"
+    <Panel title="Your last 7 days" right={n === 0 ? null : (
+      <button onClick={shareProgress} className="flex items-center gap-1.5 text-sm font-semibold px-3" aria-label="Share your last 7 days"
         style={{ minHeight: 44, margin: '-6px 0', border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}>
         <Share2 size={14} aria-hidden="true" /> Share
       </button>
-    }>
+    )}>
       <div data-testid="week-summary">
         {/* 1. The big one */}
         <div className="stagger p-4 text-center" data-testid="week-days-shown"
@@ -57,6 +57,7 @@ export default function WeekRecap({ week, shareProgress }) {
           <p className="text-sm font-bold uppercase" style={{ letterSpacing: '0.16em', color: 'var(--text)' }}>
             days shown up{perfect ? ' · perfect week' : ''}
           </p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--dim)' }}>in the last 7 days, up to today</p>
           <div className="flex justify-between mt-4 mx-auto" role="img" aria-label={dotsLabel} style={{ maxWidth: 280 }}>
             {dots.map((d, i) => (
               <span key={d.date} className="flex flex-col items-center gap-1.5" aria-hidden="true">

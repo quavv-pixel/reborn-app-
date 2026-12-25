@@ -1,7 +1,7 @@
 /* Tests for src/lib/money.js: the Budget tab's math.
    Run: node test/money.test.js (part of npm test). */
 import assert from 'assert';
-import { isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange, weekStart } from '../src/lib/money.js';
+import { goalIsSet, isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange, weekStart } from '../src/lib/money.js';
 import { fmtMoney, toMoney } from '../src/lib/utils.js';
 
 let passed = 0, failed = 0;
@@ -10,6 +10,17 @@ const test = (name, fn) => {
   catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + e.message); }
 };
 const TODAY = '2026-12-09'; // a Wednesday; the week starts Mon Dec 7
+
+test('a brand-new profile has no savings goal until something changes', () => {
+  const fresh = { name: 'Savings', target: 1000, saved: 0, history: [] };
+  assert.strictEqual(goalIsSet(fresh), false);
+  assert.strictEqual(goalIsSet({ ...fresh, target: 500 }), true);
+  assert.strictEqual(goalIsSet({ ...fresh, name: 'Car' }), true);
+  assert.strictEqual(goalIsSet({ ...fresh, saved: 20 }), true);
+  assert.strictEqual(goalIsSet({ ...fresh, history: [{ amount: 5 }] }), true);
+  assert.strictEqual(goalIsSet({ ...fresh, userSet: true }), true); // saved the form with the same numbers
+  assert.strictEqual(goalIsSet(undefined), false);
+});
 
 test('a line is savings if it says "saving" or names the goal', () => {
   assert.ok(isSavingsLine({ category: 'Car savings' }, 'Car'));

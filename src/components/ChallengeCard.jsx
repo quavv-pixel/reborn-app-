@@ -44,7 +44,7 @@ export default function ChallengeCard({ progress, startChallenge, endChallenge, 
       return (
         <button onClick={onOpen} className="w-full text-left mb-3 p-4" style={{ ...glassCard(16), borderStyle: 'dashed' }}>
           <div className="text-sm font-semibold">🔥 Start a challenge</div>
-          <div className="text-xs mt-0.5" style={dimText}>Winter Arc, 75 Soft, Monk Mode… pick one and we set up the habits.</div>
+          <div className="text-xs mt-0.5" style={dimText}>A ready-made set of habits for 30 to 90 days, like “Winter Arc”. Pick one and we add the habits.</div>
         </button>
       );
     }

@@ -264,3 +264,11 @@ html:has(.app-shell), html:has(.app-shell) body {
   background: radial-gradient(ellipse 90% 55% at 50% 34%, var(--glow-strong) 0%, var(--glow-soft) 45%, transparent 75%), var(--bg);
 }
 
+
+/* Round-letter menu and the Back up box: a quick fade-and-rise (0.2s).
+   Off for "Reduce motion" by the global rule near the top. */
+@keyframes menuPop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+.menu-pop { animation: menuPop .2s ease-out; transform-origin: top right; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--field) !important; outline: none; }
+.menu-item:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.app-header .menu-item::after { display: none; } /* the 44px ring is for small round buttons; menu rows are already 48px */

@@ -10,6 +10,17 @@ const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; }
 
 export { weekStart };
 
+// Has the person made a savings goal? A new profile starts with a placeholder
+// ("Savings", $1,000, $0 saved) that they never typed, so it doesn't count
+// until they change it or save something.
+export function goalIsSet(goal) {
+  if (!goal) return false;
+  const g = goal;
+  if (g.userSet) return true; // they pressed Save on the goal form
+  const untouched = (g.name || 'Savings') === 'Savings' && num(g.target) === 1000 && num(g.saved) === 0 && !(g.history || []).length;
+  return !untouched;
+}
+
 // A plan line counts as savings if it says "saving" or names your goal.
 export function isSavingsLine(line, goalName) {
   const c = (line.category || '').toLowerCase();

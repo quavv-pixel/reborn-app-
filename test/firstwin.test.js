@@ -30,9 +30,9 @@ test('a picked starter is matched by name (any capital letters) and can be found
   assert.strictEqual(picks[0].habit.id, 'a');
   assert.ok(picks.slice(1).every(p => p.habit === null));
 });
-test('the counter reads 0 of 3 … 3 of 3, then "4 picked"', () => {
-  assert.deepStrictEqual([0, 1, 2, 3].map(pickedText), ['0 of 3 picked', '1 of 3 picked', '2 of 3 picked', '3 of 3 picked']);
-  assert.strictEqual(pickedText(4), '4 picked');
+test('the counter reads 0 of 3 … 3 of 3, then "4 added"', () => {
+  assert.deepStrictEqual([0, 1, 2, 3].map(pickedText), ['0 of 3 added', '1 of 3 added', '2 of 3 added', '3 of 3 added']);
+  assert.strictEqual(pickedText(4), '4 added');
 });
 test('hasEverTicked sees a tick on any day', () => {
   assert.strictEqual(hasEverTicked(R()), false);

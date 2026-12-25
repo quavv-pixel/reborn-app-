@@ -68,6 +68,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
   const pastSets = gDate !== today ? gym.workouts.filter(w => w.date === gDate) : [];
   const guide = findInBook(catalog, gExercise);
   const plan = gym.split[todayIdx] ? gym.split[todayIdx].type : '';
+  const noPlan = !(gym.split || []).some(s => s && s.type && s.type !== 'Rest');
   const stats = overview(gym.workouts, today);
   const weeks = weeklySeries(gym.workouts, today, 8);
   const maxWeek = Math.max(1, ...weeks.map(w => w.sessions));
@@ -91,24 +92,29 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         {/* 1. Today */}
-        <Panel title={`${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`}
-          right={<button className="text-xs tap" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Edit my week'}</button>}>
+        <Panel title={(gym.split || []).some(s => s && s.type && s.type !== 'Rest')
+          ? `${DAY_NAMES[new Date().getDay()]} · ${plan || 'Rest'}${/day$/i.test(plan) ? '' : ' day'}`
+          : `${DAY_NAMES[new Date().getDay()]} · No plan yet`}
+          right={<button className="text-xs tap" style={{ color: 'var(--accent)' }} onClick={() => setEditWeek(v => !v)}>{editWeek ? 'Done' : 'Set my gym days'}</button>}>
           {editWeek && (
+            <>
+            <p className="text-xs mb-2" style={dimText}>Type what each day is, like Push, Pull, Legs or Rest.</p>
             <div className="grid grid-cols-7 gap-1 mb-3" data-testid="week-editor">
               {gym.split.map((s, i) => (
                 <label key={s.day} className="flex flex-col items-center gap-1 p-1"
                   style={{ border: `1px solid ${i === todayIdx ? 'var(--accent)' : 'var(--border)'}`, borderRadius: RADIUS_SM }}>
                   <span className="text-[12px] uppercase" style={{ color: i === todayIdx ? 'var(--accent)' : 'var(--dim)' }}>{s.day}</span>
-                  <input className="w-full bg-transparent text-[12px] text-center focus:outline-none" value={s.type}
+                  <input className="w-full bg-transparent text-[12px] text-center focus:outline-none" value={noPlan && s.type === 'Rest' ? '' : s.type} placeholder={noPlan ? '+' : ''}
                     onChange={e => updateSplitDay(i, e.target.value)} aria-label={`${s.day} workout`} />
                 </label>
               ))}
             </div>
+            </>
           )}
           <div className="flex gap-2 mb-3">
-            <Stat value={stats.thisWeek} label="this week" />
-            <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row" />
-            <Stat value={records.length} label="records" />
+            <Stat value={stats.thisWeek} label="workouts this week" />
+            <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row with a workout" />
+            <Stat value={records.length} label="personal bests" />
           </div>
           {todaySets.length ? (
             <div className="space-y-1" data-testid="today-sets">
@@ -148,7 +154,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               </div>
             );
           })() : openPlan ? (
-            <button className="text-xs mt-3 tap" style={{ color: 'var(--accent)' }} onClick={openPlan} data-testid="gym-plan-add">+ Add your own weekly plan</button>
+            <button className="text-xs mt-3 tap" style={{ color: 'var(--accent)' }} onClick={openPlan} data-testid="gym-plan-add">+ Paste a full plan (workouts, meals, groceries)</button>
           ) : null}
         </Panel>
 
@@ -220,8 +226,8 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
 
           <div className="flex gap-2 items-end">
             {(timed
-              ? [['minutes', gMinutes, setGMinutes, '30'], ['miles', gMiles, setGMiles, 'optional']]
-              : [['lb', gWeight, setGWeight, '135'], ['reps', gReps, setGReps, '10'], ['sets', gSets, setGSets, '3']]
+              ? [['minutes', gMinutes, setGMinutes, 'e.g. 30'], ['miles', gMiles, setGMiles, 'optional']]
+              : [['lb', gWeight, setGWeight, ''], ['reps', gReps, setGReps, ''], ['sets', gSets, setGSets, '']]
             ).map(([label, value, set, ph]) => (
               <label key={label} className="flex-1 min-w-0">
                 <span className="text-[12px] block mb-0.5" style={dimText}>{label}</span>
@@ -233,6 +239,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               aria-disabled={gExercise && (!timed || parseFloat(gMinutes) > 0) ? undefined : true} className="text-sm font-semibold px-4 py-2 flex-shrink-0"
               style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: '1px solid var(--accent)', borderRadius: RADIUS_SM, opacity: gExercise && (!timed || parseFloat(gMinutes) > 0) ? 1 : 0.5 }}>Add</button>
           </div>
+          {!gExercise && <p className="text-xs mt-2" style={dimText} data-testid="add-hint">Pick a muscle and an exercise first.</p>}
           {rest && (
             <RestTimer inline key={rest.end - rest.length * 1000} end={rest.end} length={rest.length}
               onAdjust={adjustRest} onStop={stopRest} onPickLength={pickRestLength} />
@@ -294,7 +301,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
 
               {records.length > 0 && (
                 <>
-                  <p className="text-xs font-semibold mb-1">Recent records 🏆</p>
+                  <p className="text-xs font-semibold mb-1">Recent personal bests 🏆</p>
                   <div className="space-y-1">
                     {records.slice(0, showAllRecords ? 20 : 3).map((r, i) => (
                       <div key={i} className="flex justify-between text-xs">

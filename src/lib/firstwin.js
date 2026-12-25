@@ -35,7 +35,7 @@ export function pickedText(n) {
 
 // Has the person ever ticked a habit (on any day)?
 export function hasEverTicked(routine) {
-  return Object.keys(routine.logs || {}).some(d => (routine.logs[d] || []).length > 0);
+  return (routine.shown || []).length > 0 || Object.keys(routine.logs || {}).some(d => (routine.logs[d] || []).length > 0);
 }
 
 // How many whole days with nothing done sit between the last day the person
@@ -44,7 +44,7 @@ export function hasEverTicked(routine) {
 // when they've already done something today.
 // `extraDays` lets other activity (like workouts) count as showing up.
 export function missedDaysAway(routine, today, extraDays = []) {
-  const days = Object.keys(routine.logs || {}).filter(d => (routine.logs[d] || []).length > 0).concat(extraDays);
+  const days = Object.keys(routine.logs || {}).filter(d => (routine.logs[d] || []).length > 0).concat(routine.shown || [], extraDays);
   const past = days.filter(d => d <= today).sort();
   if (!past.length) return 0;
   const last = past[past.length - 1];

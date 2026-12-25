@@ -114,6 +114,18 @@ try {
     await a.shot('9-day-7'); await a.ctx.close();
   }
 
+  console.log('\n--- Incomplete saved data still opens ---');
+  {
+    const a = await open({}, store({ 'gym-data': {}, 'budget-data': { goal: { name: 'Car', target: 500, saved: 20 } }, 'notes-data': { notes: [{ id: '1' }] }, 'routine-data': { habits: [{ id: 'w', name: 'Walk' }], logs: { [day(-1)]: ['w'], [day(-2)]: null } } }));
+    await a.page.getByTestId('home-headline').waitFor();
+    for (const t of ['Gym', 'Routine', 'Budget', 'Notes', 'Home']) await a.nav(t);
+    check('every tab opens, and the good part of the data is still there', (await a.page.getByText('Something went wrong').count()) === 0 && /^1 day shown up/.test(await a.page.getByTestId('shown-up').getAttribute('aria-label')) && a.errors.length === 0);
+    await a.nav('Notes'); await a.page.getByTestId('avatar-menu').click(); await a.page.getByRole('menuitem', { name: /Switch profile/ }).click();
+    await a.page.getByText('+ New profile').click(); await a.page.getByPlaceholder('Name').fill('Two'); await a.page.getByPlaceholder('Password', { exact: true }).fill('p'); await a.page.getByPlaceholder('Confirm password').fill('p'); await a.page.getByRole('button', { name: 'Create' }).click();
+    check('the next profile opens on Home, not on the last person’s tab', await a.page.getByTestId('home-headline').waitFor().then(() => true, () => false));
+    await a.ctx.close();
+  }
+
   for (const width of [320, 390]) {
     console.log(`\n--- Fits ${width}px ---`);
     const a = await open({ viewport: { width, height: 640 } }, full);
@@ -127,6 +139,11 @@ try {
     await a.ctx.close();
   }
   {
+    const long = 'Supercalifragilistic'.repeat(4), logs = Object.fromEntries(Array.from({ length: 120 }, (_, i) => [day(-i - 1), ['w']]));
+    const x = await open({ viewport: { width: 320, height: 640 } }, store({ 'routine-data': { friend: 'W'.repeat(20), habits: [{ id: 'w', name: long }], logs }, 'gym-data': { workouts: [[0, '185'], [-9, '100']].map(([o, weight], i) => ({ id: 'g' + i, date: day(o), exercise: long, sets: '3', reps: '5', weight })) },
+      'budget-data': { weeklyIncome: 99999999, goal: { name: long, target: 123456789, saved: 98765432.1, history: [] } }, 'notes-data': { notes: [{ id: 'n', text: long, tag: 'Idea', pinned: true, createdAt: day(0) }] } }));
+    const wide = []; for (const t of ['Home', 'Gym', 'Routine', 'Budget', 'Notes']) { await x.nav(t); if (await x.page.evaluate(() => { const s = document.querySelector('.app-scroll'); return s.scrollWidth > s.clientWidth; })) wide.push(t); }
+    check(`very long words and huge amounts still fit 320px ${wide.join(' ')}`, wide.length === 0); await x.ctx.close();
     const a = await open({ viewport: { width: 320, height: 640 } });
     await a.page.getByTestId('first-pick').first().waitFor();
     check('first screen fits 320px', await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

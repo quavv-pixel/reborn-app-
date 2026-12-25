@@ -122,7 +122,7 @@ function TourPicture({ id }) {
     body = (
       <div className="w-full p-3" style={{ ...card, background: '#0b0b0d', borderColor: '#27272a', color: '#f4f4f5' }}>
         <div className="flex justify-center mb-3">
-          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid #E2C27A', color: '#E2C27A', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>OVR </span>64 ▲</span>
+          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid #E2C27A', color: '#E2C27A', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>Score </span>64 ▲</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {[['STR', 58, '#a1a1aa'], ['END', 71, '#facc15'], ['DIS', 82, '#4ade80'], ['WLT', 55, '#a1a1aa'], ['MND', 63, '#fb923c'], ['REC', 60, '#fb923c']].map(([k, v, col]) => (

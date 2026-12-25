@@ -47,6 +47,7 @@ export const GUIDE_SECTIONS = [
     id: 'home', tab: 'home', title: 'Home', items: [
       { q: 'What does the ring mean?', a: 'How many of today’s habits you’ve done. Skipped habits don’t count against you.' },
       { q: 'What is a streak, and what is “shown up”?', a: 'A day counts when you tick a habit or log a workout. Your streak is days in a row, and it resets after a miss. “Days shown up” is the total, and it never goes down.' },
+      { q: 'Who is the stone figure on Home?', a: 'The Mended One. It fell apart, and it gets back up on the first day you show up. It has 10 cracks, and they turn to gold between day 1 and day 100. If you miss a day, nothing breaks again. Tap the Score at the top to give it a name and see every form it takes.' },
       { q: 'How do I log my mood?', a: 'Tap one of the five faces on Home (or Routine). You can change it any time today.' },
       { q: 'Why is a note on Home?', a: 'You pinned it. Pinned notes show on Home so you see them every day. Unpin it in Notes.' },
     ],
@@ -75,7 +76,7 @@ export const GUIDE_SECTIONS = [
   },
   {
     id: 'budget', tab: 'budget', title: 'Budget (money)', items: [
-      { q: 'How do I set a savings goal?', a: 'Go to Budget and tap “Edit goal”. Enter what you’re saving for and the amount.' },
+      { q: 'How do I set a savings goal?', a: 'Go to Budget and tap “Set a goal” (or “Edit” if you already have one). Enter what you’re saving for and the amount.' },
       { q: 'How do I add money to savings?', a: 'Tap a quick amount button or type an amount and add it. Made a mistake? Tap Undo next to it under Recent.' },
       { q: 'How does the weekly plan work?', a: 'Enter your weekly income, then add lines for where it goes (rent, food, savings…). Tick each line when it’s paid this week. Ticks reset every week.' },
     ],
@@ -89,9 +90,9 @@ export const GUIDE_SECTIONS = [
   },
   {
     id: 'ovr', title: 'Score and stats', items: [
-      { q: 'What is my Score (OVR)?', a: 'Your overall score from 1 to 99, made from six stats. Everyone starts at 40. It rises when you show up and slowly drifts down when you don’t. It is the average of the six stats, so one tick moves a stat before it moves the Score.' },
-      { q: 'What are the six stats?', a: 'STR (lifting), END (training often and cardio), DIS (ticking habits), WLT (saving money), MND (notes, mood, personal habits), REC (sleep habits and rest days). Tap the OVR badge to see yours.' },
-      { q: 'How do I raise my OVR fast?', a: 'Tap the Score at the top, then tap your lowest stat. It tells you exactly what moves it.' },
+      { q: 'What is my Score?', a: 'Your overall score from 1 to 99, made from six stats. Everyone starts at 40. It rises when you show up and slowly drifts down when you don’t. It is the average of the six stats, so one tick moves a stat before it moves the Score.' },
+      { q: 'What are the six stats?', a: 'STR (lifting), END (training often and cardio), DIS (ticking habits), WLT (saving money), MND (notes, mood, personal habits), REC (sleep habits and rest days). Tap the Score at the top to see yours.' },
+      { q: 'How do I raise my Score fast?', a: 'Tap the Score at the top, then tap your lowest stat. It tells you exactly what moves it.' },
     ],
   },
 ];

@@ -315,6 +315,9 @@ html:has(.app-shell), html:has(.app-shell) body {
 .chart { margin: 0; } .chart svg { display: block; width: 100%; overflow: visible; } .chart figcaption { margin-top: 6px; }
 .climb { background: linear-gradient(#14304a, #2f7f86); margin: -16px -16px 14px; border-radius: 19px 19px 0 0; overflow: hidden; } .climb > svg { display: block; width: 100%; height: auto; max-height: 240px; }
 
+/* A very long word (or a name without spaces) breaks instead of pushing the page wider than the phone. */
+.long-name { min-width: 0; overflow-wrap: anywhere; }
+
 .paper-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; align-items: start; }
 .paper { --text: #24190a; --dim: #55452a; --accent: #6b3d00; --field: rgba(255, 255, 255, .5); color: var(--text); border-radius: 16px; padding: 14px 12px 10px; min-width: 0; }
 .forms { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; } .forms svg { display: block; width: 100%; }

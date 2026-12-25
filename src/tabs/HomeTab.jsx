@@ -407,7 +407,7 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
       {/* The two power stats: the streak (can reset) and days shown up (never goes down). */}
       {(streak.current > 0 || shownUp > 0) && (
         <section className="mb-3 p-4" style={glassCard(20)}>
-          <p className="text-sm" data-testid="crack-line"><strong>{gold} of 10 cracks are gold.</strong>{' '}
+          <p className="long-name text-sm" data-testid="crack-line"><strong>{gold} of 10 cracks are gold.</strong>{' '}
             <span style={dimText}>{crack ? `The next one heals in ${crack - shownUp} more ${crack - shownUp === 1 ? 'day' : 'days'}.` : `${pal} is whole.`}</span></p>
           {crack && <div className="mt-2" aria-hidden="true" style={{ height: 8, borderRadius: 999, background: 'var(--field)', overflow: 'hidden' }}>
             <div data-testid="crack-bar" style={{ width: `${((shownUp - since) / (crack - since)) * 100}%`, height: '100%', borderRadius: 999, background: 'var(--accent)', transition: 'width .4s ease' }} /></div>}

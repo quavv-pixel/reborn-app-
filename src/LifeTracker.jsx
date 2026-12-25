@@ -20,6 +20,7 @@ import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunPr
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
+import { repairBudget, repairGym, repairNotes, repairRoutine } from './lib/repair.js';
 import { findInBook } from './lib/gymBook.js';
 import ProfilePicker from './components/ProfilePicker.jsx';
 import BackupSheet from './components/BackupSheet.jsx';
@@ -654,7 +655,8 @@ export default function LifeTracker() {
         loadKey(pKey(profile, 'guide'), null),
       ]);
       loadKey(pKey(profile, 'plan-data'), null).then(pl => { if (mounted) setPlanState(normalizePlan(pl)); });
-      if (!n.notes) n.notes = [];
+      g = repairGym(g); r = repairRoutine(r); b = repairBudget(b); n = repairNotes(n);
+      gd = gd && typeof gd === 'object' ? { ...gd, tips: gd.tips && typeof gd.tips === 'object' ? gd.tips : {} } : null;
 
       if (!g.split) g.split = DEFAULT_SPLIT;
       if (!g.favorites) g.favorites = [];
@@ -1417,7 +1419,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onBackup={() => setShowBackup(true)} onLock={() => { const me = profile; clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }} onSwitchProfile={() => { clearDrafts(); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onBackup={() => setShowBackup(true)} onLock={() => { const me = profile; clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }} onSwitchProfile={() => { clearDrafts(); setTab('home'); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>

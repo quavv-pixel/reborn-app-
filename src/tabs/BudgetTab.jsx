@@ -115,7 +115,7 @@ function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAd
         </button>
       </div>
 
-      <div className="flex items-baseline gap-2 mt-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 mt-2">
         <span className="text-4xl font-bold tracking-tight" data-testid="saved-amount">{fmtMoney(saved)}</span>
         <span className="text-sm" style={dimText}>of {fmtMoney(target)}</span>
       </div>

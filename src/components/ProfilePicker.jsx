@@ -115,7 +115,7 @@ export default function ProfilePicker({ firstPicks = [], setFirstPicks, confirmR
           {pickerMode === 'new' && (
             <>
               <div className="text-2xl font-bold font-display mb-1">New profile</div>
-              <p className="text-xs mb-4" style={dimText}>Pick a name and a password — you'll need both to get back in.</p>
+              <p className="text-xs mb-4" style={dimText}>Pick a name and a password. You'll need both to get back in, so choose one you'll remember: a forgotten password usually can't be reset.</p>
               <div className="space-y-2 mb-2">
                 <input className="w-full text-sm px-3 py-2 focus:outline-none" style={pwInputStyle}
                   value={newProfileName} onChange={e => setNewProfileName(e.target.value)} placeholder="Name" autoFocus />

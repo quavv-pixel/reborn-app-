@@ -5,7 +5,7 @@
 // the card always matches the app. The picture IS the preview: what you see in
 // the share sheet is exactly what gets sent.
 import { ICON_PATHS, archetypeIcon } from './archetypeIcons.js';
-import { TRACK } from './logoMark.js';
+import { FLAG_CLOTH, FLAG_COLOR, FLAG_POLE, LANE, LANE_COLOR, TRACK } from './logoMark.js';
 import { isNativeApp } from '../platform.js';
 
 export const PLAYER_SIZE = { w: 1080, h: 1350 };      // 4:5, fits Instagram and message apps
@@ -86,13 +86,16 @@ function icon(ctx, name, cx, cy, size, color) {
   ctx.restore();
 }
 
-// The mark (the gold track), from the same drawing as the app icon.
+// The mark (the gold road and its flag), from the same drawing as the app icon.
 function logoMark(ctx, c, x, y, size) {
   const s = size / 100;
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
   ctx.lineCap = 'round'; ctx.strokeStyle = goldGradient(ctx, c, 0, 0, 100, 100);
   for (const { d, w } of TRACK) { ctx.lineWidth = w; ctx.stroke(new Path2D(d)); }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.strokeStyle = LANE_COLOR;
+  for (const { d, w } of LANE) { ctx.lineWidth = w; ctx.stroke(new Path2D(d)); }
+  ctx.lineCap = 'round'; ctx.strokeStyle = ctx.fillStyle = FLAG_COLOR; ctx.lineWidth = 4.5; ctx.stroke(new Path2D(FLAG_POLE)); ctx.fill(new Path2D(FLAG_CLOTH));
   ctx.restore();
 }
 

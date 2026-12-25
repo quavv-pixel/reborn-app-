@@ -114,6 +114,29 @@ try {
     await a.shot('9-day-7'); await a.ctx.close();
   }
 
+  console.log('\n--- A tick made while a deleted habit slides away is kept ---');
+  {
+    const a = await open({}, store({ 'routine-data': { schedule: [], moodLog: {}, habits: [{ id: 'w', name: 'Walk' }, { id: 'r', name: 'Read' }], logs: {} } }));
+    await a.page.waitForTimeout(2600);   // the slide only runs once the animation helper has loaded
+    await a.nav('Routine');
+    await a.page.getByRole('button', { name: 'Delete Walk' }).waitFor();
+    const during = await a.page.evaluate(async () => {
+      document.querySelector('[aria-label="Delete Walk"]').click();
+      await new Promise(r => setTimeout(r, 60));
+      const sliding = !!document.querySelector('[data-habit-id=w]');
+      document.querySelector('[data-habit-id=r] button[aria-pressed]').click();
+      return sliding;
+    });
+    await a.page.getByTestId('habit-undo').waitFor(); await a.page.waitForTimeout(800);
+    const saved = await a.page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('ops-log:__all__'))['p:Sam:routine-data']));
+    check('the tap really landed mid-slide', during);
+    check('Walk is deleted and the tick on Read is still there', saved.habits.length === 1 && (saved.logs[day(0)] || []).includes('r'));
+    await a.page.getByTestId('habit-undo').getByRole('button', { name: 'Undo' }).click(); await a.page.waitForTimeout(800);
+    const back = await a.page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('ops-log:__all__'))['p:Sam:routine-data']));
+    check('Undo brings Walk back and keeps the tick', back.habits.length === 2 && (back.logs[day(0)] || []).includes('r'));
+    await a.ctx.close();
+  }
+
   console.log('\n--- Incomplete saved data still opens ---');
   {
     const a = await open({}, store({ 'gym-data': {}, 'budget-data': { goal: { name: 'Car', target: 500, saved: 20 } }, 'notes-data': { notes: [{ id: '1' }] }, 'routine-data': { habits: [{ id: 'w', name: 'Walk' }], logs: { [day(-1)]: ['w'], [day(-2)]: null } } }));

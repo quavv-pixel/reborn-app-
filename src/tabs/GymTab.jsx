@@ -11,6 +11,8 @@ import { EXERCISES_BY_MUSCLE, MUSCLE_GROUPS, RADIUS_SM, getExercisesForType, isT
 import { fmtDate, todayStr } from '../lib/utils.js';
 import { nextTarget } from '../lib/progress.js';
 import { overview, recordTimeline, weeklySeries } from '../lib/gymStats.js';
+import { muscleWork, strengthLine } from '../lib/life.js';
+import { BodyMap, LineChart } from '../components/art.jsx';
 import { Trash2 } from 'lucide-react';
 import RestTimer, { REST_CHOICES, fmtClock } from '../components/RestTimer.jsx';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
@@ -50,7 +52,7 @@ function Chip({ on, onClick, children, label, strong }) {
 
 function Stat({ value, label }) {
   return (
-    <div className="flex-1 text-center py-2" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
+    <div className="flex-1 flex flex-col justify-center text-center px-1 py-1.5" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
       <div className="text-lg font-bold leading-tight">{value}</div>
       <div className="text-[12px]" style={dimText}>{label}</div>
     </div>
@@ -74,6 +76,8 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
   const maxWeek = Math.max(1, ...weeks.map(w => w.sessions));
   const records = recordTimeline(gym.workouts);
   const todaySets = gym.workouts.filter(w => w.date === today);
+  const work = muscleWork(gym.workouts, today);
+  const strength = gExercise ? strengthLine(gym.workouts, gExercise).slice(-12).map(p => ({ value: p.weight, label: fmtDate(p.date) })) : [];
 
   // Exercises to tap: the picked muscle's list, or today's plan plus your ⭐ saved ones.
   const favorites = gym.favorites || [];
@@ -111,11 +115,15 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
             </div>
             </>
           )}
-          <div className="flex gap-2 mb-3">
+          <div className="flex gap-3 mb-3">
+          <div><BodyMap work={work} /></div>
+          <div className="flex-1 min-w-0 flex flex-col gap-2">
             <Stat value={stats.thisWeek} label="workouts this week" />
             <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row with a workout" />
             <Stat value={records.length} label="personal bests" />
           </div>
+          </div>
+          <p className="text-xs mb-3" style={dimText}>{Object.keys(work).length ? 'The muscles you worked in the last 7 days. Brighter means more sets.' : 'Log a lift and the muscles you worked light up.'}</p>
           {todaySets.length ? (
             <div className="space-y-1" data-testid="today-sets">
               {todaySets.map(w => (
@@ -223,6 +231,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
               </div>
             </div>
           ) : null}
+          {strength.length > 1 && <div className="mb-3" data-testid="strength-chart" style={{ '--tint': '#ff7a59' }}><LineChart points={strength} format={v => `${v} lb`} label={gExercise} /></div>}
 
           <div className="flex gap-2 items-end">
             {(timed

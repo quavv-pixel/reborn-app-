@@ -53,7 +53,7 @@ try {
   const pill = await see(page, 'ovr-pill');
   check('the pill SAYS "Score 40", not "OVR"', /Score\s*40/.test(pill) && !/OVR/.test(pill));
   check('no "How Home works" tip card sits above the habit picker', (await page.getByTestId('tab-tip').count()) === 0);
-  check('the habit picker is the first card on the page', await page.getByTestId('starters').evaluate(el => el.getBoundingClientRect().top < 330));
+  check('the habit picker comes right after the opening scene, above the fold', await page.getByTestId('starters').evaluate(el => el.previousElementSibling.dataset.testid === 'home-hero' && el.getBoundingClientRect().top < 400));
   check('the title says pick 3', /Pick 3 easy ones to start/.test(await see(page, 'starters-title')));
   const homeText = await body(page);
   check('Home says "Your last 7 days", not the vague "Your week"', /Your last 7 days/.test(homeText) && !/Your week/.test(homeText));

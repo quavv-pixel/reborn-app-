@@ -342,6 +342,7 @@ export function daysShownUp(routine, workoutDays = [], today = localDateStr(new 
   const days = new Set();
   const logs = (routine && routine.logs) || {};
   for (const d of Object.keys(logs)) if (d <= today && (logs[d] || []).length) days.add(d);
+  for (const d of (routine && routine.shown) || []) if (d <= today) days.add(d);   // days kept when a habit was deleted
   for (const d of workoutDays) if (d && d <= today) days.add(d);
   return days.size;
 }

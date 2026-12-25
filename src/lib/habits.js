@@ -32,3 +32,21 @@ export function mergeRemindersIntoHabits(r) {
   return { ...r, habits, schedule: scheduleFromHabits(habits) };
 }
 
+// Deleting a habit takes its ticks away, but not the days you showed up: a day
+// that ends up empty is remembered in `shown`, so that number never goes down.
+export function dropHabitTicks(r, id) {
+  const logs = { ...r.logs }, days = [], kept = [], before = r.shown || [];
+  for (const d of Object.keys(logs)) {
+    if (!logs[d].includes(id)) continue;
+    days.push(d);
+    logs[d] = logs[d].filter(h => h !== id);
+    if (!logs[d].length && !before.includes(d)) kept.push(d);
+  }
+  return { logs, shown: [...before, ...kept], days, kept };
+}
+// Undo for the above.
+export function putBackHabitTicks(r, id, { days, kept = [] }) {
+  const logs = { ...r.logs };
+  for (const d of days) logs[d] = [...new Set([...(logs[d] || []), id])];
+  return { logs, shown: (r.shown || []).filter(d => !kept.includes(d)) };
+}

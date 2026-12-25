@@ -75,7 +75,7 @@ try {
 
   console.log('\n--- Fresh profile ---');
   await page.goto(BASE);
-  check('profile picker shows on first visit', await page.getByText("Who's this?").isVisible());
+  check('a first visit starts with one small habit', await page.getByText('Start with one small thing.').isVisible());
   check('privacy and terms links are on the first screen',
     (await page.getByRole('link', { name: 'Privacy' }).getAttribute('href')) === '/privacy.html'
     && (await page.getByRole('link', { name: 'Terms' }).getAttribute('href')) === '/terms.html');
@@ -709,9 +709,9 @@ try {
     cached.some(p => p.startsWith('/assets/') && p.endsWith('.js')));
   await C.ctx.setOffline(true);
   await C.page.reload();
-  check('app opens with no network', await C.page.getByText("Who's this?").isVisible());
+  check('app opens with no network', await C.page.getByText('Start with one small thing.').isVisible());
   await C.page.goto(BASE + '/some/deep/link').catch(() => {});
-  check('any URL falls back to the saved app offline', await C.page.getByText("Who's this?").isVisible());
+  check('any URL falls back to the saved app offline', await C.page.getByText('Start with one small thing.').isVisible());
   await C.ctx.setOffline(false);
 
   check('no JavaScript errors on the first device', A.errors.length === 0);

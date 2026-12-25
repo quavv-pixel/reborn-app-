@@ -5,7 +5,9 @@
 import { BtnPrimary, CheckCircle, Panel, StreakBadge, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
 import { slideIn, slideOut } from '../lib/motion.js';
 import { downloadICS } from '../lib/ics.js';
-import { CATEGORIES, MOODS, MOOD_LABELS } from '../lib/constants.js';
+import { CATEGORIES, MOOD_LABELS } from '../lib/constants.js';
+import { lookFor } from '../lib/life.js';
+import { Face, HabitIcon } from '../components/art.jsx';
 import { Bell, CalendarDays, Download, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { habitStreak, isWeekly, weeklyProgress, weeklyStatusLabel } from '../lib/progress.js';
@@ -141,6 +143,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                     <div className="space-y-1.5">
                       {inCat.map(h => {
                         const done = habitsToday.includes(h.id);
+                        const look = lookFor(h.name, routine.habits.indexOf(h));   // same colour as on Home
                         const weekly = isWeekly(h);
                         const wp = weekly ? weeklyProgress(h, routine, today) : null;
                         // Weekly habits count their streak in weeks (`weeks`), daily ones in days.
@@ -152,13 +155,16 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                           // Every row has the same shape on a phone: tick + name (up to 2 lines)
                           // on top, then streak on the left and Skip / Time / Delete on the right.
                           // Wider screens fit it all on one line.
-                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: 'var(--field)', borderRadius: 12 }}>
+                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: `${look.color}21`, '--border': `${look.color}80`, borderRadius: 14 }}>
                             <div className="flex items-center gap-2 basis-full md:basis-auto md:flex-1 min-w-0">
                             <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <CheckCircle on={done} decorative size={22} />
-                              <span className="text-sm line-clamp-2 break-words min-w-0" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
+                              <span className="flex-shrink-0" style={{ color: look.color }}><HabitIcon name={look.icon} size={19} /></span>
+                              <span className="min-w-0 flex-1 py-1">
+                                <span data-testid="habit-name" className="text-sm font-semibold leading-snug line-clamp-2 break-words" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
+                                <span className={streak > 0 || best >= 2 ? 'block' : 'hidden'}><StreakBadge streak={streak} best={best} unit={unit} /></span>
+                              </span>
                             </button>
-                              <span className={`flex-shrink-0 ${streak > 0 || best >= 2 ? "" : "hidden"}`}><StreakBadge streak={streak} best={best} unit={unit} /></span>
 <button onClick={() => removeHabit(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -8px -7px 0' }} aria-label={`Delete ${h.name}`}>
                                 <Trash2 size={16} />
                               </button>
@@ -242,14 +248,14 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
       <div>
         <Panel title="Today's vibe">
           <div className="flex gap-1.5">
-            {MOODS.map((m, i) => {
+            {MOOD_LABELS.map((m, i) => {
               const on = routine.moodLog[today] === i;
               return (
                 <button key={i} onClick={() => setMood(today, i)} aria-pressed={on}
                   className="flex-1 py-2 text-center"
                   style={{ background: on ? 'var(--accent-soft)' : 'var(--field)', border: `1.5px solid ${on ? 'var(--accent)' : 'transparent'}` }}>
-                  <div className="text-lg">{m}</div>
-                  <div className="text-[12px] mt-0.5" style={dimText}>{MOOD_LABELS[i]}</div>
+                  <Face mood={i} />
+                  <div className="text-[12px] mt-1" style={dimText}>{m}</div>
                 </button>
               );
             })}
@@ -273,14 +279,14 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                   </tr>
                 </thead>
                 <tbody>
-                  {routine.habits.map(h => (
+                  {routine.habits.map((h, i) => (
                     <tr key={h.id}>
                       <td className="pr-2 py-1 truncate" style={{ maxWidth: '6rem', ...dimText }}>{h.name}</td>
                       {last7Days.map(d => {
                         const on = (routine.logs[d] || []).includes(h.id);
                         return (
                           <td key={d} className="text-center py-1">
-                            <span className="inline-block w-3.5 h-3.5" style={{ background: on ? 'var(--accent)' : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 4 }} />
+                            <span className="inline-block w-3.5 h-3.5" style={{ background: on ? lookFor(h.name, i).color : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 4 }} />
                           </td>
                         );
                       })}

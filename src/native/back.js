@@ -17,9 +17,9 @@ export async function leaveApp() {
   try { await (await load()).App.minimizeApp(); } catch { /* web */ }
 }
 
-/** Closes the top full-screen dialog, the same way the Escape key does. True if there was one. */
+/** Closes the top full-screen dialog or open menu, the same way the Escape key does. True if there was one. */
 export function closeTopDialog(doc = document) {
-  const open = doc.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  const open = doc.querySelectorAll('[role="dialog"][aria-modal="true"], [role="menu"]');
   const top = open[open.length - 1];
   if (!top) return false;
   top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

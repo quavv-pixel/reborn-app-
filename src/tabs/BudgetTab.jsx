@@ -11,6 +11,8 @@ import { BtnPrimary, CheckCircle, GOLD_FILL, ICON_BTN, dimText, glassCard, input
 import { fmtDate, fmtMoney } from '../lib/utils.js';
 import { goalIsSet, isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange } from '../lib/money.js';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { healedCracks, stageFor } from '../lib/life.js';
+import { Climb } from '../components/art.jsx';
 
 const field = 'text-sm px-3 py-2.5 focus:outline-none';
 const QUICK = [10, 25, 50, 100];
@@ -36,7 +38,7 @@ function MiniStat({ label, value, tone }) {
 }
 
 // ---------- 1. Savings goal ----------
-function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
+function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const saved = Number(goal.saved) || 0, target = Number(goal.target) || 0;
@@ -90,6 +92,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
   if (!isSet) {
     return (
       <Card testid="savings-card">
+        <Climb percent={0} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
         <Label>Saving for</Label>
         <p className="text-lg font-bold font-display" data-testid="goal-name">No goal yet</p>
         <p className="text-sm mt-1" style={dimText} data-testid="goal-empty">Pick an amount to save, like $500. We’ll show how close you are.</p>
@@ -100,6 +103,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
 
   return (
     <Card testid="savings-card">
+      <Climb percent={pct} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Label>Saving for</Label>

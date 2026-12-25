@@ -12,11 +12,10 @@ import { decryptBackup, encryptBackup, isEncryptedBackup } from './lib/backupCry
 import { getState as cloudState, verifyAccountPassword } from './sync/cloud.js';
 import { daysBetween, defaultTargetDate, fmtDate, fmtMoney, getLast7Days, loadKey, toMoney, todayStr, uid } from './lib/utils.js';
 import { DEFAULT_BILLS, DEFAULT_HABITS, DEFAULT_SCHEDULE, DEFAULT_SPLIT, DEFAULT_WEEKLY_PLAN, ALL_EXERCISES, EXERCISES_BY_MUSCLE, cheerFor, getDailyQuote, getExercisesForType, isTimedCardio, muscleForExercise } from './lib/constants.js';
-import { hasEverTicked } from './lib/firstwin.js';
 import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './push';
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
-import { mergeRemindersIntoHabits, scheduleFromHabits } from './lib/habits.js';
+import { dropHabitTicks, mergeRemindersIntoHabits, putBackHabitTicks, scheduleFromHabits } from './lib/habits.js';
 import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
@@ -96,6 +95,7 @@ export default function LifeTracker() {
   const [profileList, setProfileList] = useState([]);
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');
+  const [firstPicks, setFirstPicks] = useState([]); // habits a brand-new person tapped before making a profile
   const [pickerMode, setPickerMode] = useState('list'); // list | new | unlock | rename | delete | export | import
   const [showBackup, setShowBackup] = useState(false); // the Back up box from the round-letter menu
   const [pickerTarget, setPickerTarget] = useState(null); // profile name being unlocked
@@ -216,6 +216,11 @@ export default function LifeTracker() {
     const owner = cloudState().user && cloudState().user.id;
     const entry = owner ? { name: trimmed, ...made, owner } : { name: trimmed, ...made };
     const next = [...profileList, entry];
+    if (firstPicks.length) {
+      const habits = firstPicks.map(p => ({ id: uid(), name: p.name, category: p.category }));
+      await window.storage.set(pKey(trimmed, 'routine-data'), JSON.stringify({ habits, logs: {}, schedule: [], moodLog: {} }));
+      setFirstPicks([]);
+    }
     setProfileList(next);
     saveProfileList(next);
     setProfile(trimmed);
@@ -908,23 +913,16 @@ export default function LifeTracker() {
     const index = routine.habits.findIndex(h => h.id === id);
     if (index < 0) return null;
     const habit = routine.habits[index];
-    const logs = { ...routine.logs };
-    const days = [];
-    Object.keys(logs).forEach(d => {
-      if (logs[d].includes(id)) days.push(d);
-      logs[d] = logs[d].filter(h => h !== id);
-    });
+    const { logs, shown, days, kept } = dropHabitTicks(routine, id);
     // Spread the existing routine first so other fields (moodLog) survive.
-    updateRoutine(withSchedule({ ...routine, habits: routine.habits.filter(h => h.id !== id), logs }));
-    return { habit, index, days };
+    updateRoutine(withSchedule({ ...routine, habits: routine.habits.filter(h => h.id !== id), logs, shown }));
+    return { habit, index, days, kept };
   }
-  function restoreHabit({ habit, index, days }) {
+  function restoreHabit({ habit, index, days, kept }) {
     if (routine.habits.some(h => h.id === habit.id)) return;
     const habits = [...routine.habits];
     habits.splice(Math.min(index, habits.length), 0, habit);
-    const logs = { ...routine.logs };
-    days.forEach(d => { logs[d] = [...new Set([...(logs[d] || []), habit.id])]; });
-    updateRoutine(withSchedule({ ...routine, habits, logs }));
+    updateRoutine(withSchedule({ ...routine, habits, ...putBackHabitTicks(routine, habit.id, { days, kept }) }));
   }
   // Streak protection: skip one habit for a day, or take a whole rest day.
   // Either way the streak survives (see currentStreak in lib/progress.js).
@@ -1270,7 +1268,7 @@ export default function LifeTracker() {
   };
 
   if (!profile) {
-    return <ProfilePicker confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
+    return <ProfilePicker firstPicks={firstPicks} setFirstPicks={setFirstPicks} confirmResetProfilePassword={confirmResetProfilePassword} confirmDeleteProfile={confirmDeleteProfile} confirmExportProfile={confirmExportProfile} confirmImportLocked={confirmImportLocked} confirmNewProfile={confirmNewProfile} confirmRenameProfile={confirmRenameProfile} confirmUnlock={confirmUnlock} handleImportFile={handleImportFile} importFileRef={importFileRef} newProfileName={newProfileName} openUnlock={openUnlock} pickerError={pickerError} pickerMode={pickerMode} pickerPassword={pickerPassword} pickerPassword2={pickerPassword2} pickerTarget={pickerTarget} pickerTheme={pickerTheme} profileList={profileList} profileListLoading={profileListLoading} setNewProfileName={setNewProfileName} setPickerError={setPickerError} setPickerMode={setPickerMode} setPickerPassword={setPickerPassword} setPickerPassword2={setPickerPassword2} setPickerTheme={setPickerTheme} />;
   }
 
   if (loading) {
@@ -1379,7 +1377,7 @@ export default function LifeTracker() {
       {showBackup && <BackupSheet onSave={backupNow} onClose={() => setShowBackup(false)} />}
       {showBuild && (
         <Suspense fallback={null}>
-          <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
+          <BuildScreen shownUp={shownUp || 0} friend={routine.friend || ''} setFriend={friend => updateRoutine({ ...routine, friend })} build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
         </Suspense>
       )}
       {showPlan && (
@@ -1427,7 +1425,7 @@ export default function LifeTracker() {
         {/* One explainer at a time. The tab's own tip comes first, because it
             explains the screen you are looking at; the OVR card waits its turn
             instead of stacking two boxes above the content. */}
-        {!guideSeen.tips[tab] && !showGuide && !(tab === 'home' && !hasEverTicked(routine)) ? (
+        {!guideSeen.tips[tab] && !showGuide && tab !== 'home' ? (  /* Home explains itself: the headline and the habits are the instruction */
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
         ) : ovrTipDue && !guideSeen.ovr && !showGuide ? (
           <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
@@ -1447,14 +1445,14 @@ export default function LifeTracker() {
         )}
 
         {tab === 'budget' && (
-          <BudgetTab updateGoalFields={updateGoalFields} removeSavingsEntry={removeSavingsEntry} today={today} addPlanLine={addPlanLine} addSavingsAmount={addSavingsAmount} addToSavings={addToSavings} budget={budget} deletePlanLine={deletePlanLine} goal={goal} planAmount={planAmount} planCategory={planCategory} setAddSavingsAmount={setAddSavingsAmount} setPlanAmount={setPlanAmount} setPlanCategory={setPlanCategory} setWeeklyIncome={setWeeklyIncome} togglePlanDone={togglePlanDone} updateGoal={updateGoal} updatePlanAmount={updatePlanAmount} updatePlanCategory={updatePlanCategory} weeklyPlanTotal={weeklyPlanTotal} />
+          <BudgetTab shownUp={shownUp || 0} updateGoalFields={updateGoalFields} removeSavingsEntry={removeSavingsEntry} today={today} addPlanLine={addPlanLine} addSavingsAmount={addSavingsAmount} addToSavings={addToSavings} budget={budget} deletePlanLine={deletePlanLine} goal={goal} planAmount={planAmount} planCategory={planCategory} setAddSavingsAmount={setAddSavingsAmount} setPlanAmount={setPlanAmount} setPlanCategory={setPlanCategory} setWeeklyIncome={setWeeklyIncome} togglePlanDone={togglePlanDone} updateGoal={updateGoal} updatePlanAmount={updatePlanAmount} updatePlanCategory={updatePlanCategory} weeklyPlanTotal={weeklyPlanTotal} />
         )}
         {tab === 'budget' && budgetUndo && (
           <UndoBar key={budgetUndo.label + budgetUndo.key} label={budgetUndo.label} onUndo={undoBudget} testid="budget-undo" />
         )}
 
         {tab === 'notes' && (
-          <NotesTab addNote={addNote} deleteNote={deleteNote} restoreNote={restoreNote} updateNote={updateNote} noteTag={noteTag} noteText={noteText} notesData={notesData} setNoteTag={setNoteTag} setNoteText={setNoteText} togglePinNote={togglePinNote} today={today} />
+          <NotesTab shownUp={shownUp || 0} addNote={addNote} deleteNote={deleteNote} restoreNote={restoreNote} updateNote={updateNote} noteTag={noteTag} noteText={noteText} notesData={notesData} setNoteTag={setNoteTag} setNoteText={setNoteText} togglePinNote={togglePinNote} today={today} />
         )}
 
         </Suspense>

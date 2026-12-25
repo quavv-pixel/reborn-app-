@@ -2,14 +2,19 @@
 //   - a slim "write a note" box that grows when you tap it, with tag chips
 //   - search + tag filters (with counts)
 //   - notes grouped Pinned / Today / Yesterday / This week / Earlier
-//   - each note: colour stripe for its tag, long ones fold, visible
+//   - each note: a piece of paper in its tag's colour, long ones fold, visible
 //     pin / edit / delete, and Undo after a delete
 // Pure view: data and changes come in as props from LifeTracker.jsx.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BtnPrimary, ICON_BTN, dimText, glassCard, inputStyle, UndoBar } from '../components/ui.jsx';
 import { NOTE_TAGS, noteTagColor } from '../lib/constants.js';
 import { addDays } from '../lib/utils.js';
+import { healedCracks, stageFor } from '../lib/life.js';
+import { Mended } from '../components/Mended.jsx';
 import { Pencil, Pin, Search, Trash2, X } from 'lucide-react';
+
+// Each tag is a colour of paper.
+const PAPER = { General: '#ffe3a1', Money: '#a9dcf5', Routine: '#d9c7fb', Gym: '#ffb9a3', Idea: '#ffd45e' };
 
 const FOLD_AT = 180; // characters before a note folds behind "more"
 
@@ -50,7 +55,7 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
 
   if (editing) {
     return (
-      <li className="p-3" style={{ ...glassCard(14), borderLeft: `4px solid ${noteTagColor(tag)}` }}>
+      <li className="p-3" style={{ ...glassCard(14), gridColumn: '1 / -1', borderLeft: `4px solid ${noteTagColor(tag)}` }}>
         <textarea className="w-full text-sm px-3 py-2 focus:outline-none resize-none" style={{ ...inputStyle, minHeight: 90 }}
           value={draft} onChange={e => setDraft(e.target.value)} autoFocus aria-label="Edit note" />
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar my-2">
@@ -65,8 +70,8 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
   }
 
   return (
-    <li className="p-3" style={{ ...glassCard(14), borderLeft: `4px solid ${noteTagColor(nt.tag)}` }} data-testid="note">
-      <p className="text-sm" style={{ whiteSpace: 'pre-wrap', color: 'var(--text)', wordBreak: 'break-word' }}>
+    <li className="paper" style={{ background: PAPER[nt.tag] || PAPER.General }} data-testid="note">
+      <p className="text-sm font-semibold" style={{ whiteSpace: 'pre-wrap', color: 'var(--text)', wordBreak: 'break-word' }}>
         {long && !open ? nt.text.slice(0, FOLD_AT).trimEnd() + '…' : nt.text}
       </p>
       {long && (
@@ -74,9 +79,11 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
           {open ? 'Show less' : 'Show more'}
         </button>
       )}
-      <div className="flex items-center gap-1 mt-2">
-        <span className="text-[12px] font-medium px-2 py-0.5" style={{ background: 'var(--field)', color: noteTagColor(nt.tag), borderRadius: 999 }}>{nt.tag}</span>
-        <span className="text-[12px] flex-1" style={dimText}>{when}</span>
+      <div className="flex items-center gap-1.5 mt-3">
+        <span className="text-[12px] font-bold px-2 py-0.5" style={{ background: 'var(--field)', color: 'var(--text)', borderRadius: 999 }}>{nt.tag}</span>
+        <span className="text-[12px]" style={dimText}>{when}</span>
+      </div>
+      <div className="flex items-center justify-between mt-2 px-1">
         <button onClick={onPin} aria-label={nt.pinned ? 'Unpin note' : 'Pin note'} aria-pressed={!!nt.pinned} style={ICON_BTN}>
           <Pin size={15} color={nt.pinned ? 'var(--accent)' : 'var(--dim)'} fill={nt.pinned ? 'var(--accent)' : 'none'} />
         </button>
@@ -87,7 +94,7 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
   );
 }
 
-export default function NotesTab({ addNote, deleteNote, restoreNote, updateNote, noteTag, noteText, notesData, setNoteTag, setNoteText, togglePinNote, today }) {
+export default function NotesTab({ shownUp = 0, addNote, deleteNote, restoreNote, updateNote, noteTag, noteText, notesData, setNoteTag, setNoteText, togglePinNote, today }) {
   const notes = notesData.notes;
   const [composing, setComposing] = useState(false);
   const [query, setQuery] = useState('');
@@ -165,7 +172,7 @@ export default function NotesTab({ addNote, deleteNote, restoreNote, updateNote,
 
         {notes.length === 0 ? (
           <div className="text-center py-10 px-6" style={dimText}>
-            <p className="text-3xl mb-2">🗒️</p>
+            <div className="mx-auto mb-2" style={{ width: 120 }}><Mended stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} /></div>
             <p className="text-sm">Nothing here yet. Jot down anything you don't want to forget: money, your routine, an idea.</p>
           </div>
         ) : groups.length === 0 ? (
@@ -174,7 +181,7 @@ export default function NotesTab({ addNote, deleteNote, restoreNote, updateNote,
           groups.map(({ g, list }) => (
             <div key={g} className="mb-3" data-testid={`notes-group-${g}`}>
               <p className="text-[12px] font-semibold uppercase mb-1.5 px-1" style={{ ...dimText, letterSpacing: 1.2 }}>{g} · {list.length}</p>
-              <ul className="space-y-2">
+              <ul className="paper-list">
                 {list.map(nt => (
                   <NoteCard key={nt.id} nt={nt} today={today}
                     onPin={() => togglePinNote(nt.id)}

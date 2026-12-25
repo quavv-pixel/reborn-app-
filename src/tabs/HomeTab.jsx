@@ -1,14 +1,17 @@
 // The Home tab: a "today" screen you can act on, not a list of numbers.
-//   1. Greeting + a ring for how much of today is done
-//   2. Mood check-in (one tap)
-//   3. Today: tick habits right here, today's gym plan, savings progress
+//   1. A sunrise that rises with today's habits, the Mended One, one headline and a ring
+//   2. Today: tick habits right here, today's gym plan, savings progress
+//   3. Gold cracks, streak and days shown up, then a one-tap mood check-in
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
-import { MOODS, MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
-import { fmtTime, fmtMoney, greeting } from '../lib/utils.js';
+import { MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
+import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
+import { CRACK_DAYS, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
+import { Face, HabitIcon, Sunrise } from '../components/art.jsx';
+import { Mended } from '../components/Mended.jsx';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
@@ -102,7 +105,8 @@ function Ring({ pct, size = 86 }) {
           <stop offset="100%" stopColor="var(--gold-light)" />
         </linearGradient>
       </defs>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--field)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={size / 2} fill="rgba(16,10,26,.78)" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth={stroke} />
       <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#ringGold)" strokeWidth={stroke} strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 19, fontWeight: 800, fill: 'var(--text)', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }} />
@@ -157,16 +161,17 @@ function Starters({ routine, addHabit, removeHabit, setTab }) {
     <section className="mb-3 p-4" style={{ ...glassCard(20), border: '1px solid var(--accent)' }} data-testid="starters" aria-labelledby="starters-title">
       <h2 id="starters-title" className="text-lg font-bold" data-testid="starters-title">{n >= 3 ? `${n} added. Now tick one below.` : 'Pick 3 easy ones to start'}</h2>
       <p className="text-xs mt-0.5 mb-3" style={dimText}>Small is fine. Tap to add. You can rename or delete them any time.</p>
-      <div className="flex flex-wrap gap-2">
-        {picks.map(p => {
-          const on = !!p.habit;
+      <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))' }}>
+        {picks.map((p, i) => {
+          const on = !!p.habit, look = lookFor(p.name, i);
           return (
             <button key={p.name} type="button" data-testid="starter-chip" aria-pressed={on}
               aria-label={on ? `Added: ${p.name}` : `Add habit: ${p.name}`}
               onClick={() => (on ? removeHabit(p.habit.id) : addHabit(p.name, p.category))}
-              className="text-sm font-medium px-3.5 inline-flex items-center gap-1.5 text-left"
-              style={{ minHeight: 44, borderRadius: 999, background: on ? 'var(--accent)' : 'var(--accent-soft)', color: on ? 'var(--on-accent)' : 'var(--accent)', border: '1px solid var(--accent)' }}>
-              {on ? <span>Added: {p.name}</span> : <><span aria-hidden="true">+</span>{p.name}</>}
+              className="text-sm font-semibold px-3 py-2 flex items-center gap-2.5 text-left leading-tight"
+              style={{ minHeight: 60, borderRadius: 16, background: on ? look.color : `${look.color}2b`, color: on ? '#14110a' : 'var(--text)' }}>
+              <span className="flex-shrink-0" style={{ color: on ? '#14110a' : look.color }}><HabitIcon name={look.icon} size={22} /></span>
+              {on ? <span>Added: {p.name}</span> : p.name}
             </button>
           );
         })}
@@ -304,68 +309,41 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   ];
   const showStart = steps.some(s => !s.done);
 
-  const status = counted.length === 0
-    ? 'Add a habit and your day fills in here.'
-    : pct === 100 ? 'Everything done today. 🔥'
-    : pct >= 50 ? 'More than halfway there.'
-    : doneCount > 0 ? 'Good start. Keep going.'
-    : "Let's get the first one done.";
+  const headline = homeHeadline({ habits: habits.length, due: counted.length, done: doneCount, rest: restDay });
+  const finished = counted.length > 0 && doneCount === counted.length;
+  const light = restDay ? 0.5 : counted.length ? doneCount / counted.length : habits.length ? 1 : 0;
+  const stage = stageFor(shownUp), gold = healedCracks(shownUp), crack = nextCrack(shownUp), since = CRACK_DAYS[gold - 1] || 0;
+  const pal = routine.friend || 'The Mended One';
 
   return (
     <div>
       <InstallPrompt />
 
-      {/* 1. Greeting */}
-      {/* The greeting card: a soft wash of the Home color, nothing loud. */}
-      <div className="relative overflow-hidden mb-3 p-4 pt-[18px]" data-testid="home-hero"
-        style={{
-          background: 'radial-gradient(120% 90% at 100% 0%, var(--glow-soft) 0%, rgba(0,0,0,0) 58%), linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 70%)',
-          border: '1px solid var(--border)', borderRadius: 24, boxShadow: 'inset 0 1px 0 var(--hairline), var(--shadow)',
-        }}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="relative min-w-0">
-            <p className="text-[11px] font-bold uppercase" style={{ ...dimText, letterSpacing: '0.12em' }}>{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            <h1 className="font-display font-extrabold leading-[1.12] mt-1" style={{ fontSize: '1.6rem', letterSpacing: '-0.025em', overflowWrap: 'anywhere' }}>{greeting()}, {firstName} {pct === 100 ? '🏆' : ''}</h1>
-            <p className="text-sm mt-1" style={dimText}>{status}</p>
+      {/* 1. The scene. The sun rises as today's habits get done; the Mended One heals as days add up. */}
+      <section className="scene mb-3" data-testid="home-hero">
+        <Sunrise light={light} />
+        <div className="scene-in">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold">{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+              <h1 className="font-display font-extrabold leading-[1.12] mt-0.5" data-testid="home-headline" style={{ fontSize: '1.65rem', letterSpacing: '-0.025em' }}>{headline}</h1>
+              <p className="text-sm mt-1" style={{ overflowWrap: 'anywhere' }}>{greeting()}, {firstName}.{shownUp > 0 ? '' : ' One small thing gets it back up.'}</p>
+            </div>
+            <Ring pct={pct} size={72} />
           </div>
-          <div className="relative"><Ring pct={pct} /></div>
+          <Mended key={`${stage.id}-${doneCount}`} stage={stage.id} gold={gold} mood={restDay ? 'asleep' : finished ? 'happy' : 'awake'}
+            className={doneCount ? 'hop' : ''} label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed`} />
         </div>
-        {/* The two power stats: the streak (can reset) and days shown up (never goes down). */}
-        {(streak.current > 0 || shownUp > 0) && (
-          <div className="relative grid grid-cols-2 gap-3 mt-3" data-testid="home-stats">
-            {streak.current > 0 && <StreakFlame current={streak.current} best={streak.best} />}
-            {shownUp > 0 && <ShownUpBadge count={shownUp} />}
-            <p className="col-span-2 text-xs" style={dimText} data-testid="stats-explain">A day counts when you tick a habit or log a workout. Streaks reset after a miss. Days shown up never go down.</p>
-          </div>
-        )}
-      </div>
-
+      </section>
       <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />
       {showStarters && <Starters routine={routine} addHabit={addHabit} removeHabit={removeHabit} setTab={setTab} />}
-      {showStart && !showStarters && <GetStarted steps={steps} setTab={setTab} />}
       {firstToast && <FirstTickToast onClose={closeToast} />}
       {backupNow && (
         <BackupReminder profile={profile} backupNow={backupNow}
           hasData={routine.habits.length > 0 || gym.workouts.length > 0 || (notes || []).length > 0 || saved > 0} />
       )}
 
-      {/* 2. Mood */}
-      {shows('mood') && <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">
-        <p className="text-xs font-medium mb-2 px-1" style={dimText}>
-          {mood === undefined ? 'How are you feeling today?' : `Today you're feeling: ${MOOD_LABELS[mood]}`}
-        </p>
-        <div className="flex gap-1.5" role="group" aria-label="Today's mood">
-          {MOODS.map((m, i) => (
-            <button key={i} onClick={() => setMood(today, i)} aria-pressed={mood === i} aria-label={MOOD_LABELS[i]}
-              className="flex-1 py-1.5 text-xl"
-              style={{ background: mood === i ? 'var(--accent-soft)' : 'var(--field)', border: `1.5px solid ${mood === i ? 'var(--accent)' : 'transparent'}`, borderRadius: 12, opacity: mood === undefined || mood === i ? 1 : 0.55 }}>
-              {m}
-            </button>
-          ))}
-        </div>
-      </section>}
-
-      {/* 3. Today */}
+      {/* 2. Today: right under the scene, because ticking is what people come for. */}
       <section className="mb-3 p-4" style={glassCard(20)} data-testid="home-today">
         <div className="flex items-baseline justify-between mb-1">
           <h2 className="text-lg font-bold">Today</h2>
@@ -385,14 +363,17 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
           <ul className="mb-1">
             {habits.slice(0, MAX_HABITS).map(h => {
               const on = habitsToday.includes(h.id), skip = skipped.has(h.id);
+              const look = lookFor(h.name, routine.habits.indexOf(h)), ink = '#14110a';
               return (
-                <li key={h.id} className="flex items-center gap-3 py-1.5">
-                  <CheckCircle on={on} onClick={() => toggleHabit(h.id, today)} label={`Done today: ${h.name}`} />
-                  <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left text-sm truncate" style={{ background: 'transparent', color: on || skip ? 'var(--dim)' : 'var(--text)', textDecoration: on ? 'line-through' : 'none' }} tabIndex={-1}>
-                    {h.name}
+                // A ticked card fills with the habit's colour; its tick circle flips to dark by swapping the accent.
+                <li key={h.id} className="habit-card" style={{ background: on ? look.color : `${look.color}26`, '--accent': on ? ink : look.color, '--on-accent': on ? look.color : ink, '--border': look.color }}>
+                  <span className="habit-icon" aria-hidden="true" style={{ background: on ? ink : look.color, color: on ? look.color : ink, opacity: skip && !on ? 0.5 : 1 }}><HabitIcon name={look.icon} size={22} /></span>
+                  <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left" style={{ background: 'transparent', color: on ? ink : 'var(--text)' }} tabIndex={-1} aria-hidden="true">
+                    <span className="block text-sm font-bold leading-tight line-clamp-2 break-words">{h.name}</span>
+                    {(skip || h.time) && <span className="block text-xs" style={{ color: on ? ink : 'var(--dim)' }}>{skip ? 'Skipped today' : fmtTime(h.time)}</span>}
+                    <span className="week-dots">{Array.from({ length: 7 }, (_, i) => (routine.logs[addDays(today, i - 6)] || []).includes(h.id)).map((hit, i) => <i key={i} style={{ background: hit ? (on ? ink : look.color) : on ? 'rgba(20,17,10,.25)' : 'rgba(255,255,255,.16)' }} />)}</span>
                   </button>
-                  {skip ? <span className="text-[12px]" style={dimText}>skipped</span>
-                    : h.time ? <span className="text-[12px]" style={dimText}>{fmtTime(h.time)}</span> : null}
+                  <CheckCircle on={on} onClick={() => toggleHabit(h.id, today)} label={`Done today: ${h.name}`} size={30} />
                 </li>
               );
             })}
@@ -422,6 +403,38 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
           title={goalIsSet(goal) ? `${fmtMoney(saved)} saved` : 'Savings'}
           detail={target && goalIsSet(goal) ? `${savedPct}% of ${fmtMoney(target)} for ${goal.name || 'your goal'}` : 'Savings: no goal yet. Tap to set one.'} />}
       </section>
+
+      {/* The two power stats: the streak (can reset) and days shown up (never goes down). */}
+      {(streak.current > 0 || shownUp > 0) && (
+        <section className="mb-3 p-4" style={glassCard(20)}>
+          <p className="text-sm" data-testid="crack-line"><strong>{gold} of 10 cracks are gold.</strong>{' '}
+            <span style={dimText}>{crack ? `The next one heals in ${crack - shownUp} more ${crack - shownUp === 1 ? 'day' : 'days'}.` : `${pal} is whole.`}</span></p>
+          {crack && <div className="mt-2" aria-hidden="true" style={{ height: 8, borderRadius: 999, background: 'var(--field)', overflow: 'hidden' }}>
+            <div data-testid="crack-bar" style={{ width: `${((shownUp - since) / (crack - since)) * 100}%`, height: '100%', borderRadius: 999, background: 'var(--accent)', transition: 'width .4s ease' }} /></div>}
+          <div className="grid grid-cols-2 gap-3 mt-3" data-testid="home-stats">
+            {streak.current > 0 && <StreakFlame current={streak.current} best={streak.best} />}
+            {shownUp > 0 && <ShownUpBadge count={shownUp} />}
+            <p className="col-span-2 text-xs" style={dimText} data-testid="stats-explain">A day counts when you tick a habit or log a workout. Streaks reset after a miss. Days shown up never go down.</p>
+          </div>
+        </section>
+      )}
+
+      {showStart && !showStarters && <GetStarted steps={steps} setTab={setTab} />}
+      {/* 3. Mood */}
+      {shows('mood') && <section className="mb-3 p-3" style={glassCard(20)} data-testid="home-mood">
+        <p className="text-xs font-medium mb-2 px-1" style={dimText}>
+          {mood === undefined ? 'How are you feeling today?' : `Today you're feeling: ${MOOD_LABELS[mood]}`}
+        </p>
+        <div className="flex gap-1.5" role="group" aria-label="Today's mood">
+          {MOOD_LABELS.map((m, i) => (
+            <button key={m} onClick={() => setMood(today, i)} aria-pressed={mood === i} aria-label={m} className="flex-1 min-w-0 py-1.5"
+              style={{ background: mood === i ? 'var(--accent-soft)' : 'transparent', border: `1.5px solid ${mood === i ? 'var(--accent)' : 'transparent'}`, borderRadius: 14, opacity: mood === undefined || mood === i ? 1 : 0.5 }}>
+              <Face mood={i} />
+            </button>
+          ))}
+        </div>
+      </section>}
+
 
       {/* 4. Challenge, runs, week */}
       <ChallengeCard compact progress={challenge} onOpen={() => setTab('routine')} />

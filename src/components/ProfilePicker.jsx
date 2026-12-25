@@ -7,18 +7,47 @@ import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
 import { Dumbbell, ListChecks, Wallet } from 'lucide-react';
 import { isNativeApp, legalUrl } from '../platform.js';
+import { STARTERS } from '../lib/firstwin.js';
+import { lookFor } from '../lib/life.js';
+import { HabitIcon, Sunrise } from './art.jsx';
+import { Mended } from './Mended.jsx';
 
-export default function ProfilePicker({ confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmImportLocked, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
+// A brand-new phone: pick a habit first, make a profile after. The picks are
+// saved into the profile when it is created (LifeTracker.confirmNewProfile).
+function FirstVisit({ picks, setPicks }) {
+  return (
+    <>
+      <div className="scene mb-4"><Sunrise light={picks.length ? 0.34 : 0} /><div className="scene-in"><Mended stage="shards" label="The Mended One, in pieces" /></div></div>
+      <h1 className="text-2xl font-bold mb-1">Start with one small thing.</h1>
+      <p className="text-sm mb-3" style={dimText}>It fell apart too. Pick something easy to do most days, and you’ll get back up together.</p>
+      <div className="grid gap-2 mb-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))' }}>
+        {STARTERS.map((p, i) => {
+          const on = picks.some(x => x.name === p.name), look = lookFor(p.name, i);
+          return (
+            <button key={p.name} type="button" data-testid="first-pick" aria-pressed={on} onClick={() => setPicks(on ? picks.filter(x => x.name !== p.name) : [...picks, p])}
+              className="text-sm font-semibold px-3 py-2 flex items-center gap-2.5 text-left leading-tight"
+              style={{ minHeight: 60, borderRadius: 16, background: on ? look.color : `${look.color}2b`, color: on ? '#14110a' : 'var(--text)' }}>
+              <span className="flex-shrink-0" style={{ color: on ? '#14110a' : look.color }}><HabitIcon name={look.icon} size={22} /></span>{p.name}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-sm mb-2" style={dimText} aria-live="polite" data-testid="first-pick-next">{picks.length ? `${picks.length} picked. Make a profile to keep ${picks.length === 1 ? 'it' : 'them'}.` : 'You can also skip this and add your own later.'}</p>
+    </>
+  );
+}
+
+export default function ProfilePicker({ firstPicks = [], setFirstPicks, confirmResetProfilePassword, confirmDeleteProfile, confirmExportProfile, confirmImportLocked, confirmNewProfile, confirmRenameProfile, confirmUnlock, handleImportFile, importFileRef, newProfileName, openUnlock, pickerError, pickerMode, pickerPassword, pickerPassword2, pickerTarget, profileList, profileListLoading, setNewProfileName, setPickerError, setPickerMode, setPickerPassword, setPickerPassword2 }) {
     const [accountPassword, setAccountPassword] = useState('');
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
       <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(130% 46% at 50% -6%, var(--glow-soft), transparent 72%), var(--bg)', color: 'var(--text)' }}>
-        <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 32px))' }}>
-          <LogoMark size={72} />
+        <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: profileList.length ? 'max(56px, calc(env(safe-area-inset-top) + 32px))' : 'calc(env(safe-area-inset-top, 0px) + 20px)' }}>
+          <LogoMark size={profileList.length ? 72 : 48} />
           <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>
           <p className="text-sm mt-1.5 font-semibold" style={dimText}>Every day is a fresh start.</p>
           {/* What the app is, in one glance, before anyone signs in. */}
-          {pickerMode === 'list' && (
+          {pickerMode === 'list' && profileList.length > 0 && (
             <div className="flex gap-2 mt-4" aria-hidden="true">
               {[[ListChecks, 'Habits'], [Dumbbell, 'Gym'], [Wallet, 'Money']].map(([Icon, label]) => (
                 <span key={label} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
@@ -33,12 +62,14 @@ export default function ProfilePicker({ confirmResetProfilePassword, confirmDele
         <div className="flex-1 w-full max-w-sm mx-auto px-4 pt-6" style={{ paddingBottom: 'max(40px, env(safe-area-inset-bottom))' }}>
           {pickerMode === 'list' && (
             <>
+              {!profileListLoading && !profileList.length ? <FirstVisit picks={firstPicks} setPicks={setFirstPicks} /> : <>
               <h1 className="text-2xl font-bold mb-1">Who's this?</h1>
               <p className="text-xs mb-5" style={dimText}>
                 {cloudConfigured
                   ? 'Pick your profile, or make a new one. Sign in below to keep everything backed up.'
                   : 'Pick your profile, or make a new one. Each profile has its own password.'}
               </p>
+              </>}
               {profileListLoading ? (
                 <p className="text-sm" style={dimText}>Loading profiles…</p>
               ) : (

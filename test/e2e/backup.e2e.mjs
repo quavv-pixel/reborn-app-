@@ -1,5 +1,5 @@
 /* Browser checks for stronger passwords (PBKDF2) and locked backups:
-   profiles and backups made by OLDER versions of REBORN must keep working.
+   profiles and backups made by OLDER versions of Trackrise must keep working.
    Run with:  npm run test:e2e   (it builds first, then serves dist/) */
 import { chromium } from 'playwright';
 import { createHash } from 'crypto';
@@ -79,7 +79,7 @@ try {
     await gp.close();
 
     await page.getByTitle('Switch profile').click();
-  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
+  await page.getByTestId('menu-switch').click();
     await unlock(page, 'Oldie', 'pw1');
     check('after the upgrade the same password still opens it', await isIn(page));
     check('no JavaScript errors', errors.length === 0);

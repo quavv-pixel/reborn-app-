@@ -34,6 +34,7 @@ const HomeTab = lazy(() => import('./tabs/HomeTab.jsx'));
 const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
 const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
+const MeScreen = lazy(() => import('./components/MeScreen.jsx'));
 const Guide = lazy(() => import('./components/Guide.jsx'));
 const PlanScreen = lazy(() => import('./components/PlanScreen.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
@@ -43,7 +44,7 @@ const ShareCardSheet = lazy(() => import('./components/ShareCardSheet.jsx'));
 const BounceToast = lazy(() => import('./components/BounceToast.jsx'));
 
 // Passwords are checked with the browser's built-in crypto, which only works on https:// (or localhost).
-const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open REBORN from its https address.';
+const NO_CRYPTO_MESSAGE = 'Passwords can’t be checked on this connection (it needs https://). Open Trackrise from its https address.';
 
 const TAB_ORDER = ['home', 'gym', 'routine', 'budget', 'notes'];
 
@@ -342,7 +343,7 @@ export default function LifeTracker() {
     try {
       plain = await decryptBackup(pendingImport, pickerPassword);
     } catch (e) {
-      setPickerError(e && e.code === 'wrong-password' ? 'Wrong password (use the password of the profile that made this backup).' : 'That file is not a REBORN profile backup.');
+      setPickerError(e && e.code === 'wrong-password' ? 'Wrong password (use the password of the profile that made this backup).' : 'That file is not a Trackrise profile backup.');
       return;
     }
     if (await importBackup(plain, pickerPassword)) { setPendingImport(null); setPickerMode('list'); }
@@ -351,7 +352,7 @@ export default function LifeTracker() {
     try {
       if (!parsed || parsed.format !== 'reborn-profile-v1' || typeof parsed.name !== 'string'
         || typeof parsed.salt !== 'string' || typeof parsed.data !== 'object' || parsed.data === null) {
-        setPickerError('That file is not a REBORN profile backup.');
+        setPickerError('That file is not a Trackrise profile backup.');
         return;
       }
       const name = parsed.name.trim();
@@ -403,6 +404,7 @@ export default function LifeTracker() {
   // Cheer-up toast shown for 5s after logging today's vibe.
   const [cheer, setCheer] = useState(null);
   const [showBuild, setShowBuild] = useState(false);
+  const [showMe, setShowMe] = useState(false);   // the Me page behind the round letter
   // Beginner guide: which one-time tips this profile has hidden, whether it
   // has seen the welcome tour, and which guide view is open ('tour' | 'help').
   const [guideSeen, setGuideSeen] = useState({ tour: true, tips: {}, ovr: true });
@@ -453,7 +455,7 @@ export default function LifeTracker() {
   // even with the app fully closed. See push.js and the self-hosted-pwa-
   // toolkit skill for how that's wired.
   // In the App Store / Google Play app the phone itself shows reminders
-  // (native/reminders.js), even with REBORN closed.
+  // (native/reminders.js), even with Trackrise closed.
   const [notifsEnabled, setNotifsEnabled] = useState(
     !isNativeApp && typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
@@ -502,7 +504,7 @@ export default function LifeTracker() {
 
   async function toggleNotifications() {
     const say = on => celebrate(on ? '🔔 Reminders on. We’ll nudge you at the times you set.' : '🔕 Reminders off.');
-    const blocked = '🔕 Notifications are blocked. Turn them on for REBORN in your phone settings.';
+    const blocked = '🔕 Notifications are blocked. Turn them on for Trackrise in your phone settings.';
     if (isNativeApp) {
       const m = await nativeReminders();
       const on = await m.toggleNativeReminders(notifsEnabled);
@@ -510,7 +512,7 @@ export default function LifeTracker() {
       say(on);
       return;
     }
-    if (typeof Notification === 'undefined') { celebrate('🔕 This browser can’t show reminders. Try adding REBORN to your Home Screen.'); return; }
+    if (typeof Notification === 'undefined') { celebrate('🔕 This browser can’t show reminders. Try adding Trackrise to your Home Screen.'); return; }
     if (Notification.permission === 'granted') {
       setNotifsEnabled(!notifsEnabled); // toggle app-level on/off; browser permission stays granted
       say(!notifsEnabled);
@@ -540,7 +542,7 @@ export default function LifeTracker() {
           if (firedRef.current[key]) return;
           firedRef.current[key] = true;
           try {
-            new Notification('REBORN', { body: `${block.time} — ${block.label}` });
+            new Notification('Trackrise', { body: `${block.time} — ${block.label}` });
           } catch (e) { /* notification blocked or unsupported — fail quietly */ }
         }
       });
@@ -571,7 +573,7 @@ export default function LifeTracker() {
     fillExercise(name);
     if (!gMuscle || !(EXERCISES_BY_MUSCLE[gMuscle] || []).includes(name)) setGMuscle(muscleForExercise(name));
   }
-  // "Log this exercise" in the Gym book. Uses REBORN's own spelling when the
+  // "Log this exercise" in the Gym book. Uses Trackrise's own spelling when the
   // exercise is already in its list (so history and bests stay together),
   // tags it with the book's muscle group, and scrolls up to "Log a set".
   function logFromBook(entry) {
@@ -739,7 +741,7 @@ export default function LifeTracker() {
     writeDebounced(pKey(profile, 'plan-data'), next);
   }
   // "Log" next to an exercise in the plan: open Gym with it filled in, using
-  // REBORN's own spelling when it knows the exercise ("Bench" -> "Bench Press").
+  // Trackrise's own spelling when it knows the exercise ("Bench" -> "Bench Press").
   function logFromPlan(item) {
     const low = item.name.toLowerCase();
     const name = ALL_EXERCISES.find(n => n.toLowerCase() === low)
@@ -1358,7 +1360,7 @@ export default function LifeTracker() {
   async function shareProgress() {
     // Private by default: counts only. No money, no percent (a low percent reads like failure).
     const lines = [
-      challenge ? `${challenge.emoji} Day ${challenge.day} of ${challenge.name}` : '💪 My week on REBORN',
+      challenge ? `${challenge.emoji} Day ${challenge.day} of ${challenge.name}` : '💪 My week on Trackrise',
       `🔥 ${week.daysShown} of 7 days shown up`,
       `🏋️ ${week.workouts} workout${week.workouts === 1 ? '' : 's'} this week`,
     ];
@@ -1383,9 +1385,20 @@ export default function LifeTracker() {
         }
       `}</style>
       {showBackup && <BackupSheet onSave={backupNow} onClose={() => setShowBackup(false)} />}
+      {showMe && (
+        <Suspense fallback={null}>
+          <MeScreen profile={profile} shownUp={shownUp || 0} streak={topStreak(routine, today)} score={build.ovr}
+            friend={routine.friend || ''} setFriend={friend => updateRoutine({ ...routine, friend })}
+            onClose={() => { setShowMe(false); const b = document.querySelector('[data-testid=avatar-menu]'); if (b) b.focus(); }}
+            onScore={() => { setShowMe(false); setShowBuild(true); }}
+            onBackup={() => { setShowMe(false); setShowBackup(true); }}
+            onLock={() => { const me = profile; setShowMe(false); clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }}
+            onSwitch={() => { setShowMe(false); clearDrafts(); setTab('home'); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} />
+        </Suspense>
+      )}
       {showBuild && (
         <Suspense fallback={null}>
-          <BuildScreen shownUp={shownUp || 0} friend={routine.friend || ''} setFriend={friend => updateRoutine({ ...routine, friend })} build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
+          <BuildScreen build={build} profile={profile} onClose={() => setShowBuild(false)} onShare={() => openCardShare()} />
         </Suspense>
       )}
       {showPlan && (
@@ -1425,7 +1438,7 @@ export default function LifeTracker() {
           </div>
         </div>
       )}
-      <Header tab={tab} setTab={setTab} profile={profile} onBackup={() => setShowBackup(true)} onLock={() => { const me = profile; clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }} onSwitchProfile={() => { clearDrafts(); setTab('home'); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
+      <Header tab={tab} setTab={setTab} profile={profile} onOpenMe={() => setShowMe(true)} notifsEnabled={notifsEnabled} onToggleNotifs={toggleNotifications} realPushArmed={realPushArmed || isNativeApp} ovr={build.ovr} ovrChange={build.change} onOpenBuild={() => setShowBuild(true)} onOpenGuide={() => setShowGuide('help')} />
       {/* Only this middle part scrolls; the header and the bottom menu are fixed parts of the frame. */}
       <div className="app-scroll" ref={scrollRef}>
       <main key={tab} ref={mainRef} className={`${getAnimate() ? '' : 'tab-in '}max-w-md md:max-w-2xl lg:max-w-4xl mx-auto px-4 pt-3 pb-8`} style={{ paddingBottom: rest && tab !== 'gym' ? 96 : undefined }}>
@@ -1441,7 +1454,7 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab addHabit={addHabit} removeHabit={deleteHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
+          <HomeTab openMe={() => setShowMe(true)} addHabit={addHabit} removeHabit={deleteHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
         )}
 
         {tab === 'gym' && (

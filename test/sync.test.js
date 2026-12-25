@@ -215,9 +215,9 @@ await test('blocked storage (private mode) does not crash', () => {
 });
 
 await test('"Load failed" becomes a clear message', () => {
-  assert.match(friendlyError(new TypeError('Load failed')), /Can't reach the REBORN cloud/);
-  assert.match(friendlyError(new TypeError('Failed to fetch')), /Can't reach the REBORN cloud/);
-  assert.match(friendlyError({ name: 'AuthRetryableFetchError', message: '' }), /Can't reach the REBORN cloud/);
+  assert.match(friendlyError(new TypeError('Load failed')), /Can't reach the Trackrise cloud/);
+  assert.match(friendlyError(new TypeError('Failed to fetch')), /Can't reach the Trackrise cloud/);
+  assert.match(friendlyError({ name: 'AuthRetryableFetchError', message: '' }), /Can't reach the Trackrise cloud/);
 });
 await test('other errors keep their own words', () => {
   assert.equal(friendlyError(new Error('Invalid login credentials')), 'Invalid login credentials');

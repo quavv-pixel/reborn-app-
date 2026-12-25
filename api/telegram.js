@@ -43,7 +43,7 @@ async function buildReply(text, env, requestUrl) {
   if (cmd === '/code') {
     const cur = await hourlyCode(secret, now, 0);
     const next = await hourlyCode(secret, now, 1);
-    return `🔑 REBORN guest code\n\nNow: ${cur}\n(${minsLeft} min left)\n\nNext hour: ${next}`;
+    return `🔑 Trackrise guest code\n\nNow: ${cur}\n(${minsLeft} min left)\n\nNext hour: ${next}`;
   }
   if (cmd === '/next') {
     const lines = [];

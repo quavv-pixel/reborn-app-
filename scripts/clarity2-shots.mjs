@@ -37,7 +37,7 @@ for (const width of [390, 320]) {
     console.log('shot', `after-${width}-menu`);
     await page.keyboard.press('Escape');
     await page.getByTestId('avatar-menu').click();
-    await page.getByRole('menuitem', { name: /Back up/ }).click();
+    await page.getByTestId('menu-backup').click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${OUT}/after-${width}-backup.png` });
     console.log('shot', `after-${width}-backup`);

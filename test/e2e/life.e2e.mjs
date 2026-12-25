@@ -86,13 +86,17 @@ try {
     check('the climb matches the savings', (await page.locator('.climb').getAttribute('aria-label')) === '38% of the way up');
     await a.shot('6-budget');
     await a.nav('Notes'); check('notes are on paper', (await page.locator('.paper').count()) === 4); await a.shot('7-notes');
-    await page.getByTestId('ovr-pill').click();
+    await page.getByTestId('ovr-pill').click(); await page.getByTestId('build-screen').waitFor();
+    check('Score: every stat name can be read in full', await page.getByTestId('stat-name').evaluateAll(els => els.length === 6 && els.every(e => e.scrollWidth <= e.clientWidth)));
+    await a.shot('8-score');
+    await page.getByRole('button', { name: 'Close my build' }).click();
+    await a.nav('Home'); await page.getByTestId('open-me').click();
     const card = page.getByTestId('friend-card');
     check('its name and five forms, one still locked', /Koa/.test(await card.innerText()) && (await card.locator('.forms li').count()) === 5 && (await card.locator('.locked').count()) === 1);
     check('all five forms are in one piece', await loose(page) === 0);
-    await page.getByLabel('Give it a name').fill('Rocky');
-    await a.shot('8-score');
-    await page.getByRole('button', { name: 'Close my build' }).click();
+    await page.getByLabel('Give it your own name').fill('Rocky');
+    await a.shot('9-me'); await page.getByTestId('me-scroll').evaluate(e => { e.scrollTop = 9999; }); await a.shot('9-me-more');
+    await page.getByRole('button', { name: 'Close Me' }).click();
     await page.waitForTimeout(800); await page.reload(); await page.getByTestId('crack-line').waitFor();
     check('the new name is remembered', /^Rocky/.test(await page.locator('[data-testid=home-hero] .mascot').getAttribute('aria-label')));
 
@@ -111,7 +115,7 @@ try {
     await a.page.getByRole('button', { name: 'Done today: Walk for 10 minutes' }).click();
     await a.page.getByTestId('milestone').waitFor();
     check('the milestone shows it standing', (await a.page.getByTestId('milestone').locator('.mascot').getAttribute('data-stage')) === 'standing');
-    await a.shot('9-day-7'); await a.ctx.close();
+    await a.shot('10-day-7'); await a.ctx.close();
   }
 
   console.log('\n--- A tick made while a deleted habit slides away is kept ---');
@@ -143,10 +147,22 @@ try {
     await a.page.getByTestId('home-headline').waitFor();
     for (const t of ['Gym', 'Routine', 'Budget', 'Notes', 'Home']) await a.nav(t);
     check('every tab opens, and the good part of the data is still there', (await a.page.getByText('Something went wrong').count()) === 0 && /^1 day shown up/.test(await a.page.getByTestId('shown-up').getAttribute('aria-label')) && a.errors.length === 0);
-    await a.nav('Notes'); await a.page.getByTestId('avatar-menu').click(); await a.page.getByRole('menuitem', { name: /Switch profile/ }).click();
+    await a.nav('Notes'); await a.page.getByTestId('avatar-menu').click(); await a.page.getByTestId('menu-switch').click();
     await a.page.getByText('+ New profile').click(); await a.page.getByPlaceholder('Name').fill('Two'); await a.page.getByPlaceholder('Password', { exact: true }).fill('p'); await a.page.getByPlaceholder('Confirm password').fill('p'); await a.page.getByRole('button', { name: 'Create' }).click();
     check('the next profile opens on Home, not on the last person’s tab', await a.page.getByTestId('home-headline').waitFor().then(() => true, () => false));
     await a.ctx.close();
+  }
+
+  console.log('\n--- The top bar, with the Score arrow showing ---');
+  {
+    const a = await open({}, full); const tight = [];
+    check('the Score arrow is showing (the widest the bar gets)', /[▲▼]/.test(await a.page.getByTestId('ovr-pill').innerText()));
+    for (const width of [320, 344, 360, 375, 390, 393, 412, 430]) {
+      await a.page.setViewportSize({ width, height: 700 }); await a.page.waitForTimeout(80);
+      const gap = await a.page.locator('.app-header').evaluate(h => { const [logo, tools] = h.firstElementChild.children, r = tools.getBoundingClientRect(); return r.right > innerWidth - 8 ? -1 : r.left - Math.max(...[...logo.children].map(c => c.getBoundingClientRect().right)); });
+      if (gap < 6) tight.push(`${width}px (gap ${Math.round(gap)})`);
+    }
+    check(`the name never touches the buttons, on any phone width ${tight.join(', ')}`, tight.length === 0); await a.ctx.close();
   }
 
   for (const width of [320, 390]) {

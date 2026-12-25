@@ -1,7 +1,7 @@
 // Pure numbers for the Gym Progress app: everything it shows is worked out
-// here from REBORN's own gym log, so it's unit-tested without a browser.
+// here from Trackrise's own gym log, so it's unit-tested without a browser.
 //
-// REBORN keeps all data in one localStorage blob ("ops-log:__all__"); each
+// Trackrise keeps all data in one localStorage blob ("ops-log:__all__"); each
 // profile's gym log is the key "p:<profile>:gym-data", a JSON string of
 // { workouts: [{ id, date, exercise, muscle, sets, reps, weight }], split }.
 import { muscleForExercise } from './constants.js';
@@ -157,7 +157,7 @@ export function exerciseHistory(workouts) {
 }
 
 // Every time a lift beat its own previous best weight, newest first.
-// REBORN stores workouts newest first, so on the same day a later array
+// Trackrise stores workouts newest first, so on the same day a later array
 // position means an earlier set: break date ties by reversing that order.
 export function recordTimeline(workouts) {
   const sorted = workouts.map((w, i) => [w, i])

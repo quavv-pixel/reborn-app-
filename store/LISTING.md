@@ -1,4 +1,4 @@
-# REBORN: App Store and Google Play listing
+# Trackrise: App Store and Google Play listing
 
 Everything to copy into App Store Connect and the Google Play Console. Every
 claim here matches what the app really does today. Change the text freely, but
@@ -16,10 +16,10 @@ The App Store needs a name no other app uses. "ReBorn" is already taken there.
 Pick one (it can be the same on Google Play):
 
 <!-- name -->
-REBORN: Habits, Gym & Money
+Trackrise: Habits, Gym & Money
 <!-- /name -->
 
-Other options: "REBORN Life Tracker", "REBORN: Level Up Daily".
+Other options: "Trackrise Life Tracker", "Trackrise: Level Up Daily".
 Check it's free by searching the App Store, and look it up in the trademark
 search (tmsearch.uspto.gov) before you pay for anything with that name on it.
 
@@ -62,7 +62,7 @@ gambling, no user chat, no sharing of location. Result: Everyone.
 ## Description (both stores, 4000 max)
 
 <!-- description -->
-REBORN is one app for the things that make you better every day: your habits, your workouts, your money and your notes. Small steps, every day. Every day is a fresh start.
+Trackrise is one app for the things that make you better every day: your habits, your workouts, your money and your notes. Small steps, every day. Every day is a fresh start.
 
 YOUR DAY AT A GLANCE
 • Home shows how today is going: a ring fills as you tick off habits

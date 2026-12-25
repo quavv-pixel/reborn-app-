@@ -36,5 +36,5 @@ export function friendlyError(e) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return "You're offline. Connect to the internet and try again.";
   }
-  return "Can't reach the REBORN cloud right now, so this didn't go through. Your data on this phone is safe. Please try again later.";
+  return "Can't reach the Trackrise cloud right now, so this didn't go through. Your data on this phone is safe. Please try again later.";
 }

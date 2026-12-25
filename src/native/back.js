@@ -1,7 +1,7 @@
 // Android's back button / back swipe.
 //
 // Without this, "back" with a screen open (My plan, the guide, history...)
-// leaves REBORN altogether. LifeTracker listens for BACK_EVENT and decides:
+// leaves Trackrise altogether. LifeTracker listens for BACK_EVENT and decides:
 // close the top screen, then go to Home, and only from Home leave the app.
 //
 // Only loaded inside the store app (see isNativeApp in ../platform.js).
@@ -17,9 +17,9 @@ export async function leaveApp() {
   try { await (await load()).App.minimizeApp(); } catch { /* web */ }
 }
 
-/** Closes the top full-screen dialog or open menu, the same way the Escape key does. True if there was one. */
+/** Closes the top full-screen dialog, the same way the Escape key does. True if there was one. */
 export function closeTopDialog(doc = document) {
-  const open = doc.querySelectorAll('[role="dialog"][aria-modal="true"], [role="menu"]');
+  const open = doc.querySelectorAll('[role="dialog"][aria-modal="true"]');
   const top = open[open.length - 1];
   if (!top) return false;
   top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

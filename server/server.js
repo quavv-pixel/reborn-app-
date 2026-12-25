@@ -1,4 +1,4 @@
-/* REBORN backend — serves the built app and fires Web Push reminders from
+/* Trackrise backend — serves the built app and fires Web Push reminders from
    the daily schedule. Push rides Apple's/Google's push relay, so reminders
    still reach the phone when the browser tab (or the phone's network) is
    off — the thing the in-app foreground Notification API cannot do, since
@@ -121,7 +121,7 @@ function tick() {
     if (!row || !row.id || !row.time || !row.label) continue;
     if (isDue(row.time, now) && !state.fired[row.id]) {
       state.fired[row.id] = true;
-      push('REBORN', `${row.time} — ${row.label}`, row.id).catch(console.error);
+      push('Trackrise', `${row.time} — ${row.label}`, row.id).catch(console.error);
     }
   }
   writeJson('state.json', state);
@@ -191,12 +191,12 @@ app.post('/api/schedule', (req, res) => {
 });
 
 app.post('/api/test-push', async (req, res) => {
-  await push('REBORN online', 'Reminders are armed. This is how they will arrive.', 'test');
+  await push('Trackrise online', 'Reminders are armed. This is how they will arrive.', 'test');
   res.json({ ok: true, sent: PUSH_ENABLED ? subs.length : 0, pushEnabled: PUSH_ENABLED });
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`REBORN backend up on http://localhost:${PORT} (bound ${HOST})`);
+  console.log(`Trackrise backend up on http://localhost:${PORT} (bound ${HOST})`);
   console.log('');
   console.log('  Open this once per device — it saves the token, then drops it from the URL:');
   console.log(`  http://localhost:${PORT}/?token=${config.TOKEN}`);

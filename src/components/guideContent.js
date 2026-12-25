@@ -17,7 +17,7 @@ export const TOUR_STEPS = [
   {
     id: 'backup', title: 'Your habits stay on this phone',
     text: 'Your habits, notes and money stay on this device. Your profile password can’t be reset, so save a backup file now and then.',
-    points: ['Tap the round letter at the top right. It opens a small menu: Back up, Lock app, Switch profile. Choose Back up and type your password.'],
+    points: ['Tap the round letter at the top right to open Me. Tap Back up there and type your password.'],
   },
 ];
 
@@ -34,11 +34,11 @@ export const TAB_TIPS = {
 export const GUIDE_SECTIONS = [
   {
     id: 'start', title: 'Getting started', items: [
-      { q: 'What is REBORN?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and Score go up.' },
+      { q: 'What is Trackrise?', a: 'One app to track your habits, workouts, money and notes. Every day you show up, your stats and Score go up.' },
       { q: 'What should I do first?', a: '1) Routine: add 2 or 3 easy habits. 2) Gym: log your next workout. 3) Budget: set what you’re saving for. That’s it. Come back each day and tick things off.' },
       { webOnly: true, q: 'How do I put the app on my Home Screen?', a: 'On iPhone, open the app in Safari, tap Share (the square with an arrow), then “Add to Home Screen”. On Android, open the Chrome menu and tap “Install app” or “Add to Home screen”.' },
-      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap the round letter at the top right for a small menu: Back up, Lock app, Switch profile.' },
-      { q: 'Does REBORN send anything about me?', a: 'Your habits, notes, workouts and money stay on this phone. If anonymous usage counts are turned on, the app only sends counts like “the app was opened” or “a first habit was ticked”: never names, habits, notes or amounts. You can switch it off on the “Who’s this?” screen.' },
+      { q: 'Where is my data saved?', a: 'In your profile, on this phone. Each person gets their own profile. Tap the round letter at the top right to open Me, where you can back up, lock the app or switch profile.' },
+      { q: 'Does Trackrise send anything about me?', a: 'Your habits, notes, workouts and money stay on this phone. If anonymous usage counts are turned on, the app only sends counts like “the app was opened” or “a first habit was ticked”: never names, habits, notes or amounts. You can switch it off on the “Who’s this?” screen.' },
       { q: 'How do I back up my profile?', a: 'Tap “Back up now” when Home reminds you (about once a month), or tap the round letter at the top right and choose “Back up”. Type your profile password and the file saves. Save the file to Files, iCloud Drive or email it to yourself. On another phone, tap “Import a profile from a backup file”.' },
       { q: 'I forgot my profile password', a: 'Profile passwords stay on this phone and can’t be recovered. If you made a backup you can import it, or delete the profile and start fresh.' },
     ],
@@ -47,7 +47,7 @@ export const GUIDE_SECTIONS = [
     id: 'home', tab: 'home', title: 'Home', items: [
       { q: 'What does the ring mean?', a: 'How many of today’s habits you’ve done. Skipped habits don’t count against you.' },
       { q: 'What is a streak, and what is “shown up”?', a: 'A day counts when you tick a habit or log a workout. Your streak is days in a row, and it resets after a miss. “Days shown up” is the total, and it never goes down.' },
-      { q: 'Who is the stone figure on Home?', a: 'The Mended One. It fell apart, and it gets back up on the first day you show up. It has 10 cracks, and they turn to gold between day 1 and day 100. If you miss a day, nothing breaks again. Tap the Score at the top to give it a name and see every form it takes.' },
+      { q: 'Who is the stone figure on Home?', a: 'Cobble. It fell apart, and it gets back up on the first day you show up. It has 10 cracks, and they turn to gold between day 1 and day 100. It gets a scarf on day 7, climbing gear on day 30, and plants its flag on day 100. If you miss a day, nothing breaks again. Tap it on Home, or tap the round letter at the top, to see every form and give it your own name.' },
       { q: 'How do I log my mood?', a: 'Tap one of the five faces on Home (or Routine). You can change it any time today.' },
       { q: 'Why is a note on Home?', a: 'You pinned it. Pinned notes show on Home so you see them every day. Unpin it in Notes.' },
     ],
@@ -61,7 +61,7 @@ export const GUIDE_SECTIONS = [
       { q: 'Can a habit be a few times a week?', a: 'Yes. When you add it, pick “Some days a week” under “How often?” and choose 1 to 6. For a habit you already have, tap “Daily ▾” on it and pick a number. The dots show how many you’ve done this week (Monday to Sunday). A missed week just says “Fresh start Monday”.' },
       { q: 'How do I see my past days?', a: 'Tap “Past days” on a habit. You see the last 30 days (or 90): gold = done, moon = rest day, a line = skipped, dark = not done. One missed day is just one square, not the end of your progress. Weekly habits show one row per week.' },
       { q: 'What are challenges?', a: 'Ready-made sets of habits for 30 to 90 days, like Winter Arc, 75 Soft or Monk Mode. Pick one and it adds the habits for you and counts the days.' },
-      { q: 'What are goal runs?', a: 'A big target with a deadline, like “save $1,000 in 90 days” or “hit the gym 60 times”. REBORN tracks it and tells you if you’re on pace.' },
+      { q: 'What are goal runs?', a: 'A big target with a deadline, like “save $1,000 in 90 days” or “hit the gym 60 times”. Trackrise tracks it and tells you if you’re on pace.' },
     ],
   },
   {
@@ -71,7 +71,7 @@ export const GUIDE_SECTIONS = [
       { q: 'I forgot to log yesterday', a: 'Tap “Today ▾” next to “Log a set” and pick Yesterday (or an earlier day). Log it, then tap “Back to today”.' },
       { q: 'How do I see how an exercise is done?', a: 'Scroll to the Gym book and search for it. Tap it to see the drawing and steps, then “Log this exercise”. Tap ☆ Save to keep it in ⭐ Mine.' },
       { q: 'How do I set my workout week?', a: 'Tap “Set my gym days” at the top of Gym and type what each day is (like Push, Pull, Legs or Rest). The exercise buttons follow today’s plan.' },
-      { q: 'What does “Beat it” mean?', a: 'After you pick an exercise, REBORN shows what you did last time and a small step up to try today.' },
+      { q: 'What does “Beat it” mean?', a: 'After you pick an exercise, Trackrise shows what you did last time and a small step up to try today.' },
     ],
   },
   {

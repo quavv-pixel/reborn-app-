@@ -1,4 +1,4 @@
-// Every drawing in the app except the character (see Mended.jsx). Plain SVG, drawn for REBORN, so it stays sharp, small and works offline.
+// Every drawing in the app except the character (see Mended.jsx). Plain SVG, drawn for Trackrise, so it stays sharp, small and works offline.
 import { BedDouble, BookOpen, Dumbbell, Footprints, GlassWater, HeartHandshake, Leaf, PencilLine, PersonStanding, PiggyBank, Salad, Smartphone, Sparkles, SprayCan } from 'lucide-react';
 import { Mended } from './Mended.jsx';
 
@@ -6,7 +6,7 @@ const ICON = { water: GlassWater, walk: Footprints, book: BookOpen, gym: Dumbbel
 
 export const HabitIcon = ({ name, size = 24 }) => { const I = ICON[name]; return <I size={size} strokeWidth={2.3} aria-hidden="true" />; };
 
-// The sunrise behind the Mended One. `light` runs from 0 (night) to 1 (the day is done).
+// The sunrise behind Cobble. `light` runs from 0 (night) to 1 (the day is done).
 export function Sunrise({ light }) {
   const step = light >= 1 ? 3 : light >= 0.5 ? 2 : light > 0 ? 1 : 0;
   return (
@@ -67,7 +67,7 @@ export function LineChart({ points, format, label }) {
   );
 }
 
-// The climb to a money goal. The Mended One stands as far up the trail as you have saved.
+// The climb to a money goal. Cobble stands as far up the trail as you have saved.
 const TRAIL = [[34, 214], [120, 196], [70, 160], [170, 140], [118, 104], [214, 84], [196, 48]];
 function onTrail(t) {
   const legs = TRAIL.slice(1).map((p, i) => Math.hypot(p[0] - TRAIL[i][0], p[1] - TRAIL[i][1]));

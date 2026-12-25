@@ -1,11 +1,14 @@
-// What makes the app feel alive: how the Mended One heals, how habits look, what a workout lights up.
+// What makes the app feel alive: how Cobble heals, how habits look, what a workout lights up.
 // Plain functions with no screen code, unit-tested in test/life.test.js.
 import { addDays } from './utils.js';
 import { isTimedCardio, muscleForExercise } from './constants.js';
 
+// Cobbles are stones, and to cobble something together is to put it back together from pieces.
+export const PAL_NAME = 'Cobble';
+
 export const STAGES = [
   { id: 'shards', name: 'Broken', at: 0 }, { id: 'risen', name: 'Risen', at: 1 }, { id: 'standing', name: 'Standing', at: 7 },
-  { id: 'crowned', name: 'Crowned', at: 30 }, { id: 'golden', name: 'Golden', at: 100 },
+  { id: 'crowned', name: 'Climber', at: 30 }, { id: 'golden', name: 'Summit', at: 100 },
 ];
 export const stageFor = days => STAGES.filter(s => days >= s.at).pop();
 export const nextStage = days => STAGES.find(s => s.at > days) || null;

@@ -1,7 +1,7 @@
 /* The App Store / Google Play build (`vite build --mode native`), run in
    Chromium. Capacitor's plugins fall back to their web versions here (the
    file copy goes to IndexedDB instead of the phone's files), which is enough
-   to check REBORN's own wiring: no service worker, no Vercel scripts, the
+   to check Trackrise's own wiring: no service worker, no Vercel scripts, the
    data comes back after the web view's storage is wiped, and the bell turns
    phone reminders on and off.
 
@@ -44,7 +44,7 @@ try {
   console.log('\n--- Store build: website-only parts are off ---');
   check('no service worker', (await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0);
   check('no Vercel analytics scripts', vercel.length === 0);
-  check('no "Put REBORN on your Home Screen" banner', (await page.getByText('Put REBORN on your Home Screen').count()) === 0);
+  check('no "Put Trackrise on your Home Screen" banner', (await page.getByText('Put Trackrise on your Home Screen').count()) === 0);
 
   console.log('\n--- Phone reminders (bell) ---');
   const bell = page.getByRole('button', { name: 'Reminders' });
@@ -67,10 +67,10 @@ try {
   await page.getByTestId('plan-screen').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   check('back closes the open screen first', (await page.getByTestId('plan-screen').count()) === 0 && (await tabNow()) === 'gym');
   await page.getByTestId('avatar-menu').click();
-  await page.getByTestId('avatar-menu-list').waitFor();
+  await page.getByTestId('me-screen').waitFor();
   await back1(); await page.waitForTimeout(200);
-  const menuShut = (await page.getByTestId('avatar-menu-list').count()) === 0, stayed = (await tabNow()) === 'gym';
-  check('back closes the profile menu and stays on the tab', menuShut && stayed);
+  const menuShut = (await page.getByTestId('me-screen').count()) === 0, stayed = (await tabNow()) === 'gym';
+  check('back closes the Me page and stays on the tab', menuShut && stayed);
   if (stayed) { await back1(); await page.waitForTimeout(200); }
   check('then back goes to Home', (await tabNow()) === 'home');
   await back1(); await page.waitForTimeout(200);
@@ -81,7 +81,7 @@ try {
   await page.locator('button', { hasText: 'Gym' }).last().click();
   check('All charts opens its own page file', (await page.getByTestId('open-gym-progress').getAttribute('href')).endsWith('gym-progress/index.html'));
   await page.getByTitle('Switch profile').click();
-  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
+  await page.getByTestId('menu-switch').click();
   await page.getByText(/\bNat\b/).first().click();
   await page.getByRole('button', { name: 'Export backup' }).click();
   await page.getByPlaceholder('Password', { exact: true }).fill('pw12345');

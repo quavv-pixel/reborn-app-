@@ -16,7 +16,7 @@ const rejects = async (p, code) => {
   try { await p; } catch (e) { assert.strictEqual(e.code, code); return; }
   throw new Error('expected it to fail with ' + code);
 };
-// What older versions of REBORN stored: SHA-256 of "salt:password", as hex.
+// What older versions of Trackrise stored: SHA-256 of "salt:password", as hex.
 const oldStyle = (pw, salt) => createHash('sha256').update(salt + ':' + pw).digest('hex');
 
 console.log('\npassword hashing');

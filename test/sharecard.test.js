@@ -59,9 +59,9 @@ test('switching "show my first name" on adds the FIRST name only, nothing else',
 });
 test('the caption names the archetype, OVR and label, and the link (name only when on)', () => {
   const d = { name: '', archetype: 'Engine', ovr: 70, level: 3, label: 'Day 7 of 75 Soft', link: 'https://x.app/?ref=card' };
-  assert.strictEqual(playerCardText(d), 'Engine · OVR 70\nDay 7 of 75 Soft. Level 3 on REBORN. https://x.app/?ref=card');
-  assert.strictEqual(playerCardText({ ...d, name: 'Alex', link: '' }), 'Alex · Engine · OVR 70\nDay 7 of 75 Soft. Level 3 on REBORN.');
-  assert.strictEqual(playerCardAlt(d), 'REBORN card: Engine, OVR 70, level 3. Day 7 of 75 Soft.');
+  assert.strictEqual(playerCardText(d), 'Engine · Score 70\nDay 7 of 75 Soft. Level 3 on REBORN. https://x.app/?ref=card');
+  assert.strictEqual(playerCardText({ ...d, name: 'Alex', link: '' }), 'Alex · Engine · Score 70\nDay 7 of 75 Soft. Level 3 on REBORN.');
+  assert.strictEqual(playerCardAlt(d), 'REBORN card: Engine, Score 70, level 3. Day 7 of 75 Soft.');
 });
 test('a brand-new profile makes a card with no NaN or undefined', () => {
   const d = playerCardData({ profile: '', build: { ovr: NaN, level: undefined } });

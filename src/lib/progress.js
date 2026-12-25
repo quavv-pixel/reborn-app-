@@ -324,7 +324,7 @@ export function weekSummary({ routine, gym, budget }, today = localDateStr(new D
     .filter(e => days.includes(e.date)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   // "Showed up" = ticked a habit or logged a workout that day. One entry per day, oldest first.
   const workoutDates = new Set(gym.workouts.map(w => w.date));
-  const shown = days.map(date => ({ date, shown: (routine.logs[date] || []).length > 0 || workoutDates.has(date) }));
+  const shown = days.map(date => ({ date, shown: (routine.logs[date] || []).length > 0 || workoutDates.has(date) || (routine.shown || []).includes(date) }));
   return {
     habitPct: possible ? Math.min(100, Math.round((done / possible) * 100)) : 0,
     habitsDone, workouts, saved,
@@ -342,6 +342,7 @@ export function daysShownUp(routine, workoutDays = [], today = localDateStr(new 
   const days = new Set();
   const logs = (routine && routine.logs) || {};
   for (const d of Object.keys(logs)) if (d <= today && (logs[d] || []).length) days.add(d);
+  for (const d of (routine && routine.shown) || []) if (d <= today) days.add(d);   // days kept when a habit was deleted
   for (const d of workoutDays) if (d && d <= today) days.add(d);
   return days.size;
 }

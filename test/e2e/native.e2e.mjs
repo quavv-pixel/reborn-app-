@@ -66,7 +66,12 @@ try {
   await back1();
   await page.getByTestId('plan-screen').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   check('back closes the open screen first', (await page.getByTestId('plan-screen').count()) === 0 && (await tabNow()) === 'gym');
+  await page.getByTestId('avatar-menu').click();
+  await page.getByTestId('avatar-menu-list').waitFor();
   await back1(); await page.waitForTimeout(200);
+  const menuShut = (await page.getByTestId('avatar-menu-list').count()) === 0, stayed = (await tabNow()) === 'gym';
+  check('back closes the profile menu and stays on the tab', menuShut && stayed);
+  if (stayed) { await back1(); await page.waitForTimeout(200); }
   check('then back goes to Home', (await tabNow()) === 'home');
   await back1(); await page.waitForTimeout(200);
   check('back on Home keeps you signed in to the profile', (await tabNow()) === 'home');
@@ -76,6 +81,7 @@ try {
   await page.locator('button', { hasText: 'Gym' }).last().click();
   check('All charts opens its own page file', (await page.getByTestId('open-gym-progress').getAttribute('href')).endsWith('gym-progress/index.html'));
   await page.getByTitle('Switch profile').click();
+  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
   await page.getByText(/\bNat\b/).first().click();
   await page.getByRole('button', { name: 'Export backup' }).click();
   await page.getByPlaceholder('Password', { exact: true }).fill('pw12345');

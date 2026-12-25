@@ -258,9 +258,67 @@ html:has(.app-shell), html:has(.app-shell) body {
 /* Full-screen milestone: black with a gold glow rising behind the number. */
 .milestone-screen {
   position: fixed; inset: 0; z-index: 70;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
   text-align: center; overflow-y: auto;
   background: radial-gradient(ellipse 90% 55% at 50% 34%, var(--glow-strong) 0%, var(--glow-soft) 45%, transparent 75%), var(--bg);
 }
 
+
+/* Round-letter menu and the Back up box: a quick fade-and-rise (0.2s).
+   Off for "Reduce motion" by the global rule near the top. */
+@keyframes menuPop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+.menu-pop { animation: menuPop .2s ease-out; transform-origin: top right; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--field) !important; outline: none; }
+.menu-item:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.app-header .menu-item::after { display: none; } /* the 44px ring is for small round buttons; menu rows are already 48px */
+
+/* ==========================================================================
+   The living parts: the sunrise on Home, the Mended One, a colour per habit,
+   the muscle map, the savings climb and the paper notes. "Reduce motion"
+   (rule near the top) switches every one of these animations off.
+   ========================================================================== */
+.scene { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid var(--border); color: #fff; }
+.scene-in { position: relative; padding: 16px 16px 10px; text-shadow: 0 1px 10px rgba(20, 8, 30, .7); }
+.scene .mascot { display: block; width: 150px; margin: -6px auto 0; }
+.sunrise, .sky { position: absolute; inset: 0; } .sky { transition: opacity .9s; }
+.sunrise svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky0 { background: linear-gradient(#14101f, #45235a 85%); } .sky1 { background: linear-gradient(#2c1a4a, #a3405a 88%); }
+.sky2 { background: linear-gradient(#4d2459, #e8693f 90%); } .sky3 { background: linear-gradient(#7a2f57, #f28a3c 70%, #ffcf6b); }
+
+.mascot { overflow: visible; }
+.breathe, .stir, .blink, .arm { transform-box: fill-box; }   /* only these: mirrored shapes must keep the drawing's origin */
+.breathe { transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+.stir { transform-origin: 50% 100%; animation: stir 4s ease-in-out infinite; }
+.arm { transform-origin: 50% 0; animation: sway 3.4s ease-in-out infinite; } .arm.right { animation-delay: -1.7s; }
+.rise { animation: rise 2.4s ease-in-out infinite; } .blink { transform-origin: 50% 50%; animation: blink 4.6s infinite; }
+.mascot .glow, .star { animation: flicker 2.4s ease-in-out infinite; } .hop { animation: hop .6s cubic-bezier(.3, 1.5, .5, 1); }
+.arrive { animation: arrive .6s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes breathe { 50% { transform: scale(1.012, 1.025); } }
+@keyframes sway { 50% { transform: translateY(-4px) rotate(3deg); } }
+@keyframes rise { 50% { transform: translateY(-5px); } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
+@keyframes stir { 0%, 72%, 100% { transform: rotate(0); } 80% { transform: rotate(4deg) translateY(-3px); } 88% { transform: rotate(-2deg); } }
+@keyframes flicker { 50% { opacity: .55; } }
+@keyframes hop { 35% { transform: translateY(-22px) scale(1.05, .97); } 75% { transform: translateY(0) scale(.96, 1.05); } }
+@keyframes arrive { from { transform: translateY(80px) scale(.5); opacity: 0; } }
+
+.habit-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; transition: background-color .25s; }
+.habit-card + .habit-card { margin-top: 8px; }
+.habit-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; transition: background-color .25s; }
+.week-dots { display: flex; gap: 4px; margin-top: 5px; } .week-dots i { width: 14px; height: 5px; border-radius: 3px; }
+.face { display: block; width: 40px; max-width: 100%; margin: 0 auto; }
+
+.body-map { display: flex; gap: 6px; } .body-map figure { margin: 0; } .body-map svg { display: block; height: clamp(136px, 44vw, 184px); }
+.body-map figcaption { text-align: center; font-size: 12px; color: var(--dim); }
+.muscle { fill: #5a5470; transition: fill .4s; } .m1 { fill: #c9573f; } .m2 { fill: #ff7a59; } .m3 { fill: #ffc061; }
+.chart { margin: 0; } .chart svg { display: block; width: 100%; overflow: visible; } .chart figcaption { margin-top: 6px; }
+.climb { background: linear-gradient(#14304a, #2f7f86); margin: -16px -16px 14px; border-radius: 19px 19px 0 0; overflow: hidden; } .climb > svg { display: block; width: 100%; height: auto; max-height: 240px; }
+
+/* A very long word (or a name without spaces) breaks instead of pushing the page wider than the phone. */
+.long-name { min-width: 0; overflow-wrap: anywhere; }
+
+.paper-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; align-items: start; }
+.paper { --text: #24190a; --dim: #55452a; --accent: #6b3d00; --field: rgba(255, 255, 255, .5); color: var(--text); border-radius: 16px; padding: 14px 12px 10px; min-width: 0; }
+.forms { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; } .forms svg { display: block; width: 100%; }
+.forms .locked svg { filter: brightness(0) opacity(.5); } .forms .locked svg * { animation: none; }

@@ -176,7 +176,7 @@ export async function drawPlayerCard(canvas, d) {
   ctx.fillText(String(d.ovr), W / 2, 850);
   ctx.restore();
   ctx.font = font(BODY(800), 38); ctx.fillStyle = c.text;
-  spaced(ctx, 'OVR', W / 2, 912, 18);
+  spaced(ctx, 'SCORE', W / 2, 912, 18);
 
   // "Day 30 of Winter Arc"
   ctx.font = font(BODY(800), 40);

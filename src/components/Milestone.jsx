@@ -6,6 +6,8 @@ import { useEffect, useRef } from 'react';
 import { Share2 } from 'lucide-react';
 import { celebrate } from '../lib/confetti.js';
 import { milestoneCopy } from '../lib/milestones.js';
+import { healedCracks, stageFor } from '../lib/life.js';
+import { Mended } from './Mended.jsx';
 
 export default function Milestone({ day, firstName, onClose, onShare }) {
   const copy = milestoneCopy(day, firstName);
@@ -34,22 +36,23 @@ export default function Milestone({ day, firstName, onClose, onShare }) {
         {/* The halo behind the number. */}
         <div aria-hidden="true" className="glow-halo absolute" style={{ top: 28, width: 300, height: 300, borderRadius: 999, background: 'radial-gradient(circle, var(--glow-strong) 0%, var(--glow-soft) 50%, transparent 72%)' }} />
 
-        <p className="stagger relative text-sm font-bold uppercase" style={{ '--i': 0, color: 'var(--accent)', letterSpacing: '0.18em' }}>{copy.kicker}</p>
+        <div className="relative" style={{ width: 168 }}><Mended stage={stageFor(day).id} gold={healedCracks(day)} mood="happy" className="arrive" /></div>
+        <p className="stagger relative text-sm font-bold uppercase mt-2" style={{ '--i': 0, color: 'var(--accent)', letterSpacing: '0.18em' }}>{copy.kicker}</p>
 
         <div className="bounce-in relative gold-text font-black-display" data-testid="milestone-number"
-          style={{ fontSize: 'clamp(96px, 34vw, 148px)', margin: '12px 0 4px', paddingBottom: 6, filter: 'drop-shadow(0 0 18px var(--glow))' }}>
+          style={{ fontSize: 'clamp(72px, 24vw, 104px)', margin: '12px 0 4px', paddingBottom: 6, filter: 'drop-shadow(0 0 18px var(--glow))' }}>
           {day}
         </div>
         <p className="stagger relative text-sm font-bold uppercase" style={{ '--i': 2, color: 'var(--text)', letterSpacing: '0.22em' }}>days shown up</p>
 
-        <h2 className="stagger relative font-bold-display mt-6" style={{ '--i': 3, fontSize: 30, lineHeight: 1.1, color: 'var(--text)' }}>
+        <h2 className="stagger relative font-bold-display mt-3" style={{ '--i': 3, fontSize: 30, lineHeight: 1.1, color: 'var(--text)' }}>
           {copy.title}
         </h2>
         <p className="stagger relative mt-3" style={{ '--i': 4, fontSize: 16, lineHeight: 1.5, color: 'var(--dim)' }}>
           {copy.text}
         </p>
 
-        <div className="stagger relative w-full flex flex-col gap-2 mt-8" style={{ '--i': 5 }}>
+        <div className="stagger relative w-full flex flex-col gap-2 mt-6" style={{ '--i': 5 }}>
           <button ref={closeBtn} type="button" onClick={onClose} data-testid="milestone-close" className="w-full font-bold"
             style={{ minHeight: 52, borderRadius: 16, fontSize: 17, background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 0 12px var(--glow)' }}>
             Keep going

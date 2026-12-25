@@ -9,8 +9,10 @@
 import { useState } from 'react';
 import { BtnPrimary, CheckCircle, GOLD_FILL, ICON_BTN, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { fmtDate, fmtMoney } from '../lib/utils.js';
-import { isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange } from '../lib/money.js';
+import { goalIsSet, isSavingsLine, paidThisWeek, savingsByWeek, savingsPace, weekBreakdown, weekRange } from '../lib/money.js';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { healedCracks, stageFor } from '../lib/life.js';
+import { Climb } from '../components/art.jsx';
 
 const field = 'text-sm px-3 py-2.5 focus:outline-none';
 const QUICK = [10, 25, 50, 100];
@@ -36,7 +38,7 @@ function MiniStat({ label, value, tone }) {
 }
 
 // ---------- 1. Savings goal ----------
-function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
+function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const saved = Number(goal.saved) || 0, target = Number(goal.target) || 0;
@@ -44,13 +46,16 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
   const pace = savingsPace({ goal, weeklyPlan: budget.weeklyPlan }, today);
   const recent = [...(goal.history || [])].reverse().slice(0, 3);
 
-  const openEdit = () => { setDraft({ name: goal.name || '', target: String(target || ''), saved: String(saved) }); setEditing(true); };
+  const isSet = goalIsSet(goal);
+  const openEdit = () => { setDraft({ name: isSet ? (goal.name || '') : '', target: isSet ? String(target || '') : '', saved: String(saved) }); setEditing(true); };
   const saveEdit = e => {
     e.preventDefault();
+    if (!isSet && !(Number(draft.target) > 0)) return; // a first goal needs an amount
     updateGoalFields({
       name: draft.name.trim() || 'Savings',
       target: Math.max(0, Number(draft.target) || 0),
       saved: Math.max(0, Number(draft.saved) || 0),
+      userSet: true,
     });
     setEditing(false);
   };
@@ -59,7 +64,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
     return (
       <Card testid="savings-card">
         <form onSubmit={saveEdit} className="space-y-3">
-          <p className="font-semibold">Edit your goal</p>
+          <p className="font-semibold">{isSet ? 'Edit your goal' : 'Set your savings goal'}</p>
           <label className="block"><Label>Saving for</Label>
             <input className={field + ' w-full mt-1'} style={inputStyle} value={draft.name} autoFocus
               onChange={e => setDraft({ ...draft, name: e.target.value })} aria-label="What you're saving for" placeholder="e.g. Car, Emergency fund" />
@@ -67,7 +72,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
           <div className="flex gap-2">
             <label className="flex-1 min-w-0"><Label>Goal</Label>
               <input type="number" inputMode="decimal" className={field + ' w-full mt-1'} style={inputStyle} value={draft.target}
-                onChange={e => setDraft({ ...draft, target: e.target.value })} aria-label="Goal amount" placeholder="$" />
+                onChange={e => setDraft({ ...draft, target: e.target.value })} aria-label="Goal amount" placeholder={isSet ? '$' : 'e.g. $500'} />
             </label>
             <label className="flex-1 min-w-0"><Label>Saved so far</Label>
               <input type="number" inputMode="decimal" className={field + ' w-full mt-1'} style={inputStyle} value={draft.saved}
@@ -84,8 +89,21 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
     );
   }
 
+  if (!isSet) {
+    return (
+      <Card testid="savings-card">
+        <Climb percent={0} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
+        <Label>Saving for</Label>
+        <p className="text-lg font-bold font-display" data-testid="goal-name">No goal yet</p>
+        <p className="text-sm mt-1" style={dimText} data-testid="goal-empty">Pick an amount to save, like $500. We’ll show how close you are.</p>
+        <BtnPrimary onClick={openEdit} style={{ width: '100%', marginTop: 12 }}>Set a goal</BtnPrimary>
+      </Card>
+    );
+  }
+
   return (
     <Card testid="savings-card">
+      <Climb percent={pct} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Label>Saving for</Label>
@@ -97,7 +115,7 @@ function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmoun
         </button>
       </div>
 
-      <div className="flex items-baseline gap-2 mt-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 mt-2">
         <span className="text-4xl font-bold tracking-tight" data-testid="saved-amount">{fmtMoney(saved)}</span>
         <span className="text-sm" style={dimText}>of {fmtMoney(target)}</span>
       </div>
@@ -192,7 +210,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
         <span className="text-sm" style={dimText}>Coming in each week</span>
         {editing || isEmpty ? (
           <input type="number" inputMode="decimal" className="w-28 text-right text-lg font-bold font-display bg-transparent focus:outline-none"
-            value={budget.weeklyIncome || ''} placeholder="$0"
+            value={budget.weeklyIncome || ''} placeholder="Enter $"
             onChange={e => setWeeklyIncome(e.target.value === '' ? 0 : Number(e.target.value))} aria-label="Weekly income" />
         ) : (
           <span className="text-lg font-bold font-display">{fmtMoney(income)}</span>

@@ -4,6 +4,7 @@
 import { Bell, BellOff, ChevronRight, CircleHelp, Dumbbell, Home, ListChecks, StickyNote, Wallet } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import Logo from './Logo.jsx';
+import ProfileMenu from './ProfileMenu.jsx';
 import { getAnimate, riseIn, useBumpWhenUp, usePopWhenOn } from '../lib/motion.js';
 import { streakWords } from '../lib/firstwin.js';
 
@@ -144,11 +145,12 @@ export function StreakBadge({ streak = 0, best = 0, unit = 'days' }) {
   useBumpWhenUp(flame, streak);
   const { showFlame, bestText, label } = streakWords(streak, best, unit);
   const wk = unit === 'weeks' ? ' wk' : '';
+  const unitWord = `${streak === 1 ? unit.replace(/s$/, '') : unit}`;
   const show = showFlame || !!bestText;
   return (
     <span className="text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap" data-testid="streak-badge"
       style={{ visibility: show ? 'visible' : 'hidden' }} title={show ? label : undefined} role={show ? "img" : undefined} aria-label={show ? label : undefined} aria-hidden={show ? undefined : true}>
-      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block', fontWeight: 700, filter: streak >= 3 ? 'drop-shadow(0 0 6px var(--glow))' : undefined }}>🔥{streak}{wk}</span>}
+      {showFlame && <span ref={flame} aria-hidden="true" style={{ color: 'var(--accent)', display: 'inline-block', fontWeight: 700, filter: streak >= 3 ? 'drop-shadow(0 0 6px var(--glow))' : undefined }}>🔥{streak} {unitWord}</span>}
       {bestText && <span aria-hidden="true" style={{ color: 'var(--dim)' }}>{bestText}{bestText.startsWith('Best') ? wk : ''}</span>}
     </span>
   );
@@ -184,7 +186,7 @@ export const NAV_ITEMS = [
   { id: 'notes', label: 'Notes', Icon: StickyNote },
 ];
 
-export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
+export function Header({ tab, setTab, profile, onBackup, onLock, onSwitchProfile, notifsEnabled, onToggleNotifs, realPushArmed, ovr, ovrChange, onOpenBuild, onOpenGuide }) {
   return (
     <header className="app-header flex-shrink-0 z-10 px-4 pb-2.5" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       {/* One row, one height: every control is 36px tall and round, so the
@@ -198,27 +200,23 @@ export function Header({ tab, setTab, profile, onSwitchProfile, notifsEnabled, o
               <CircleHelp size={19} />
             </button>
           )}
-          <button onClick={onToggleNotifs} aria-label="Reminders" aria-pressed={!!notifsEnabled}
-            title={notifsEnabled ? (realPushArmed ? 'Reminders on, even with the app closed. Tap to pause' : 'Reminders on while the app is open. Tap to pause') : 'Turn on reminders'}
+          <button onClick={onToggleNotifs} aria-label={notifsEnabled ? 'Reminders: on' : 'Reminders: off'} aria-pressed={!!notifsEnabled}
+            title={notifsEnabled ? (realPushArmed ? 'Reminders on, even with the app closed. Tap to pause' : 'Reminders on while the app is open. Tap to pause') : 'Turn on reminders. Tap to try'}
             className="header-btn relative" style={{ color: notifsEnabled ? 'var(--accent)' : 'var(--dim)' }}>
             {notifsEnabled ? <Bell size={19} /> : <BellOff size={19} />}
             {notifsEnabled && <span aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 999, background: 'var(--accent)', border: '1.5px solid var(--bg)' }} />}
           </button>
           {onOpenBuild && ovr != null && (
             <button onClick={onOpenBuild} data-testid="ovr-pill"
-              aria-label={`Your build, OVR ${ovr}`} title="Your build"
+              aria-label={`Your score, ${ovr}`} title="Your score"
               className="text-sm font-bold flex items-center gap-1 px-3"
               style={{ height: 36, background: 'var(--field)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
-              <span className="text-[12px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>OVR</span><span className="font-display">{ovr}</span>
+              <span className="text-[12px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>Score</span><span className="font-display">{ovr}</span>
               {ovrChange > 0 && <span className="text-[12px]" style={{ color: 'var(--good)' }} aria-hidden="true">▲</span>}
               {ovrChange < 0 && <span className="text-[12px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>
           )}
-          <button onClick={onSwitchProfile} title="Switch profile" aria-label={`Switch profile (${profile})`}
-            className="font-display font-bold flex items-center justify-center flex-shrink-0 ml-0.5"
-            style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 15 }}>
-            {(String(profile || '?').trim()[0] || '?').toUpperCase()}
-          </button>
+          <ProfileMenu profile={profile} onBackup={onBackup} onLock={onLock} onSwitch={onSwitchProfile} />
         </div>
       </div>
       <nav className="hidden md:flex gap-1 max-w-2xl lg:max-w-4xl mx-auto mt-2">

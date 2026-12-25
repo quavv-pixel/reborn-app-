@@ -60,10 +60,10 @@ try {
   check('7 chips, each at least 44px tall', (await page.getByTestId('starter-chip').count()) === 7
     && (await page.getByTestId('starter-chip').evaluateAll(els => els.every(e => e.getBoundingClientRect().height >= 44))));
   for (const n of ['Drink a glass of water', 'Walk for 10 minutes', 'Read 10 pages']) await page.getByRole('button', { name: `Add habit: ${n}` }).click();
-  check('3 picks: "3 of 3 picked" and 3 habits on Home', /3 of 3 picked/.test(await page.getByTestId('starters-count').innerText())
+  check('3 picks: "3 of 3 added" and 3 habits on Home', /3 of 3 added/.test(await page.getByTestId('starters-count').innerText())
     && (await page.getByTestId('home-today').locator('li').count()) === 3);
   await page.getByRole('button', { name: 'Add habit: Make my bed' }).click();
-  check('a 4th pick is allowed: "4 picked"', /^4 picked/.test(await page.getByTestId('starters-count').innerText()));
+  check('a 4th pick is allowed: "4 added"', /^4 added/.test(await page.getByTestId('starters-count').innerText()));
   await page.getByRole('button', { name: 'Added: Make my bed' }).click();
   await page.getByRole('button', { name: 'Add my own instead' }).click();
   await page.getByPlaceholder('New habit').waitFor({ timeout: 5000 });
@@ -80,6 +80,10 @@ try {
     (await page.getByTestId('week-days-shown').locator('span').first().innerText()).trim() === '1');
   check('the first tick shows "First one done. Your ring just moved."', /First one done\. Your ring just moved\./.test(await page.getByTestId('first-tick-toast').innerText()));
   check('the ring reads 33% after one of three', await page.getByRole('img', { name: '33% of today done' }).isVisible());
+  // A brand-new person has no gym plan: never tell them "Rest day on your plan".
+  const gymRow = await page.getByTestId('home-gym').innerText();
+  check('Home gym row: no "Rest day on your plan" when there is no plan', !/Rest day on your plan/.test(gymRow));
+  check('Home gym row: says there is no plan yet', /No gym plan yet/.test(gymRow));
   // What the eye sees, not just the screen-reader label (the painted % used to stay at 0%).
   check('the ring SHOWS 33% on screen (painted number, not only the label)',
     await page.getByRole('img', { name: '33% of today done' }).first()
@@ -139,8 +143,18 @@ try {
   await wb.waitFor({ timeout: 4000 });
   check('title uses the first name', /Welcome back, Sam\./.test(await wb.innerText()));
   check('best run of 5 days is named kindly', /Your best run was 5 days\. That’s still yours\. Today can be day 1 of the next one\./.test(await wb.innerText()));
-  check('it is a calm status card with two 44px buttons', (await wb.getAttribute('role')) === 'status'
-    && (await wb.getByRole('button').evaluateAll(els => els.length === 2 && els.every(e => e.getBoundingClientRect().height >= 44))));
+  // Measured after the layout settles: a button caught mid-press is drawn at
+  // 96% (42px), and the tab still sliding in has moved its children, so a
+  // single instant reading can be short on a slow machine. Poll, then report
+  // the real numbers if it is still wrong.
+  const btnSizes = async () => wb.getByRole('button').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
+  let sizes = await btnSizes();
+  for (let i = 0; i < 20 && !(sizes.length === 2 && sizes.every(h => h >= 44)); i++) {
+    await page.waitForTimeout(100);
+    sizes = await btnSizes();
+  }
+  check(`it is a calm status card with two 44px buttons (heights: ${sizes.join(', ') || 'none'})`,
+    (await wb.getAttribute('role')) === 'status' && sizes.length === 2 && sizes.every(h => h >= 44));
   await wb.getByRole('button', { name: 'Tick one now' }).click();
   check('"Tick one now" keeps the card and scrolls to Today', await page.getByTestId('home-today').isVisible());
   await wb.getByRole('button', { name: 'Dismiss' }).click();
@@ -158,8 +172,9 @@ try {
     const controls = row(page, name).getByTestId('habit-controls');
     const lines = await controls.evaluate(el => new Set([...el.children].filter(c => c.getBoundingClientRect().width > 0)
       .map(c => Math.round((c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2) / 10))).size);
-    check(`${name}: Skip / How often / Time / History / Delete fit on one line at 360px`, lines === 1);
-    check(`${name}: History and Delete are still 44px tap targets`, await controls.evaluate(el =>
+    check(`${name}: Skip / How often / Time / Past days fit on one line at 360px`, lines === 1);
+    // Delete now sits at the end of the top line (next to the name) so "Past days" has room to be a word.
+    check(`${name}: Past days and Delete are still 44px tap targets`, await row(page, name).evaluate(el =>
       [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].length === 2
       && [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].every(b => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)));
   }

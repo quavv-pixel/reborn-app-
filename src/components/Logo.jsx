@@ -1,5 +1,5 @@
-// The Trackrise logo: a gold road that climbs, falls back and still reaches the
-// flag, on a black tile. The drawing lives in src/lib/logoMark.js, shared with the app
+// The Trackrise logo: a gold track that climbs, falls back and still reaches the
+// top, on a black tile. The drawing lives in src/lib/logoMark.js, shared with the app
 // icons (scripts/make-icons.mjs).
 import { useId } from 'react';
 import { markSvg } from '../lib/logoMark.js';

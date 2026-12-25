@@ -1,4 +1,4 @@
-// "Add Retrack to your Home Screen" guide. On iPhone, reminders (push) only
+// "Add Trackrise to your Home Screen" guide. On iPhone, reminders (push) only
 // work once the app is on the Home Screen, and iOS never offers it by itself,
 // so we show the two steps. On Android/desktop Chrome we use the browser's own
 // install button. Hidden once installed or dismissed.
@@ -39,7 +39,7 @@ export default function InstallPrompt() {
   return (
     <div className="mb-3 p-4" style={{ ...glassCard(16), borderColor: 'var(--accent)' }} data-testid="install-prompt">
       <div className="flex items-start justify-between gap-2">
-        <div className="text-sm font-semibold">📲 Put Retrack on your Home Screen</div>
+        <div className="text-sm font-semibold">📲 Put Trackrise on your Home Screen</div>
         <button onClick={dismiss} aria-label="Dismiss" style={dimText}>✕</button>
       </div>
       {isIOS() ? (

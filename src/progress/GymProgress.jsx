@@ -1,6 +1,6 @@
 // Gym Progress: a separate app that shows everything you've logged on
-// Retrack's Gym tab — sessions, volume, strength over time, records and
-// muscle balance. It only reads; logging still happens in Retrack.
+// Trackrise's Gym tab — sessions, volume, strength over time, records and
+// muscle balance. It only reads; logging still happens in Trackrise.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import { Panel, SecretInput, Stat, dimText, inputStyle } from '../components/ui.jsx';
@@ -21,8 +21,8 @@ function readAll() {
   try { return JSON.parse(localStorage.getItem(DATA_KEY)) || {}; } catch { return {}; }
 }
 
-// Keeps a live copy of Retrack's data. A `storage` event fires the instant
-// Retrack (open in another tab or window) saves; the check on focus and the
+// Keeps a live copy of Trackrise's data. A `storage` event fires the instant
+// Trackrise (open in another tab or window) saves; the check on focus and the
 // light poll cover a phone switching between the two home-screen apps.
 function useRebornData() {
   const [raw, setRaw] = useState(() => localStorage.getItem(DATA_KEY));
@@ -97,8 +97,8 @@ function TopBar({ profile, onSwitch, checkedAt, refresh }) {
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 15000); return () => clearInterval(t); }, []);
   const ago = Math.max(0, Math.round((Date.now() - checkedAt) / 1000));
   const status = cloud.user
-    ? (cloud.status === 'syncing' ? 'Syncing with your account…' : cloud.status === 'error' || cloud.status === 'offline' ? 'Offline — showing this device' : 'Synced with Retrack + your account')
-    : 'Synced with Retrack on this device';
+    ? (cloud.status === 'syncing' ? 'Syncing with your account…' : cloud.status === 'error' || cloud.status === 'offline' ? 'Offline — showing this device' : 'Synced with Trackrise + your account')
+    : 'Synced with Trackrise on this device';
   return (
     <header className="flex items-center justify-between gap-2 py-3">
       <div className="min-w-0">
@@ -112,7 +112,7 @@ function TopBar({ profile, onSwitch, checkedAt, refresh }) {
           style={{ border: '1px solid var(--border)', borderRadius: RADIUS_SM }}><RefreshCw size={16} /></button>
         {onSwitch && <button onClick={onSwitch} className="text-xs px-2.5 py-2" style={{ border: '1px solid var(--border)', borderRadius: RADIUS_SM }}>Switch</button>}
         <a href={REBORN_URL} className="text-xs px-2.5 py-2 flex items-center gap-1" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: RADIUS_SM }}>
-          <ArrowLeft size={14} /> Retrack
+          <ArrowLeft size={14} /> Trackrise
         </a>
       </div>
     </header>
@@ -123,9 +123,9 @@ function Empty() {
   return (
     <Panel title="Nothing to show yet">
       <p className="text-sm mb-3" style={dimText}>
-        This app shows the lifts you log in Retrack. Open Retrack on this device, sign in to your profile and log a set on the Gym tab — it'll appear here right away.
+        This app shows the lifts you log in Trackrise. Open Trackrise on this device, sign in to your profile and log a set on the Gym tab — it'll appear here right away.
       </p>
-      <a href={REBORN_URL} className="inline-block text-sm font-semibold px-4 py-2.5" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: RADIUS_SM }}>Open Retrack</a>
+      <a href={REBORN_URL} className="inline-block text-sm font-semibold px-4 py-2.5" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: RADIUS_SM }}>Open Trackrise</a>
     </Panel>
   );
 }
@@ -146,7 +146,7 @@ function Picker({ profiles, onChoose }) {
   );
 }
 
-// Same password as the profile in Retrack, checked the same way.
+// Same password as the profile in Trackrise, checked the same way.
 function Lock({ profile, onUnlock, onBack }) {
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
@@ -154,10 +154,10 @@ function Lock({ profile, onUnlock, onBack }) {
     e.preventDefault();
     const v = await verifyPassword(profile, pw);
     if (v && v.ok) onUnlock();
-    else setErr('That password doesn\'t match this profile in Retrack.');
+    else setErr('That password doesn\'t match this profile in Trackrise.');
   }
   return (
-    <Panel title={`${profile.name} is locked`} hint="Enter the profile password you use in Retrack.">
+    <Panel title={`${profile.name} is locked`} hint="Enter the profile password you use in Trackrise.">
       <form onSubmit={submit}>
         <SecretInput autoFocus value={pw} onChange={e => { setPw(e.target.value); setErr(''); }} aria-label="Profile password"
           className="w-full text-sm px-3 py-2 mb-2 focus:outline-none" style={inputStyle} />
@@ -188,8 +188,8 @@ function Dashboard({ profile }) {
   if (!workouts.length) {
     return (
       <Panel title={`No lifts yet for ${profile.name}`}>
-        <p className="text-sm mb-3" style={dimText}>Log a set on Retrack's Gym tab and it shows up here automatically.</p>
-        <a href={REBORN_URL} className="inline-block text-sm font-semibold px-4 py-2.5" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: RADIUS_SM }}>Open Retrack</a>
+        <p className="text-sm mb-3" style={dimText}>Log a set on Trackrise's Gym tab and it shows up here automatically.</p>
+        <a href={REBORN_URL} className="inline-block text-sm font-semibold px-4 py-2.5" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: RADIUS_SM }}>Open Trackrise</a>
       </Panel>
     );
   }

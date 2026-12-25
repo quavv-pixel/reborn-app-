@@ -77,7 +77,7 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
     e.target.value = '';
     if (!f) return;
     const next = f.size < 500000 ? planFromFile(await f.text()) : null;
-    if (!next) { setMsg('That file isn’t a Retrack plan.'); return; }
+    if (!next) { setMsg('That file isn’t a Trackrise plan.'); return; }
     replaceWith(next, 'the plan in this file');
   }
   async function share() {

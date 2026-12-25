@@ -5,7 +5,7 @@
 // the card always matches the app. The picture IS the preview: what you see in
 // the share sheet is exactly what gets sent.
 import { ICON_PATHS, archetypeIcon } from './archetypeIcons.js';
-import { ROCK, TRACK, TRACK_EDGE } from './logoMark.js';
+import { TRACK } from './logoMark.js';
 import { isNativeApp } from '../platform.js';
 
 export const PLAYER_SIZE = { w: 1080, h: 1350 };      // 4:5, fits Instagram and message apps
@@ -86,21 +86,20 @@ function icon(ctx, name, cx, cy, size, color) {
   ctx.restore();
 }
 
-// The mark (Everest and its gold track), from the same drawing as the app icon.
+// The mark (the gold track), from the same drawing as the app icon.
 function logoMark(ctx, c, x, y, size) {
   const s = size / 100;
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
-  for (const r of ROCK) { ctx.fillStyle = r.fill; ctx.fill(new Path2D(r.d)); }
-  ctx.fillStyle = c.bg; ctx.fill(new Path2D(TRACK_EDGE));
-  ctx.fillStyle = goldGradient(ctx, c, 0, 0, 100, 100); ctx.fill(new Path2D(TRACK));
+  ctx.lineCap = 'round'; ctx.strokeStyle = goldGradient(ctx, c, 0, 0, 100, 100);
+  for (const { d, w } of TRACK) { ctx.lineWidth = w; ctx.stroke(new Path2D(d)); }
   ctx.restore();
 }
 
 function wordmark(ctx, c, cx, cy, markSize, textPx, { left = false } = {}) {
   ctx.save();
   ctx.font = font(DISPLAY(800), textPx);
-  const word = 'Retrack'.toUpperCase(), gap = 18, spacing = textPx * 0.14;
+  const word = 'Trackrise'.toUpperCase(), gap = 18, spacing = textPx * 0.14;
   ctx.textAlign = 'left';
   const textW = [...word].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + spacing * (word.length - 1);
   const total = markSize + gap + textW, x0 = left ? cx : cx - total / 2;

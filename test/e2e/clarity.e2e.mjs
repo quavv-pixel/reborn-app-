@@ -131,7 +131,7 @@ try {
   console.log('\n--- Bell: feedback when tapped ---');
   await page.getByRole('button', { name: /^Reminders/ }).click();
   await page.waitForTimeout(400);
-  check('tapping the bell (blocked in this browser) says what to do, in words', /Notifications are blocked\. Turn them on for Retrack in your phone settings\./.test(await body(page)));
+  check('tapping the bell (blocked in this browser) says what to do, in words', /Notifications are blocked\. Turn them on for Trackrise in your phone settings\./.test(await body(page)));
   const ok = await browser.newContext({ viewport: { width: 390, height: 844 } });
   // Headless Chromium always says "blocked", so pretend this phone allows notifications.
   await ok.addInitScript(() => { window.Notification = class { static permission = 'granted'; static requestPermission() { return Promise.resolve('granted'); } }; });

@@ -1,5 +1,5 @@
-// Draws the Retrack app icons from the logo (Everest with a gold track to
-// the summit, on black), the same drawing as src/components/Logo.jsx (both
+// Draws the Trackrise app icons from the logo (a gold track that falls
+// back and still reaches the top, on black), the same drawing as src/components/Logo.jsx (both
 // read src/lib/logoMark.js).
 // Run after changing the logo:  node scripts/make-icons.mjs
 // Needs Playwright's Chromium (already used by the e2e tests).

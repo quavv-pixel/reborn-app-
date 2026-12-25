@@ -1,5 +1,5 @@
 /* Browser checks for stronger passwords (PBKDF2) and locked backups:
-   profiles and backups made by OLDER versions of Retrack must keep working.
+   profiles and backups made by OLDER versions of Trackrise must keep working.
    Run with:  npm run test:e2e   (it builds first, then serves dist/) */
 import { chromium } from 'playwright';
 import { createHash } from 'crypto';

@@ -1,4 +1,4 @@
-/* Retrack backend config — every machine-specific value lands here, nowhere
+/* Trackrise backend config — every machine-specific value lands here, nowhere
    else. Reads .env (if present) then process.env, so a clone runs with zero
    edits and a fork never inherits someone else's access token. */
 import fs from 'fs';

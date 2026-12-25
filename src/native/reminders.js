@@ -2,7 +2,7 @@
 //
 // The website can only show a reminder while the app is open (or through a
 // self-hosted push server). A store app can do better: it hands the phone a
-// list of daily alarms, and the phone shows them on time even when Retrack is
+// list of daily alarms, and the phone shows them on time even when Trackrise is
 // closed or the phone was restarted. This file builds that list from the
 // habits that have a time, and keeps the phone's list in step with it.
 //
@@ -32,7 +32,7 @@ export function buildNativeReminders(schedule) {
     seen.add(id);
     out.push({
       id,
-      title: 'Retrack',
+      title: 'Trackrise',
       body: `${fmtTime(block.time)} — ${block.label}`,
       schedule: { on: { hour: t.h, minute: t.min }, repeats: true, allowWhileIdle: true },
     });

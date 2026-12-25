@@ -36,14 +36,14 @@ test('licence and attribution ship with the drawings', () => {
   assert.ok(existsSync(new URL('../public/workout-guide/LICENSE-ASSETS', import.meta.url)));
   assert.ok(existsSync(new URL('../public/workout-guide/ATTRIBUTION.md', import.meta.url)));
 });
-test('Retrack names find their drawing despite plurals and punctuation', () => {
+test('Trackrise names find their drawing despite plurals and punctuation', () => {
   assert.strictEqual(findInBook(catalog, 'Pull-ups').slug, 'pull-up');
   assert.strictEqual(findInBook(catalog, 'Dips').name, 'Dip');
   assert.strictEqual(findInBook(catalog, 'Shrugs').name, 'Barbell Shrug');
   assert.strictEqual(findInBook(catalog, "Farmer's Carry").name, 'Farmer Carry');
   assert.strictEqual(findInBook(catalog, 'Something made up'), null);
 });
-test('most of Retrack\'s built-in exercises have a drawing', () => {
+test('most of Trackrise\'s built-in exercises have a drawing', () => {
   const found = ALL_EXERCISES.filter(n => findInBook(catalog, n)).length;
   assert.ok(found >= 58, `only ${found} of ${ALL_EXERCISES.length}`);
 });
@@ -68,7 +68,7 @@ const workouts = [
 ];
 const TODAY = '2026-12-07'; // a Monday
 
-test('reads every profile from Retrack\'s storage blob', () => {
+test('reads every profile from Trackrise\'s storage blob', () => {
   const all = {
     'profiles-list': JSON.stringify([{ name: 'Sam', passHash: 'abc', salt: 's1' }, 'Old']),
     'p:Sam:gym-data': JSON.stringify({ workouts, split: [] }),

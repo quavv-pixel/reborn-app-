@@ -59,9 +59,9 @@ test('switching "show my first name" on adds the FIRST name only, nothing else',
 });
 test('the caption names the archetype, OVR and label, and the link (name only when on)', () => {
   const d = { name: '', archetype: 'Engine', ovr: 70, level: 3, label: 'Day 7 of 75 Soft', link: 'https://x.app/?ref=card' };
-  assert.strictEqual(playerCardText(d), 'Engine · Score 70\nDay 7 of 75 Soft. Level 3 on Retrack. https://x.app/?ref=card');
-  assert.strictEqual(playerCardText({ ...d, name: 'Alex', link: '' }), 'Alex · Engine · Score 70\nDay 7 of 75 Soft. Level 3 on Retrack.');
-  assert.strictEqual(playerCardAlt(d), 'Retrack card: Engine, Score 70, level 3. Day 7 of 75 Soft.');
+  assert.strictEqual(playerCardText(d), 'Engine · Score 70\nDay 7 of 75 Soft. Level 3 on Trackrise. https://x.app/?ref=card');
+  assert.strictEqual(playerCardText({ ...d, name: 'Alex', link: '' }), 'Alex · Engine · Score 70\nDay 7 of 75 Soft. Level 3 on Trackrise.');
+  assert.strictEqual(playerCardAlt(d), 'Trackrise card: Engine, Score 70, level 3. Day 7 of 75 Soft.');
 });
 test('a brand-new profile makes a card with no NaN or undefined', () => {
   const d = playerCardData({ profile: '', build: { ovr: NaN, level: undefined } });
@@ -99,8 +99,8 @@ test('card data counts the habits and shows only the site name, not the query', 
 test('the invite message is the agreed template with the name and link, no personal data', () => {
   const ch = { name: 'Winter Arc', days: 90 };
   const link = challengeLink('winter-arc', SITE);
-  assert.strictEqual(challengeCardText(ch, link), `I'm doing Winter Arc in Retrack. Want to do it with me? Miss a day, keep your progress. ${link}`);
-  assert.strictEqual(challengeCardText(ch), "I'm doing Winter Arc in Retrack. Want to do it with me? Miss a day, keep your progress.");
+  assert.strictEqual(challengeCardText(ch, link), `I'm doing Winter Arc in Trackrise. Want to do it with me? Miss a day, keep your progress. ${link}`);
+  assert.strictEqual(challengeCardText(ch), "I'm doing Winter Arc in Trackrise. Want to do it with me? Miss a day, keep your progress.");
 });
 
 console.log(`\nshare cards: ${passed} passed, ${failed} failed`);

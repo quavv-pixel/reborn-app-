@@ -43,7 +43,7 @@ function checkShape(f) {
     && f.kdf && f.kdf.name === 'PBKDF2' && f.kdf.hash === 'SHA-256' && typeof f.kdf.salt === 'string'
     && Number.isInteger(f.kdf.iterations) && f.kdf.iterations >= MIN_ROUNDS && f.kdf.iterations <= MAX_ROUNDS
     && f.cipher && f.cipher.name === 'AES-GCM' && typeof f.cipher.iv === 'string' && typeof f.data === 'string';
-  if (!ok) { const e = new Error('Not a Retrack backup'); e.code = 'bad-file'; throw e; }
+  if (!ok) { const e = new Error('Not a Trackrise backup'); e.code = 'bad-file'; throw e; }
 }
 
 // payload = the plain backup from buildBackup(). Returns the locked file object.
@@ -84,6 +84,6 @@ export async function decryptBackup(file, password) {
   try {
     return JSON.parse(new TextDecoder().decode(plain));
   } catch {
-    const e = new Error('Not a Retrack backup'); e.code = 'bad-file'; throw e;
+    const e = new Error('Not a Trackrise backup'); e.code = 'bad-file'; throw e;
   }
 }

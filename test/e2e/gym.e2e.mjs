@@ -45,7 +45,7 @@ try {
   check('"Log this exercise" fills in Log a set', selected === 'Romanian Deadlift');
   check('Log a set shows how to do it', await page.getByTestId('log-guide').isVisible());
 
-  // A book-only exercise (not in Retrack's own list) can be logged too.
+  // A book-only exercise (not in Trackrise's own list) can be logged too.
   await page.getByLabel('Search the Gym book').fill('Nordic');
   await page.locator('[data-slug="nordic-hamstring-curl"]').click();
   await page.getByRole('button', { name: 'Log this exercise' }).click();
@@ -86,13 +86,13 @@ try {
   check('strength chart is drawn', await app.getByTestId('line-chart').isVisible());
   await shot(app, '3-progress');
 
-  // Live sync: log in Retrack, see it in Gym Progress without reloading.
+  // Live sync: log in Trackrise, see it in Gym Progress without reloading.
   await page.bringToFront();
   await logLift(1, 195);
   await page.waitForTimeout(900);
   await app.bringToFront();
   await app.waitForFunction(() => document.querySelector('[data-testid="records"]')?.innerText.includes('195 lb'), null, { timeout: 8000 }).catch(() => {});
-  check('a new lift in Retrack appears in Gym Progress live', (await app.getByTestId('records').innerText()).includes('195 lb'));
+  check('a new lift in Trackrise appears in Gym Progress live', (await app.getByTestId('records').innerText()).includes('195 lb'));
   await shot(app, '4-progress-live');
 
   console.log('\n--- Rest timer ---');

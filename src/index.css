@@ -98,7 +98,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 h1.font-bold { font-weight: 800; }
 h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 
-/* The Retrack wordmark: silver flowing into gold. Brighter metals at night,
+/* The Trackrise wordmark: silver flowing into gold. Brighter metals at night,
    deeper ones by day so it stays readable on the light background. */
 .brand-text {
   color: var(--brand-ink);               /* fallback if gradients on text aren't supported */
@@ -187,18 +187,21 @@ html:has(.app-shell), html:has(.app-shell) body {
 }
 /* Only for a mouse: on a phone, hover sticks after a tap until you touch something else. */
 @media (hover: hover) and (pointer: fine) { .header-btn:hover { background: var(--field); } }
-/* Very small phones (e.g. 320px wide): the logo + Retrack word plus four
+/* Very small phones (e.g. 320px wide): the logo + Trackrise word plus four
    buttons don't fit, and the profile button slid off the right edge.
    There, show just the logo mark. */
 @media (max-width: 359px) {
   .app-header .brand-text { display: none; }
 }
-/* 360-389px (most Android phones): everything fits until OVR shows its arrow,
-   then the profile button slid off the edge. A slightly tighter bar fits both. */
-@media (min-width: 360px) and (max-width: 389px) {
+/* 360-411px (most phones): everything fits until the Score shows its arrow, then
+   the name ran into the buttons. A slightly tighter bar and name fit both. */
+@media (min-width: 360px) and (max-width: 411px) {
   .app-header { padding-left: 12px; padding-right: 12px; }
   .app-header .brand-text { font-size: 16px !important; letter-spacing: 0 !important; }
   .app-header .header-btn { width: 32px; }
+}
+@media (min-width: 360px) and (max-width: 374px) {
+  .app-header .brand-text { font-size: 14px !important; }
 }
 /* Small text links: look the same, but catch a fingertip (44px tall). */
 .tap { position: relative; }

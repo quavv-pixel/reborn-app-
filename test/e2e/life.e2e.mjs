@@ -153,6 +153,18 @@ try {
     await a.ctx.close();
   }
 
+  console.log('\n--- The top bar, with the Score arrow showing ---');
+  {
+    const a = await open({}, full); const tight = [];
+    check('the Score arrow is showing (the widest the bar gets)', /[▲▼]/.test(await a.page.getByTestId('ovr-pill').innerText()));
+    for (const width of [320, 344, 360, 375, 390, 393, 412, 430]) {
+      await a.page.setViewportSize({ width, height: 700 }); await a.page.waitForTimeout(80);
+      const gap = await a.page.locator('.app-header').evaluate(h => { const [logo, tools] = h.firstElementChild.children, r = tools.getBoundingClientRect(); return r.right > innerWidth - 8 ? -1 : r.left - Math.max(...[...logo.children].map(c => c.getBoundingClientRect().right)); });
+      if (gap < 6) tight.push(`${width}px (gap ${Math.round(gap)})`);
+    }
+    check(`the name never touches the buttons, on any phone width ${tight.join(', ')}`, tight.length === 0); await a.ctx.close();
+  }
+
   for (const width of [320, 390]) {
     console.log(`\n--- Fits ${width}px ---`);
     const a = await open({ viewport: { width, height: 640 } }, full);

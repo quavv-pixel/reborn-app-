@@ -50,7 +50,7 @@ test('icons match whole words, and neighbours differ in colour', () => {
   assert.notEqual(lookFor('a', 0).color, lookFor('a', 1).color);
   assert.ok(lookFor('a', 99).color && lookFor('a', -1).color);
 });
-test('every lift Retrack offers lights up a muscle', () => {
+test('every lift Trackrise offers lights up a muscle', () => {
   const dark = Object.entries(EXERCISES_BY_MUSCLE).filter(([g]) => g !== 'Cardio' && g !== 'Full Body')
     .flatMap(([g, list]) => list.filter(n => !musclesFor(n, g).length));
   assert.deepEqual(dark, []);

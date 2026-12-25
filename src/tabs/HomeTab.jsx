@@ -58,7 +58,7 @@ function BackupReminder({ profile, hasData, backupNow }) {
       <div className="flex gap-3">
         <ShieldCheck size={22} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Back up your Retrack</p>
+          <p className="text-sm font-semibold">Back up your Trackrise</p>
           <p className="text-xs mt-0.5" style={dimText}>
             Everything is saved only on this phone. Save a backup file so a lost or broken phone doesn't lose it.
             {' '}Last backup: {backupAgo(state.last)}.

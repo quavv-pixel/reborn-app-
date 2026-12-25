@@ -1,8 +1,8 @@
 // Entry point of the Gym Progress app (gym-progress/index.html). It's its own
-// page and home-screen app, but it lives on the same site as Retrack, so it
-// reads the very same on-device data — every lift logged in Retrack shows up
+// page and home-screen app, but it lives on the same site as Trackrise, so it
+// reads the very same on-device data — every lift logged in Trackrise shows up
 // here straight away. With cloud sync on, it also pulls the latest from the
-// account first, so it's current on a device that hasn't opened Retrack today.
+// account first, so it's current on a device that hasn't opened Trackrise today.
 import '@fontsource-variable/nunito';
 import '@fontsource-variable/outfit';
 import '../index.css';
@@ -14,7 +14,7 @@ import { cloudConfigured, startCloud } from '../sync/cloud.js';
 // Gym Progress wears the Gym tab's color.
 document.documentElement.dataset.tab = 'gym';
 
-// Same service worker as Retrack (it covers the whole site), so this app
+// Same service worker as Trackrise (it covers the whole site), so this app
 // opens offline too once it's been visited.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

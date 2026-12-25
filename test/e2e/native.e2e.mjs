@@ -1,7 +1,7 @@
 /* The App Store / Google Play build (`vite build --mode native`), run in
    Chromium. Capacitor's plugins fall back to their web versions here (the
    file copy goes to IndexedDB instead of the phone's files), which is enough
-   to check Retrack's own wiring: no service worker, no Vercel scripts, the
+   to check Trackrise's own wiring: no service worker, no Vercel scripts, the
    data comes back after the web view's storage is wiped, and the bell turns
    phone reminders on and off.
 
@@ -44,7 +44,7 @@ try {
   console.log('\n--- Store build: website-only parts are off ---');
   check('no service worker', (await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0);
   check('no Vercel analytics scripts', vercel.length === 0);
-  check('no "Put Retrack on your Home Screen" banner', (await page.getByText('Put Retrack on your Home Screen').count()) === 0);
+  check('no "Put Trackrise on your Home Screen" banner', (await page.getByText('Put Trackrise on your Home Screen').count()) === 0);
 
   console.log('\n--- Phone reminders (bell) ---');
   const bell = page.getByRole('button', { name: 'Reminders' });

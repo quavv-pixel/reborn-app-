@@ -210,7 +210,7 @@ try {
   check('the refused change is still on the phone', await A.page.getByText('Read').first().isVisible());
   await A.page.getByTitle('Switch profile').click();
   await A.page.getByTestId('menu-switch').click();
-  check('account panel explains Pro is needed', await panel(A.page).getByText('Cloud sync is part of Retrack Pro').isVisible());
+  check('account panel explains Pro is needed', await panel(A.page).getByText('Cloud sync is part of Trackrise Pro').isVisible());
   const href = await panel(A.page).getByRole('link', { name: 'Upgrade to Pro' }).getAttribute('href');
   check('Upgrade link tells Stripe which account is paying', /client_reference_id=[0-9a-f-]{36}/.test(href) && href.includes('prefilled_email='));
 
@@ -295,7 +295,7 @@ try {
     await D.page.getByText('Forgot password?').click();
     await D.page.getByPlaceholder('Email').fill('someone@example.com');
     await D.page.getByRole('button', { name: 'Send reset link' }).click();
-    const msg = D.page.getByText(/Can't reach the Retrack cloud/);
+    const msg = D.page.getByText(/Can't reach the Trackrise cloud/);
     await msg.waitFor({ timeout: 15000 }).catch(() => {});
     check('a reset with the cloud unreachable explains what happened', await msg.isVisible());
     check('...and never shows a bare "Load failed" / "Failed to fetch"', await D.page.getByText(/^(Load failed|Failed to fetch)$/).count() === 0);

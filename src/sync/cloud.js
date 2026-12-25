@@ -247,14 +247,14 @@ export async function signIn(email, password) {
   await afterSignIn(data.user);
 }
 
-// Erases Retrack's data from this phone. The store app keeps a second copy in a
+// Erases Trackrise's data from this phone. The store app keeps a second copy in a
 // file (native/durable.js); left behind, it would bring everything back.
 async function eraseThisPhone() {
   localStorage.removeItem(DATA_KEY);
   if (isNativeApp) await (await import('../native/durable.js')).forgetCopy();
 }
 
-// keepData=false wipes this phone's Retrack data too (for shared devices).
+// keepData=false wipes this phone's Trackrise data too (for shared devices).
 export async function signOut({ keepData = true } = {}) {
   const sb = await client();
   await syncNow(); // last upload before leaving

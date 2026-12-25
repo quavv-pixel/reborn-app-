@@ -27,7 +27,7 @@ const STATUS_TEXT = {
   synced: 'Synced',
   offline: 'Offline — will sync when you’re back online',
   error: 'Sync problem — will retry',
-  'needs-payment': isNativeApp ? 'Sync isn’t on for this account. Everything stays saved on this phone.' : 'Cloud sync is part of Retrack Pro',
+  'needs-payment': isNativeApp ? 'Sync isn’t on for this account. Everything stays saved on this phone.' : 'Cloud sync is part of Trackrise Pro',
 };
 
 export default function AccountPanel() {
@@ -104,7 +104,7 @@ export default function AccountPanel() {
           {s.paid && manage && <a href={manage} style={dimText}>Manage subscription</a>}
           <button onClick={() => run(() => cloud.signOut({ keepData: true }))} disabled={busy} style={dimText}>Sign out</button>
           <button onClick={() => {
-            if (window.confirm('Sign out AND remove all Retrack data from this device? It stays safe in your account.')) {
+            if (window.confirm('Sign out AND remove all Trackrise data from this device? It stays safe in your account.')) {
               run(() => cloud.signOut({ keepData: false }));
             }
           }} disabled={busy} style={danger}>Sign out & clear this device</button>

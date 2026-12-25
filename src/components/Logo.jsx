@@ -1,5 +1,5 @@
-// The Retrack logo: Mount Everest with a gold track to the summit, on a black
-// tile. The drawing lives in src/lib/logoMark.js, shared with the app
+// The Trackrise logo: a gold track that climbs, falls back and still reaches the
+// top, on a black tile. The drawing lives in src/lib/logoMark.js, shared with the app
 // icons (scripts/make-icons.mjs).
 import { useId } from 'react';
 import { markSvg } from '../lib/logoMark.js';
@@ -13,12 +13,12 @@ export function LogoMark({ size = 28, title }) {
   );
 }
 
-// Mark + the Retrack wordmark.
+// Mark + the Trackrise wordmark.
 export default function Logo({ size = 28, textSize = 20 }) {
   return (
-    <span className="flex items-center gap-2" role="img" aria-label="Retrack">
+    <span className="flex items-center gap-2" role="img" aria-label="Trackrise">
       <LogoMark size={size} />
-      <span aria-hidden="true" className="brand-text font-display" style={{ fontSize: textSize, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', lineHeight: 1 }}>Retrack</span>
+      <span aria-hidden="true" className="brand-text font-display" style={{ fontSize: textSize, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', lineHeight: 1 }}>Trackrise</span>
     </span>
   );
 }

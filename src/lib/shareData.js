@@ -35,11 +35,11 @@ export function playerCardData({ profile, build, challenge = null, daysShown = 0
 
 // The caption that goes with the picture.
 export function playerCardText(d) {
-  return `${d.name ? `${d.name} · ` : ''}${d.archetype} · Score ${d.ovr}\n${d.label}. Level ${d.level} on Retrack.${d.link ? ` ${d.link}` : ''}`;
+  return `${d.name ? `${d.name} · ` : ''}${d.archetype} · Score ${d.ovr}\n${d.label}. Level ${d.level} on Trackrise.${d.link ? ` ${d.link}` : ''}`;
 }
 
 // What a screen reader hears for the picture (also its alt text).
-export const playerCardAlt = d => `Retrack card: ${d.name ? `${d.name}, ` : ''}${d.archetype}, Score ${d.ovr}, level ${d.level}. ${d.label}.`;
+export const playerCardAlt = d => `Trackrise card: ${d.name ? `${d.name}, ` : ''}${d.archetype}, Score ${d.ovr}, level ${d.level}. ${d.label}.`;
 
 // The invite card. `url` is the full link; the picture only shows the site name.
 export function challengeCardData(ch, url = '') {
@@ -47,11 +47,11 @@ export function challengeCardData(ch, url = '') {
 }
 // The message the sender can edit before sending (Growth may polish the words).
 export function challengeCardText(ch, url = '') {
-  return `I'm doing ${ch.name} in Retrack. Want to do it with me? Miss a day, keep your progress.${url ? ` ${url}` : ''}`;
+  return `I'm doing ${ch.name} in Trackrise. Want to do it with me? Miss a day, keep your progress.${url ? ` ${url}` : ''}`;
 }
 // The link a friend opens: the site, the challenge id, and nothing else but where it came from.
 // `base` is the site address ending in "/". (The app does not read ?challenge= yet; until
-// @reborn builds the receiving side the link just opens Retrack.)
+// @reborn builds the receiving side the link just opens Trackrise.)
 export const challengeLink = (id, base = '') => `${base}?challenge=${encodeURIComponent(id)}&ref=friend`;
 // The link on the player card.
 export const cardLink = (base = '') => `${base}?ref=card`;

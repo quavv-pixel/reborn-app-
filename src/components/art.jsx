@@ -1,4 +1,4 @@
-// Every drawing in the app except the character (see Mended.jsx). Plain SVG, drawn for Retrack, so it stays sharp, small and works offline.
+// Every drawing in the app except the character (see Mended.jsx). Plain SVG, drawn for Trackrise, so it stays sharp, small and works offline.
 import { BedDouble, BookOpen, Dumbbell, Footprints, GlassWater, HeartHandshake, Leaf, PencilLine, PersonStanding, PiggyBank, Salad, Smartphone, Sparkles, SprayCan } from 'lucide-react';
 import { Mended } from './Mended.jsx';
 

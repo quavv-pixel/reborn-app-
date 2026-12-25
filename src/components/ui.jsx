@@ -194,7 +194,7 @@ export function Header({ tab, setTab, profile, onOpenMe, notifsEnabled, onToggle
         <Logo size={30} textSize={19} />
         <div className="flex items-center gap-1">
           {onOpenGuide && (
-            <button onClick={onOpenGuide} aria-label="Guide: how to use Retrack" title="Guide" data-testid="guide-button"
+            <button onClick={onOpenGuide} aria-label="Guide: how to use Trackrise" title="Guide" data-testid="guide-button"
               className="header-btn" style={{ color: 'var(--dim)' }}>
               <CircleHelp size={19} />
             </button>

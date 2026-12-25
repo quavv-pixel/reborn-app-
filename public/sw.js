@@ -1,4 +1,4 @@
-/* Retrack service worker — offline shell fallback + real background push.
+/* Trackrise service worker — offline shell fallback + real background push.
    This exists because the in-page Notification API only fires while the
    tab is alive; a service worker is what lets the OS/browser wake this app
    for a push event even when nothing is open. */
@@ -75,7 +75,7 @@ self.addEventListener('fetch', (e) => {
 });
 
 self.addEventListener('push', (e) => {
-  let data = { title: 'Retrack', body: 'Check the app.', tag: 'reborn' };
+  let data = { title: 'Trackrise', body: 'Check the app.', tag: 'reborn' };
   try { data = e.data.json(); } catch {}
   e.waitUntil(
     self.registration.showNotification(data.title, {

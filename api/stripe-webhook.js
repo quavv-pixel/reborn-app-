@@ -16,8 +16,8 @@
 //   SUPABASE_SERVICE_ROLE_KEY  Supabase -> Project Settings -> API -> service_role
 //
 // Events to send here (choose them when adding the endpoint in Stripe):
-//   checkout.session.completed, customer.subscription.updated,
-//   customer.subscription.deleted
+//   checkout.session.completed, checkout.session.async_payment_succeeded,
+//   customer.subscription.updated, customer.subscription.deleted
 
 export const config = { runtime: 'edge' };
 
@@ -60,11 +60,12 @@ export function planUpdateFor(event) {
   if (!o) return null;
   const now = new Date().toISOString();
 
-  if (event.type === 'checkout.session.completed') {
+  // async_payment_succeeded: a slow payment (bank transfer) whose money has now arrived.
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     if (!UUID.test(o.client_reference_id || '')) {
       return { error: 'checkout has no valid client_reference_id — was the Payment Link opened from the app?' };
     }
-    if (o.payment_status && o.payment_status === 'unpaid') return null; // e.g. delayed bank payments
+    if (o.payment_status && o.payment_status === 'unpaid') return null; // slow payment: async_payment_succeeded follows
     return {
       match: { user_id: o.client_reference_id },
       upsert: true,
@@ -87,7 +88,9 @@ export function planUpdateFor(event) {
     const periodEnd = o.current_period_end
       || (o.items && o.items.data && o.items.data[0] && o.items.data[0].current_period_end);
     return {
-      match: { stripe_customer_id: o.customer },
+      // Only the row for THIS subscription. An old plan ending must not lock
+      // someone who has since bought a newer plan or paid once for life.
+      match: { stripe_customer_id: o.customer, ...(o.id ? { stripe_subscription_id: o.id } : {}) },
       upsert: false,
       row: {
         active: !deleted && ACTIVE_STATUSES.has(o.status),
@@ -109,14 +112,14 @@ export async function writePlan(update, { url, serviceKey, fetchFn = fetch }) {
     Authorization: `Bearer ${serviceKey}`,
     'content-type': 'application/json',
   };
-  const [[col, val]] = Object.entries(update.match);
+  const where = Object.entries(update.match).map(([col, val]) => `${col}=eq.${encodeURIComponent(val)}`).join('&');
   const res = update.upsert
     ? await fetchFn(`${url}/rest/v1/entitlements?on_conflict=user_id`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify(update.row),
       })
-    : await fetchFn(`${url}/rest/v1/entitlements?${col}=eq.${encodeURIComponent(val)}`, {
+    : await fetchFn(`${url}/rest/v1/entitlements?${where}`, {
         method: 'PATCH',
         headers: { ...headers, Prefer: 'return=minimal' },
         body: JSON.stringify(update.row),

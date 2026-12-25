@@ -67,7 +67,7 @@ await test('a still-unpaid checkout does nothing yet', () =>
   assert.strictEqual(planUpdateFor(JSON.parse(checkout({ payment_status: 'unpaid' }))), null));
 await test('subscription canceled locks the account', () => {
   const u = planUpdateFor({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled' } } });
-  assert.deepStrictEqual(u.match, { stripe_customer_id: 'cus_1' });
+  assert.deepStrictEqual(u.match, { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' });
   assert.strictEqual(u.row.active, false);
 });
 await test('past_due keeps access while Stripe retries the card', () =>
@@ -79,6 +79,16 @@ await test('renewal date is read from either API shape', () => {
   const b = planUpdateFor({ type: 'customer.subscription.updated', data: { object: { customer: 'c', status: 'active', items: { data: [{ current_period_end: NOW }] } } } });
   assert.strictEqual(a.row.current_period_end, b.row.current_period_end);
   assert.ok(a.row.current_period_end.startsWith('2027-'));
+});
+await test('an old plan ending only touches the row for THAT plan (not a newer plan or a lifetime purchase)', () => {
+  const u = planUpdateFor({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_OLD', customer: 'cus_1', status: 'canceled' } } });
+  assert.strictEqual(u.match.stripe_subscription_id, 'sub_OLD');
+  assert.strictEqual(planUpdateFor(JSON.parse(checkout({ mode: 'payment', subscription: null }))).row.stripe_subscription_id, null);
+});
+await test('a slow payment (bank transfer) unlocks when the money arrives', () => {
+  const e = JSON.parse(checkout()); e.type = 'checkout.session.async_payment_succeeded';
+  assert.strictEqual(planUpdateFor(e).row.active, true);
+  assert.deepStrictEqual(planUpdateFor(e).match, { user_id: USER });
 });
 await test('unrelated events are ignored', () =>
   assert.strictEqual(planUpdateFor({ type: 'invoice.created', data: { object: {} } }), null));
@@ -101,7 +111,7 @@ await test('cancellation -> PATCH matched by Stripe customer', async () => {
   const res = await handler(post(body, sign(body)), { env: ENV, nowSec: NOW, fetchFn: r.fetchFn });
   assert.strictEqual(res.status, 200);
   assert.strictEqual(r.calls[0].method, 'PATCH');
-  assert.strictEqual(r.calls[0].url, 'https://proj.supabase.co/rest/v1/entitlements?stripe_customer_id=eq.cus_9');
+  assert.strictEqual(r.calls[0].url, 'https://proj.supabase.co/rest/v1/entitlements?stripe_customer_id=eq.cus_9&stripe_subscription_id=eq.sub_1');
 });
 await test('forged event (bad signature) -> 400, Supabase never called', async () => {
   const r = recorder(); const body = checkout();

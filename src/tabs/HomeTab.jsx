@@ -1,5 +1,5 @@
 // The Home tab: a "today" screen you can act on, not a list of numbers.
-//   1. A sunrise that rises with today's habits, the Mended One, one headline and a ring
+//   1. A sunrise that rises with today's habits, Cobble, one headline and a ring
 //   2. Today: tick habits right here, today's gym plan, savings progress
 //   3. Gold cracks, streak and days shown up, then a one-tap mood check-in
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
-import { CRACK_DAYS, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
+import { CRACK_DAYS, PAL_NAME, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
 import { Face, HabitIcon, Sunrise } from '../components/art.jsx';
 import { Mended } from '../components/Mended.jsx';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
@@ -58,7 +58,7 @@ function BackupReminder({ profile, hasData, backupNow }) {
       <div className="flex gap-3">
         <ShieldCheck size={22} className="flex-shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Back up your REBORN</p>
+          <p className="text-sm font-semibold">Back up your Retrack</p>
           <p className="text-xs mt-0.5" style={dimText}>
             Everything is saved only on this phone. Save a backup file so a lost or broken phone doesn't lose it.
             {' '}Last backup: {backupAgo(state.last)}.
@@ -255,7 +255,7 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
+export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
@@ -313,13 +313,13 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
   const finished = counted.length > 0 && doneCount === counted.length;
   const light = restDay ? 0.5 : counted.length ? doneCount / counted.length : habits.length ? 1 : 0;
   const stage = stageFor(shownUp), gold = healedCracks(shownUp), crack = nextCrack(shownUp), since = CRACK_DAYS[gold - 1] || 0;
-  const pal = routine.friend || 'The Mended One';
+  const pal = routine.friend || PAL_NAME;
 
   return (
     <div>
       <InstallPrompt />
 
-      {/* 1. The scene. The sun rises as today's habits get done; the Mended One heals as days add up. */}
+      {/* 1. The scene. The sun rises as today's habits get done; Cobble heals as days add up. */}
       <section className="scene mb-3" data-testid="home-hero">
         <Sunrise light={light} />
         <div className="scene-in">
@@ -331,8 +331,10 @@ export default function HomeTab({ addHabit, removeHabit, backupNow, runs, challe
             </div>
             <Ring pct={pct} size={72} />
           </div>
+          <button type="button" onClick={openMe} data-testid="open-me" className="block w-full" style={{ background: 'transparent' }}>
           <Mended key={`${stage.id}-${doneCount}`} stage={stage.id} gold={gold} mood={restDay ? 'asleep' : finished ? 'happy' : 'awake'}
             className={doneCount ? 'hop' : ''} label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed`} />
+          </button>
         </div>
       </section>
       <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />

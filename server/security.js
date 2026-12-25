@@ -1,4 +1,4 @@
-/* REBORN backend security — the two checks that stand between the API and
+/* Retrack backend security — the two checks that stand between the API and
    the network. Same shape as the self-hosted-pwa-toolkit reference: a
    single-user app that writes files and sends push can never be left open.
 

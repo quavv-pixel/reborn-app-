@@ -99,7 +99,7 @@ await art.setContent(`<html><head><style>${FONTS}
   h1{font-family:Outfit;font-weight:800;font-size:112px;margin:0;letter-spacing:.02em;background:${GOLD};-webkit-background-clip:text;color:transparent}
   p{font-size:34px;margin:8px 0 0}
 </style></head><body><svg viewBox="0 0 100 100" width="250" height="250">${markSvg({ rx: 24 })}</svg>
-<div><h1>REBORN</h1><p>Every day is a fresh start.</p></div></body></html>`);
+<div><h1>Retrack</h1><p>Every day is a fresh start.</p></div></body></html>`);
 await art.waitForTimeout(150);
 await art.screenshot({ path: `${OUT}/android/feature-graphic.png` });
 await art.close();

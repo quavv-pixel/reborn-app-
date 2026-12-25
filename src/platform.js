@@ -1,4 +1,4 @@
-// Which kind of REBORN is running.
+// Which kind of Retrack is running.
 //
 // The same code ships two ways:
 //   - the website / Home Screen web app (`npm run build`), served by Vercel
@@ -21,5 +21,5 @@ export const WEB_URL = ((import.meta.env && import.meta.env.VITE_SITE_URL) || 'h
 export const legalUrl = page => `${isNativeApp ? WEB_URL : import.meta.env.BASE_URL}${page}.html`;
 
 // Folders with their own page (Gym Progress). The store app only finds the
-// page when its file is named; "gym-progress/" would open REBORN's Home again.
+// page when its file is named; "gym-progress/" would open Retrack's Home again.
 export const pageUrl = folder => `${import.meta.env.BASE_URL}${folder}${isNativeApp ? 'index.html' : ''}`;

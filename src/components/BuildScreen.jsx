@@ -3,8 +3,6 @@
 // it puts you back exactly where you were.
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Share2 } from 'lucide-react';
-import { STAGES, healedCracks, nextStage, stageFor } from '../lib/life.js';
-import { Mended } from './Mended.jsx';
 
 const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#E2C27A'];
 
@@ -51,15 +49,15 @@ function StatTile({ st, open, onTap }) {
       aria-label={`${st.name} ${st.value}, ${g.label}. Tap for how to raise it`}
       className="text-left p-3 w-full"
       style={{ background: open ? '#1f1f23' : '#0f0f11', border: `1px solid ${open ? g.color : '#27272a'}`, borderRadius: 14 }}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold truncate" style={{ color: '#e4e4e7' }}>{st.name}</span>
+      <span className="block text-xs font-bold" data-testid="stat-name" style={{ color: '#e4e4e7' }}>{st.name}</span>
+      <div className="flex items-end justify-between gap-1 mt-1">
+        <p className="text-3xl font-black leading-none" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
         {st.change !== 0 && st.change != null && (
           <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
             {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
           </span>
         )}
       </div>
-      <p className="text-3xl font-black leading-none mt-1" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
       {/* 10-segment meter */}
       <div className="flex gap-[2px] mt-2" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
@@ -110,35 +108,7 @@ function Attributes({ stats }) {
   );
 }
 
-// The Mended One: name it, and see every form it takes.
-function FriendCard({ shownUp, friend, setFriend }) {
-  const stage = stageFor(shownUp), next = nextStage(shownUp);
-  return (
-    <section className="p-4" data-testid="friend-card" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
-      <div className="flex items-center gap-4">
-        <div style={{ width: 116, flexShrink: 0 }}><Mended stage={stage.id} gold={healedCracks(shownUp)} mood={shownUp ? 'happy' : 'awake'} /></div>
-        <div className="min-w-0">
-          <p className="text-xl font-bold break-words">{friend || 'The Mended One'}</p>
-          <p className="text-sm mt-1" style={{ color: '#a1a1aa' }}>{healedCracks(shownUp)} of 10 cracks healed. {next ? `${next.name} on day ${next.at}.` : 'You did that.'}</p>
-        </div>
-      </div>
-      <label className="block text-sm mt-3" style={{ color: '#a1a1aa' }}>Give it a name
-        <input value={friend} maxLength={20} onChange={e => setFriend(e.target.value)} placeholder="Anything you like" className="w-full px-3 py-2.5 mt-1"
-          style={{ background: '#0f0f11', border: '1px solid #3a3a40', color: '#f4f4f5' }} />
-      </label>
-      <ul className="forms mt-4" aria-label="From broken to golden">
-        {STAGES.map(f => (
-          <li key={f.id} className={shownUp >= f.at ? '' : 'locked'}>
-            <Mended stage={f.id} gold={healedCracks(f.at)} />
-            <span className="block text-[12px] mt-1" style={{ color: '#d4d4d8' }}>{shownUp >= f.at ? f.name : `Day ${f.at}`}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export default function BuildScreen({ shownUp = 0, friend = '', setFriend, build, profile, onClose, onShare }) {
+export default function BuildScreen({ build, profile, onClose, onShare }) {
   // Close with the Escape key on desktop.
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
@@ -159,7 +129,7 @@ export default function BuildScreen({ shownUp = 0, friend = '', setFriend, build
         <button onClick={onClose} aria-label="Close my build" className="p-2 -ml-2" style={{ color: '#f4f4f5', background: 'transparent' }}>
           <ArrowLeft size={20} />
         </button>
-        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#E2C27A' }}>MY BUILD</span>
+        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#E2C27A' }}>MY SCORE</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -196,8 +166,6 @@ export default function BuildScreen({ shownUp = 0, friend = '', setFriend, build
               </button>
             )}
           </section>
-
-          {setFriend && <FriendCard shownUp={shownUp} friend={friend} setFriend={setFriend} />}
 
           <Attributes stats={stats} />
 

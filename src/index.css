@@ -98,7 +98,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 h1.font-bold { font-weight: 800; }
 h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 
-/* The REBORN wordmark: silver flowing into gold. Brighter metals at night,
+/* The Retrack wordmark: silver flowing into gold. Brighter metals at night,
    deeper ones by day so it stays readable on the light background. */
 .brand-text {
   color: var(--brand-ink);               /* fallback if gradients on text aren't supported */
@@ -187,7 +187,7 @@ html:has(.app-shell), html:has(.app-shell) body {
 }
 /* Only for a mouse: on a phone, hover sticks after a tap until you touch something else. */
 @media (hover: hover) and (pointer: fine) { .header-btn:hover { background: var(--field); } }
-/* Very small phones (e.g. 320px wide): the logo + REBORN word plus four
+/* Very small phones (e.g. 320px wide): the logo + Retrack word plus four
    buttons don't fit, and the profile button slid off the right edge.
    There, show just the logo mark. */
 @media (max-width: 359px) {
@@ -274,12 +274,16 @@ html:has(.app-shell), html:has(.app-shell) body {
 .app-header .menu-item::after { display: none; } /* the 44px ring is for small round buttons; menu rows are already 48px */
 
 /* ==========================================================================
-   The living parts: the sunrise on Home, the Mended One, a colour per habit,
+   The living parts: the sunrise on Home, Cobble, a colour per habit,
    the muscle map, the savings climb and the paper notes. "Reduce motion"
    (rule near the top) switches every one of these animations off.
    ========================================================================== */
 .scene { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid var(--border); color: #fff; }
 .scene-in { position: relative; padding: 16px 16px 10px; text-shadow: 0 1px 10px rgba(20, 8, 30, .7); }
+.slide-over { animation: slideOver .22s ease-out; }
+@keyframes slideOver { from { transform: translateX(24px); opacity: 0; } }
+.flag { transform-box: fill-box; transform-origin: 0 50%; animation: flag 1.8s ease-in-out infinite; }
+@keyframes flag { 50% { transform: scaleX(.86) skewY(5deg); } }
 .scene .mascot { display: block; width: 150px; margin: -6px auto 0; }
 .sunrise, .sky { position: absolute; inset: 0; } .sky { transition: opacity .9s; }
 .sunrise svg { position: absolute; inset: 0; width: 100%; height: 100%; }

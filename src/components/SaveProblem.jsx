@@ -26,7 +26,7 @@ export default function SaveProblem() {
     }}>
       <div style={{ fontWeight: 700, marginBottom: 4 }}>Not saved: your phone is out of space</div>
       <div style={{ color: 'var(--dim)', fontSize: 13, marginBottom: 10 }}>
-        Your latest changes are still here, but they'll be lost if you close REBORN.
+        Your latest changes are still here, but they'll be lost if you close Retrack.
         Free up some space on your phone (delete old photos, videos or apps), then tap Try again.
       </div>
       <button type="button" onClick={() => setStillFull(!window.storage.retrySave())}

@@ -46,7 +46,7 @@ try {
   await page.getByRole('button', { name: 'Next' }).click();
   const slide3 = await see(page, 'guide-tour');
   check('slide 3 points to the round letter, not a "name" that is not there', /round letter at the top right/.test(slide3) && !/Tap your name at the top right/.test(slide3));
-  check('slide 3 says the round letter opens a menu with Back up (and no longer says it locks the app)', /opens a (small )?menu/.test(slide3) && /Back up/.test(slide3) && !/That locks the app/.test(slide3));
+  check('slide 3 says the round letter opens Me, with Back up (and no longer says it locks the app)', /to open Me/.test(slide3) && /Back up/.test(slide3) && !/That locks the app/.test(slide3));
   await endTour(page);
 
   console.log('\n--- Home before the first tick ---');
@@ -131,7 +131,7 @@ try {
   console.log('\n--- Bell: feedback when tapped ---');
   await page.getByRole('button', { name: /^Reminders/ }).click();
   await page.waitForTimeout(400);
-  check('tapping the bell (blocked in this browser) says what to do, in words', /Notifications are blocked\. Turn them on for REBORN in your phone settings\./.test(await body(page)));
+  check('tapping the bell (blocked in this browser) says what to do, in words', /Notifications are blocked\. Turn them on for Retrack in your phone settings\./.test(await body(page)));
   const ok = await browser.newContext({ viewport: { width: 390, height: 844 } });
   // Headless Chromium always says "blocked", so pretend this phone allows notifications.
   await ok.addInitScript(() => { window.Notification = class { static permission = 'granted'; static requestPermission() { return Promise.resolve('granted'); } }; });
@@ -150,28 +150,25 @@ try {
 
   console.log('\n--- The round letter and Export backup ---');
   const av = page.getByTestId('avatar-menu');
-  check('the round letter says it opens a menu (title)', /menu/i.test(await av.getAttribute('title') || ''));
-  check('collapsed: aria-expanded=false, aria-haspopup=menu', (await av.getAttribute('aria-expanded')) === 'false' && (await av.getAttribute('aria-haspopup')) === 'menu');
-  check('tapping the letter does NOT lock the app', await (async () => { await av.click(); await page.waitForTimeout(300); return (await page.getByTestId('avatar-menu-list').count()) === 1 && (await page.getByTestId('ovr-pill').count()) === 1; })());
-  check('open: aria-expanded=true', (await av.getAttribute('aria-expanded')) === 'true');
-  const menuText = await see(page, 'avatar-menu-list');
-  check('the menu paints Back up, Lock app, Switch profile', /Back up/.test(menuText) && /Lock app/.test(menuText) && /Switch profile/.test(menuText));
-  const items = page.getByRole('menuitem');
-  check('3 menu items for screen readers', (await items.count()) === 3);
-  const boxes = await items.evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { h: r.height, x: r.x, r: r.right }; }));
-  check('every item is a 44px tap target and sits inside 390px', boxes.every(b => b.h >= 44 && b.x >= 0 && b.r <= 390));
-  check('focus moved into the menu', await page.evaluate(() => !!document.activeElement.closest('[data-testid=avatar-menu-list]')));
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  check('Esc closes the menu and focus returns to the letter', (await page.getByTestId('avatar-menu-list').count()) === 0 && await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'avatar-menu'));
+  check('the round letter says what is behind it', /back up/i.test(await av.getAttribute('title') || '') && (await av.getAttribute('aria-haspopup')) === 'dialog');
   await av.click();
-  await page.mouse.click(200, 500);
-  await page.waitForTimeout(300);
-  check('tapping outside closes the menu', (await page.getByTestId('avatar-menu-list').count()) === 0);
+  const me = page.getByTestId('me-screen');
+  await me.waitFor();
+  check('tapping the letter opens Me, and does NOT lock the app', (await page.getByTestId('ovr-pill').count()) === 1);
+  const meText = await me.innerText();
+  check('Me says who you are and shows your character, progress and stuff', /Alex/.test(meText) && /Cobble/.test(meText) && /Your progress/.test(meText) && /Back up/.test(meText) && /Lock app/.test(meText) && /Switch profile/.test(meText));
+  check('every row is a 44px tap target inside 390px', await me.locator('[data-testid^=menu-], [data-testid=me-score]').evaluateAll(els => els.length === 4 && els.every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.x >= 0 && r.right <= 390; })));
+  check('focus moved into Me', await page.evaluate(() => !!document.activeElement.closest('[data-testid=me-screen]')));
+  await page.keyboard.press('Escape');
+  await me.waitFor({ state: 'detached' });
+  check('Esc closes Me and focus returns to the letter', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'avatar-menu'));
+  await av.click();
+  await page.getByTestId('me-score').click();
+  check('Score opens from Me', await page.getByTestId('build-screen').waitFor().then(() => true, () => false));
+  await page.getByRole('button', { name: 'Close my build' }).click();
   // Back up: asks for the password, then saves a file
   await av.click();
-  await page.getByRole('menuitem', { name: /Back up/ }).click();
+  await page.getByTestId('menu-backup').click();
   const dlg = page.getByRole('dialog');
   await dlg.waitFor();
   check('Back up asks for the profile password in plain words', /password/i.test(await dlg.innerText()));
@@ -187,7 +184,7 @@ try {
   check('the dialog closes after saving', (await page.getByRole('dialog').count()) === 0);
   // Lock app: straight to the password box for this profile
   await av.click();
-  await page.getByRole('menuitem', { name: /Lock app/ }).click();
+  await page.getByTestId('menu-lock').click();
   await page.waitForTimeout(400);
   check('Lock app shows the lock screen asking for the password', (await page.getByTestId('ovr-pill').count()) === 0 && /Alex/.test(await body(page)) && (await page.getByPlaceholder('Password').count()) > 0);
   await page.getByPlaceholder('Password').first().fill('pw');
@@ -195,7 +192,7 @@ try {
   await page.getByTestId('ovr-pill').waitFor({ timeout: 5000 });
   // Switch profile: the list of profiles, with Export backup still reachable there
   await av.click();
-  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
+  await page.getByTestId('menu-switch').click();
   await page.getByText('+ New profile').waitFor({ timeout: 5000 });
   check('Switch profile shows the profile list', true);
   await page.getByText('Alex', { exact: true }).first().click();
@@ -233,9 +230,8 @@ try {
   check('320px: the round letter is on screen and 36px+ wide', await s.getByTestId('avatar-menu').evaluate(el => { const r = el.getBoundingClientRect(); return r.right <= 320 && r.left >= 0 && r.width >= 36; }));
   await s.getByTestId('avatar-menu').click();
   await s.waitForTimeout(300);
-  const m320box = await s.getByTestId('avatar-menu-list').boundingBox();
-  check('320px: the menu fits inside the screen', m320box.x >= 0 && m320box.x + m320box.width <= 320);
-  check('320px: menu words are not cut', await s.getByRole('menuitem').evaluateAll(els => els.every(e => e.scrollWidth <= e.clientWidth + 1)));
+  await s.getByTestId('me-screen').waitFor();
+  check('320px: Me fits, with no words cut', await s.getByTestId('me-scroll').evaluate(e => e.scrollWidth <= e.clientWidth && [...e.querySelectorAll('button')].every(b => b.scrollWidth <= b.clientWidth + 1)));
   await s.keyboard.press('Escape');
   for (const t of ['Home', 'Gym', 'Routine', 'Budget', 'Notes']) {
     await nav(s, t);

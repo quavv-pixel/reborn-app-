@@ -47,7 +47,7 @@ test('deleting a habit does not turn you into a beginner, or into someone who wa
 });
 test('no "OVR" in the Guide or on the share card, and the goal answer names a button that exists', () => {
   const words = GUIDE_SECTIONS.flatMap(s => s.items).map(i => i.q + ' ' + i.a).join(' ');
-  assert.ok(!/OVR/.test(words)); assert.ok(!/“Edit goal”/.test(words)); assert.ok(/Mended One/.test(words));
+  assert.ok(!/OVR/.test(words)); assert.ok(!/“Edit goal”/.test(words)); assert.ok(/Cobble/.test(words));
   const d = { archetype: 'Rookie', ovr: 41, level: 2, label: '3 days' };
   assert.ok(!/OVR/.test(playerCardAlt(d) + playerCardText(d)));
 });

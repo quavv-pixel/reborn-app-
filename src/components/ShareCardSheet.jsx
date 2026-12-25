@@ -24,7 +24,7 @@ export default function ShareCardSheet({ kind = 'player', data, firstName = '', 
   const filename = kind === 'player' ? 'reborn-player-card.png' : 'reborn-challenge.png';
   const alt = kind === 'player'
     ? playerCardAlt(card)
-    : `REBORN invite card: ${card.challenge.name}, ${card.challenge.days} days. Start with me.`;
+    : `Retrack invite card: ${card.challenge.name}, ${card.challenge.days} days. Start with me.`;
 
   useEffect(() => {
     let alive = true, url = '';
@@ -54,7 +54,7 @@ export default function ShareCardSheet({ kind = 'player', data, firstName = '', 
     if (!canvas.current || busy) return;
     setBusy(true); setStatus('');
     try {
-      const res = await shareImage(canvas.current, { text, title: 'REBORN', filename });
+      const res = await shareImage(canvas.current, { text, title: 'Retrack', filename });
       if (res === 'saved') setStatus('Saved to your downloads. Send it from there.');
       else if (res === 'shared') setStatus('Sent!');
     } catch { setStatus('Could not share. Try again.'); }

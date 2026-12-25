@@ -51,7 +51,7 @@ check('web policy has no catch-all https: / http: / * sources', !/(^|\s)(\*|http
 console.log('\n--- The built pages carry no inline <script> ---');
 const htmlFiles = ['index.html', 'gym-progress/index.html', 'privacy.html', 'terms.html', 'refund.html'];
 const inline = f => [...readFileSync(`${DIR}/${f}`, 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].filter(m => m[1].trim());
-check('REBORN, Gym Progress and the legal pages have no inline script', htmlFiles.every(f => inline(f).length === 0));
+check('Retrack, Gym Progress and the legal pages have no inline script', htmlFiles.every(f => inline(f).length === 0));
 const metaOf = f => (readFileSync(`${DIR}/${f}`, 'utf8').match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
 const metaConnect = directive(metaOf('index.html'), 'connect-src') || [];
 check('the page itself also carries a policy (this is what the store apps get)', metaConnect.length > 0);
@@ -95,7 +95,7 @@ const nav = async (page, label) => {
 };
 
 try {
-  console.log('\n--- Using REBORN with the policy on ---');
+  console.log('\n--- Using Retrack with the policy on ---');
   const { ctx, page } = await newPage();
   await page.goto(BASE);
   await page.getByText('+ New profile').click();

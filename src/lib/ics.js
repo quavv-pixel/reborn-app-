@@ -23,7 +23,7 @@ export function buildScheduleICS(schedule) {
   const now = new Date();
   const dtstamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const startDate = localDateStr(now).replace(/-/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//REBORN//Schedule Export//EN', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Retrack//Schedule Export//EN', 'CALSCALE:GREGORIAN'];
 
   schedule.forEach((block, i) => {
     const parsed = parseTimeLabel(block.time);
@@ -55,7 +55,7 @@ export function buildScheduleICS(schedule) {
 export async function downloadICS(schedule) {
   const ics = buildScheduleICS(schedule);
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  if (isNativeApp) return (await import('../native/share.js')).shareFile({ name: 'reborn-schedule.ics', title: 'REBORN schedule', blob });
+  if (isNativeApp) return (await import('../native/share.js')).shareFile({ name: 'reborn-schedule.ics', title: 'Retrack schedule', blob });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

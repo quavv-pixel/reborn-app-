@@ -17,7 +17,7 @@ import { Mended } from './Mended.jsx';
 function FirstVisit({ picks, setPicks }) {
   return (
     <>
-      <div className="scene mb-4"><Sunrise light={picks.length ? 0.34 : 0} /><div className="scene-in"><Mended stage="shards" label="The Mended One, in pieces" /></div></div>
+      <div className="scene mb-4"><Sunrise light={picks.length ? 0.34 : 0} /><div className="scene-in"><Mended stage="shards" label="Cobble, in pieces" /></div></div>
       <h1 className="text-2xl font-bold mb-1">Start with one small thing.</h1>
       <p className="text-sm mb-3" style={dimText}>It fell apart too. Pick something easy to do most days, and you’ll get back up together.</p>
       <div className="grid gap-2 mb-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))' }}>
@@ -44,7 +44,7 @@ export default function ProfilePicker({ firstPicks = [], setFirstPicks, confirmR
       <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(130% 46% at 50% -6%, var(--glow-soft), transparent 72%), var(--bg)', color: 'var(--text)' }}>
         <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: profileList.length ? 'max(56px, calc(env(safe-area-inset-top) + 32px))' : 'calc(env(safe-area-inset-top, 0px) + 20px)' }}>
           <LogoMark size={profileList.length ? 72 : 48} />
-          <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', lineHeight: 1 }}>REBORN</div>
+          <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', lineHeight: 1 }}>Retrack</div>
           <p className="text-sm mt-1.5 font-semibold" style={dimText}>Every day is a fresh start.</p>
           {/* What the app is, in one glance, before anyone signs in. */}
           {pickerMode === 'list' && profileList.length > 0 && (

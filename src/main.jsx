@@ -23,7 +23,7 @@ if (import.meta.env.PROD && !isNativeApp && 'serviceWorker' in navigator) {
   });
 }
 
-// Ask the phone to keep REBORN's data even when it runs low on space.
+// Ask the phone to keep Retrack's data even when it runs low on space.
 // Without this, a browser may quietly clear a website's saved data to free
 // room (Safari also does this to sites not opened in a while). Most phones
 // say yes automatically for apps on the Home Screen; a "no" changes nothing.

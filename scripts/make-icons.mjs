@@ -1,5 +1,5 @@
-// Draws the REBORN app icons from the logo (a gold ring with two "level up"
-// arrows rising out of it, on black), the same drawing as src/components/Logo.jsx (both
+// Draws the Retrack app icons from the logo (Everest with a gold track to
+// the summit, on black), the same drawing as src/components/Logo.jsx (both
 // read src/lib/logoMark.js).
 // Run after changing the logo:  node scripts/make-icons.mjs
 // Needs Playwright's Chromium (already used by the e2e tests).
@@ -17,9 +17,9 @@ const svg = (rx, scale) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">${markSvg({ rx, scale })}</svg>`;
 
 const icons = [
-  { file: 'icon-512.png', size: 512, rx: 0, scale: 0.86 },
-  { file: 'icon-192.png', size: 192, rx: 0, scale: 0.86 },
-  { file: 'apple-touch-icon.png', size: 180, rx: 0, scale: 0.86 },
+  { file: 'icon-512.png', size: 512, rx: 0, scale: 0.76 },
+  { file: 'icon-192.png', size: 192, rx: 0, scale: 0.76 },
+  { file: 'apple-touch-icon.png', size: 180, rx: 0, scale: 0.92 },
   { file: 'favicon.png', size: 32, rx: 22, scale: 1 },
 ];
 

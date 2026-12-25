@@ -28,7 +28,7 @@ export function loadCatalog() {
   return catalogPromise;
 }
 
-// Names REBORN already uses that the book spells differently.
+// Names Retrack already uses that the book spells differently.
 const ALIASES = {
   'chest fly': 'Dumbbell Fly',
   'cable crossover': 'Cable Fly',

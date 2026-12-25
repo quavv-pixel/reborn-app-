@@ -595,7 +595,7 @@ try {
 
   console.log('\n--- Profile lock ---');
   await page.getByTitle('Switch profile').click();
-  await page.getByRole('menuitem', { name: /Switch profile/ }).click();
+  await page.getByTestId('menu-switch').click();
   await page.getByRole('button', { name: 'Tester' }).click();
   await page.getByPlaceholder('Password', { exact: true }).fill('wrong');
   await page.getByPlaceholder('Password', { exact: true }).press('Enter');

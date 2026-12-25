@@ -110,7 +110,7 @@ export async function isAuthorized(header, { user, pass, rotateSecret }, nowMs =
 }
 
 function challenge() {
-  return new Response('REBORN — sign in to continue', {
+  return new Response('Retrack — sign in to continue', {
     status: 401,
     headers: { 'WWW-Authenticate': 'Basic realm="REBORN", charset="UTF-8"' },
   });
@@ -224,7 +224,7 @@ function lockedResponse(fails, nowMs) {
   const minsLeft = Math.max(1, Math.ceil((fails.firstMs + LOCKOUT_WINDOW_MS - nowMs) / 60000));
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0B0B0D"><title>REBORN — locked</title>
+<meta name="theme-color" content="#0B0B0D"><title>Retrack — locked</title>
 <style>html,body{margin:0;background:#0B0B0D;color:#EAE6DF;font-family:ui-monospace,Menlo,monospace;
 min-height:100vh;display:grid;place-items:center;text-align:center}
 .dim{color:#8A857C;font-size:12px;letter-spacing:2px;text-transform:uppercase}
@@ -271,7 +271,7 @@ export async function codePage(rotateSecret, nowMs) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="60">
-<meta name="theme-color" content="#0B0B0D"><title>REBORN — guest code</title>
+<meta name="theme-color" content="#0B0B0D"><title>Retrack — guest code</title>
 <style>
   html,body{margin:0;background:#0B0B0D;color:#EAE6DF;font-family:ui-monospace,Menlo,monospace;
     min-height:100vh;display:grid;place-items:center;text-align:center}
@@ -302,7 +302,7 @@ export function setupRequiredPage(missing) {
   const items = missing.map(n => `<li><b>${n}</b></li>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0B0B0D"><title>REBORN — setup needed</title>
+<meta name="theme-color" content="#0B0B0D"><title>Retrack — setup needed</title>
 <style>html,body{margin:0;background:#0B0B0D;color:#EAE6DF;font-family:ui-monospace,Menlo,monospace;
 min-height:100vh;display:grid;place-items:center;padding:0 16px}
 .wrap{max-width:420px}.dim{color:#8A857C;font-size:12px;line-height:1.7}

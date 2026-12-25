@@ -29,7 +29,7 @@ for (const [d, k] of Object.entries(dens)) {
   const s = Math.round(48 * k), f = Math.round(108 * k);
   await draw(`${res}/mipmap-${d}/ic_launcher.png`, s, s, svg({ rx: 12, scale: 0.86 }), true);
   await draw(`${res}/mipmap-${d}/ic_launcher_round.png`, s, s, svg({ rx: 50, scale: 0.8 }), true);
-  await draw(`${res}/mipmap-${d}/ic_launcher_foreground.png`, f, f, svg({ tile: false, scale: 0.66 }), true);
+  await draw(`${res}/mipmap-${d}/ic_launcher_foreground.png`, f, f, svg({ tile: false, scale: 0.58 }), true);
 }
 
 // Launch screens (Android splash.png in every size, iOS Splash): black with
@@ -45,7 +45,7 @@ for (const f of splashes) {
 // iOS: one 1024 x 1024 icon, a full square with no transparency (Apple
 // rounds the corners itself and rejects icons with see-through pixels).
 const iosIcon = `${root}ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`;
-if (existsSync(iosIcon)) await draw(iosIcon, 1024, 1024, svg({ rx: 0, scale: 0.86 }));
+if (existsSync(iosIcon)) await draw(iosIcon, 1024, 1024, svg({ rx: 0, scale: 0.92 }));
 
 await browser.close();
 console.log(`icons and ${splashes.length} launch screens written`);

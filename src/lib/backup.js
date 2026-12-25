@@ -76,7 +76,7 @@ export async function buildBackup(entry) {
 // email; elsewhere it downloads. Returns false if the person cancelled.
 export async function saveBackupFile(payload) {
   const name = `reborn-${payload.name}-${payload.exportedAt.slice(0, 10)}.json`;
-  return saveJsonFile(JSON.stringify(payload, null, 2), name, 'REBORN backup');
+  return saveJsonFile(JSON.stringify(payload, null, 2), name, 'Retrack backup');
 }
 
 /** Shares a JSON file (phone share sheet) or downloads it. False if cancelled. */

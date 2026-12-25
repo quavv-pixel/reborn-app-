@@ -65,7 +65,7 @@ export default async function handler(request) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        content: `🔑 **REBORN guest code** — this hour: \`${code}\`\nSign in with any name + this code. Changes in ${minsLeft} min.`,
+        content: `🔑 **Retrack guest code** — this hour: \`${code}\`\nSign in with any name + this code. Changes in ${minsLeft} min.`,
       }),
     });
     return new Response((res.ok ? 'posted' : `discord answered ${res.status}`) + note, { status: res.ok ? 200 : 502 });

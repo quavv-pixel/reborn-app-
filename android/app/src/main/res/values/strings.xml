@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">REBORN</string>
-    <string name="title_activity_main">REBORN</string>
+    <string name="app_name">Retrack</string>
+    <string name="title_activity_main">Retrack</string>
     <string name="package_name">com.rebornlife.app</string>
     <string name="custom_url_scheme">com.rebornlife.app</string>
 </resources>

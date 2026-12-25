@@ -1,4 +1,4 @@
-// A second, sturdier copy of REBORN's saved data inside the store app.
+// A second, sturdier copy of Retrack's saved data inside the store app.
 //
 // The app normally keeps everything in the web view's localStorage. Phones
 // can clear that to free space, which would wipe every habit and workout. So

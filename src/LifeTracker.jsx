@@ -911,7 +911,13 @@ export default function LifeTracker() {
   // Deleting a habit takes its ticks out of every day, so a mis-tap would wipe
   // its whole streak history. It returns everything it removed, so the
   // Routine tab can offer Undo (restoreHabit puts it all back).
+  //
+  // It runs after the row has slid away (~0.4 s), so it must read the routine as
+  // it is NOW: the copy from the tap would erase anything ticked in between.
+  const latestRoutine = useRef(routine);
+  latestRoutine.current = routine;
   function deleteHabit(id) {
+    const routine = latestRoutine.current;
     const index = routine.habits.findIndex(h => h.id === id);
     if (index < 0) return null;
     const habit = routine.habits[index];

@@ -5,3 +5,16 @@ data
 .e2e-build
 .native-build
 .csp-build
+
+# Secrets: never commit real env files or signing keys. ".env.local" is what
+# "vercel env pull" writes, and it holds server-only keys (service role, Stripe).
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+keystore.properties

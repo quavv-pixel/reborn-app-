@@ -125,7 +125,7 @@ dashboard). Test mode uses fake cards, so no real money moves.
    customers cancel or update their card.
 5. **Developers → Webhooks → Add endpoint**:
    - URL: `https://<your-site>/api/stripe-webhook`
-   - Events: `checkout.session.completed`, `customer.subscription.updated`,
+   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`,
      `customer.subscription.deleted`
    - Save, then reveal and copy the **Signing secret** (`whsec_...`).
 6. In Supabase, **Project Settings → API**, copy the **service_role** key.

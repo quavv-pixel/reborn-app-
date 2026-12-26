@@ -192,7 +192,10 @@ try {
   await page.getByTestId('stat-STR').click();
   check('tapping a stat shows how to raise it', /To raise it: Lift/.test(await page.getByTestId('stat-how').innerText()));
   check('a 235 lb lift earns Gold Plate Club', /GOLD[\s\S]*Plate Club/.test(await page.getByTestId('badge-plate-club').innerText()));
-  check('the header OVR matches the card', (await ovrPill().getAttribute('aria-label')).endsWith(await page.getByTestId('build-ovr').innerText()));
+  // The pill is called "Score <n>. Open how it is worked out", so look for the
+  // number inside the name rather than at the end of it.
+  check('the header OVR matches the card',
+    (await ovrPill().getAttribute('aria-label')).includes(`Score ${await page.getByTestId('build-ovr').innerText()}`));
   await page.getByRole('button', { name: 'Close my build' }).click();
   check('Back closes it and you are still on Gym', (await page.getByTestId('build-screen').count()) === 0 && await page.getByTestId('picked-exercise').isVisible());
 

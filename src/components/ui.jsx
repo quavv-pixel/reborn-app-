@@ -206,11 +206,14 @@ export function Header({ tab, setTab, profile, onOpenMe, notifsEnabled, onToggle
             {notifsEnabled && <span aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 999, background: 'var(--accent)', border: '1.5px solid var(--bg)' }} />}
           </button>
           {onOpenBuild && ovr != null && (
+            // The spoken name starts with the visible words "Score <number>", so
+            // voice control ("tap Score 40") reaches it, and a screen reader reads
+            // the same thing a sighted person sees.
             <button onClick={onOpenBuild} data-testid="ovr-pill"
-              aria-label={`Your score, ${ovr}`} title="Your score"
+              aria-label={`Score ${ovr}. Open how it is worked out`} title="Your score"
               className="text-sm font-bold flex items-center gap-1 px-3"
               style={{ height: 36, background: 'var(--field)', color: 'var(--text)', borderRadius: 999, lineHeight: 1 }}>
-              <span className="text-[12px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>Score</span><span className="font-display">{ovr}</span>
+              <span className="text-[12px]" style={{ letterSpacing: 1, color: 'var(--dim)' }}>Score</span>{' '}<span className="font-display">{ovr}</span>
               {ovrChange > 0 && <span className="text-[12px]" style={{ color: 'var(--good)' }} aria-hidden="true">▲</span>}
               {ovrChange < 0 && <span className="text-[12px]" style={{ color: 'var(--danger)' }} aria-hidden="true">▼</span>}
             </button>

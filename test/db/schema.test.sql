@@ -127,4 +127,18 @@ select pg_temp.ok((select count(*) from kv where user_id = 'bbbbbbbb-0000-0000-0
 select pg_temp.ok((select count(*) from auth.users where id = 'cccccccc-0000-0000-0000-000000000003') = 1, 'other accounts are untouched');
 select pg_temp.ok((select count(*) from kv where user_id = 'cccccccc-0000-0000-0000-000000000003') = 1, '...and so is their data');
 
+\qecho '--- one account cannot fill the database ---'
+\set QUIET on
+insert into auth.users values ('dddddddd-0000-0000-0000-000000000004', 'd@example.com'), ('eeeeeeee-0000-0000-0000-000000000005', 'e@example.com');
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+select pg_temp.ok(push_kv((select jsonb_agg(jsonb_build_object('key', 'big' || i, 'value', repeat('x', 1900000), 't', 1)) from generate_series(1, 10) i)) = 10, '19 MB fits');
+select pg_temp.refused($$select push_kv(jsonb_build_array(jsonb_build_object('key', 'big11', 'value', repeat('x', 1900000), 't', 1)))$$, 'going over 20 MB is refused');
+select pg_temp.ok((select count(*) from kv) = 10, '...and what was already saved is untouched');
+select pg_temp.ok(push_kv('[{"key":"big1","value":null,"t":2}]') = 1, 'deleting something still works and makes room');
+select pg_temp.ok(push_kv(jsonb_build_array(jsonb_build_object('key', 'big11', 'value', repeat('x', 1900000), 't', 1))) = 1, '...so the next upload fits');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.ok((select sum(push_kv((select jsonb_agg(jsonb_build_object('key', 'k' || b || '-' || i, 'value', 'v', 't', 1)) from generate_series(1, 500) i))) from generate_series(1, 4) b) = 2000, '2,000 saved items fit');
+select pg_temp.refused($$select push_kv('[{"key":"one-more","value":"v","t":1}]')$$, 'item 2,001 is refused');
+select pg_temp.reset();
+
 \qecho 'all database checks passed'

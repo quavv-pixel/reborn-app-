@@ -32,7 +32,7 @@ Habits, gym, budget and notes
 
 **Promotional text** (170 max, can be changed any time without review)
 <!-- promo -->
-Every day is a fresh start. Tick your habits, log your lifts, plan your money and watch your OVR score level up. Works offline, no ads.
+Every day is a fresh start. Tick your habits, log your lifts, plan your money and watch your Score level up. Works offline, no ads.
 <!-- /promo -->
 
 **Keywords** (100 max, commas, no spaces)
@@ -95,7 +95,7 @@ NOTES
 • Quick notes with tags, pins and search
 • Grouped by day so you can find them later
 
-YOUR OVR
+YOUR SCORE
 Like a player rating for real life. Your overall score and six stats (Strength, Endurance, Discipline, Wealth, Mind, Recovery) go up as you train, tick habits, save money and write notes. Earn badges and level up.
 
 PRIVATE BY DEFAULT

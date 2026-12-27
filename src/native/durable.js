@@ -14,7 +14,11 @@
 // Only loaded inside the store app (see isNativeApp in ../platform.js).
 const FILE = 'reborn-data.json';
 const DATA_KEY = 'ops-log:__all__';
-const SKIP = new Set(['reborn-auth']);
+// Sign-in secrets never go into the file copy: the cloud session
+// ('reborn-auth' plus Supabase's helper keys like 'reborn-auth-code-verifier'
+// and 'reborn-auth-user') and the self-hosted backend token.
+const SKIP_PREFIXES = ['reborn-auth', 'reborn:api-token'];
+const SKIP = { has: k => typeof k === 'string' && SKIP_PREFIXES.some(p => k.startsWith(p)) };
 
 /** Everything in `store` (a localStorage-like object) as a plain object. */
 export function snapshotOf(store) {

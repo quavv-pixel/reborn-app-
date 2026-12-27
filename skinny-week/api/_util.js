@@ -1,5 +1,6 @@
 // Shared helpers for the two serverless functions. Node/CommonJS-free ESM,
 // imported by both api/deals.js and api/instacart.js.
+import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
  * The caller's IP, for the best-effort rate limiter.
@@ -19,6 +20,16 @@ export function clientIp(req) {
 }
 
 /**
+ * Constant-time compare, so the passphrase can't be guessed one character at
+ * a time by timing the answers. Hashing first makes both sides equal length.
+ */
+export function sameSecret(a, b) {
+  const ha = createHash("sha256").update(String(a)).digest();
+  const hb = createHash("sha256").update(String(b)).digest();
+  return timingSafeEqual(ha, hb);
+}
+
+/**
  * Optional shared-secret gate. If APP_ACCESS_KEY is unset (the default),
  * every request passes — zero configuration, zero friction. If it's set,
  * requests must carry a matching x-app-key header or get a 401 the frontend
@@ -34,7 +45,7 @@ export function checkAccess(req, res) {
   const required = process.env.APP_ACCESS_KEY;
   if (!required) return true;
   const got = req.headers["x-app-key"];
-  if (got && got === required) return true;
+  if (typeof got === "string" && sameSecret(got, required)) return true;
   res.status(401).json({
     error: "access_key_required",
     message: "Enter the app passphrase to use this.",

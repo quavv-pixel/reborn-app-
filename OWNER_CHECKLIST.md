@@ -62,7 +62,7 @@ Supabase's built-in email is capped at a few messages per hour — fine for you,
 
 - [ ] stripe.com → account. **Stay in Test mode** (fake cards) first.
 - [ ] Create product "REBORN Pro", a Payment Link, the Customer Portal link, and the webhook
-  (`https://<your-site>/api/stripe-webhook`, three events listed in the guide).
+  (`https://<your-site>/api/stripe-webhook`, four events listed in the guide).
 - [ ] Vercel → add `VITE_STRIPE_PAYMENT_LINK`, `VITE_STRIPE_PORTAL_URL`, `STRIPE_WEBHOOK_SECRET`,
   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Redeploy.
   🔒 The `service_role` key and `whsec_…` secret go **only** in Vercel. Never in chat, never with `VITE_`.

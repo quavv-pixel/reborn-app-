@@ -31,7 +31,7 @@ const directive = (policy, name) => {
 // Does a CSP source list allow this origin? (handles 'self', https://*.host and exact origins)
 const allows = (list, origin, self) => (list || []).some(src => {
   if (src === "'self'") return origin === self;
-  if (src.includes('*')) return new RegExp('^' + src.replace(/[.]/g, '\\.').replace('*', '[^/]+') + '$').test(origin);
+  if (src.includes('*')) return new RegExp('^' + src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\*/g, '[^/]+') + '$').test(origin);
   return src === origin;
 });
 

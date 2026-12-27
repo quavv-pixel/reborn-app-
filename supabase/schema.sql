@@ -87,6 +87,9 @@ begin
     raise exception 'rows must be an array of at most 500 items';
   end if;
 
+  -- One upload at a time per person, so the size check below can't be raced.
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+
   insert into kv (user_id, key, value, updated_at_ms)
   -- distinct on: if the same key appears twice in one upload, keep only its
   -- newest version (Postgres refuses to update one row twice in one insert).
@@ -101,6 +104,12 @@ begin
     where kv.updated_at_ms < excluded.updated_at_ms;
 
   get diagnostics n = row_count;
+
+  -- A ceiling per account (20 MB, 2,000 items; normal use is far below it), so
+  -- one account can't fill the whole database. Going over undoes this upload.
+  if (select count(*) > 2000 or coalesce(sum(octet_length(value)), 0) > 20000000 from kv where user_id = auth.uid()) then
+    raise exception 'Your cloud storage is full (20 MB per account). Your data on this phone is safe.' using errcode = 'P0001', hint = 'full';
+  end if;
   return n;
 end;
 $$;

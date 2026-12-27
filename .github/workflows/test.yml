@@ -6,6 +6,11 @@ on:
   push:
   pull_request:
 
+# Tests only need to read the code. A read-only token means a bad pull
+# request can't use this workflow to change the repo.
+permissions:
+  contents: read
+
 jobs:
   unit:
     name: Unit tests (login gate, sync rules, Stripe webhook)

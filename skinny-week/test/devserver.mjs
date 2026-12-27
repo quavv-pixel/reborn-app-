@@ -56,14 +56,15 @@ const instacartPayload = {
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts = {}) => {
-  const u = String(url);
-  if (u.includes('api.anthropic.com')) {
+  let host = '';
+  try { host = new URL(String(url)).hostname; } catch { /* a relative address: not one of ours */ }
+  if (host === 'api.anthropic.com') {
     const body = opts.body ? JSON.parse(opts.body) : {};
     const gen = dealsPayload[dealsScenario] || dealsPayload.success;
     const { status, body: respBody } = gen(body.messages || []);
     return new Response(JSON.stringify(respBody), { status, headers: { 'content-type': 'application/json' } });
   }
-  if (u.includes('instacart.tools') || u.includes('instacart.com')) {
+  if (/(^|\.)instacart\.(tools|com)$/.test(host)) {
     const { status, body } = (instacartPayload[instacartScenario] || instacartPayload.success)();
     return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   }

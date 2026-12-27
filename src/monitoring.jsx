@@ -15,8 +15,10 @@
 //
 // Privacy: Sentry receives the error message, stack trace, browser and page
 // URL. It does NOT receive anything from storage (habits, budget, notes).
-// sendDefaultPii stays false so IP addresses aren't stored either.
+// sendDefaultPii stays false so IP addresses aren't stored either. Login
+// tokens are scrubbed from every report before it is sent (src/lib/scrub.js).
 import React from 'react';
+import { scrubEvent, scrubBreadcrumb } from './lib/scrub.js';
 
 const DSN = import.meta.env.VITE_SENTRY_DSN;
 let sentry = null;
@@ -42,6 +44,11 @@ export function initMonitoring() {
         environment: import.meta.env.MODE,
         sendDefaultPii: false,
         tracesSampleRate: 0, // errors only, no performance tracing (keeps it free-tier friendly)
+        // Account emails open the app with a login token in the address.
+        // Strip tokens from URLs, messages and breadcrumbs so a crash report
+        // can never be used to sign in as someone (src/lib/scrub.js).
+        beforeSend: scrubEvent,
+        beforeBreadcrumb: scrubBreadcrumb,
       });
       sentry = S;
       pending.splice(0).forEach(([e, c]) => reportError(e, c));

@@ -325,6 +325,11 @@ ul{color:#f0b25a;font-size:13px;padding-left:20px}ol{color:#8A857C;font-size:12p
 
 export const clock = { now: () => Date.now() }; // tests swap this
 
+// Run on Vercel's Node.js runtime. The old default ("edge") is deprecated and
+// printed a warning on every deploy. Everything this file uses (crypto.subtle,
+// atob, TextEncoder, Request/Response) is built into Node 24, so nothing else changes.
+export const config = { runtime: 'nodejs' };
+
 export default async function middleware(request) {
   const env = (typeof process !== 'undefined' && process.env) || {};
   const nowMs = clock.now();

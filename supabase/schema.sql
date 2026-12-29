@@ -138,3 +138,18 @@ end;
 $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ------------------------------------------------ least privilege -------
+-- Supabase gives the public roles broad rights on every table in "public" by
+-- default: 'anon' is the public key that ships inside the app, 'authenticated'
+-- is anyone signed in. Row-level security limits which ROWS they see, but
+-- TRUNCATE ignores row-level security completely, so left alone a visitor
+-- could wipe every user's data in one statement.
+--
+-- The app only ever READS these three tables and calls two functions
+-- (push_kv, delete_my_account). Everything else is taken away. Writes go
+-- through those functions, which run with the owner's rights, so they keep
+-- working. The payment webhook uses the service role, which is not affected.
+revoke all on table public.kv, public.app_config, public.entitlements from anon;
+revoke all on table public.kv, public.app_config, public.entitlements from authenticated;
+grant select on table public.kv, public.app_config, public.entitlements to authenticated;

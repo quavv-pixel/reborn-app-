@@ -98,7 +98,7 @@ try {
     if (!(await next.count())) break;
     await next.click();
   }
-  check('the tour is 3 short cards', titles.length === 3 && /ring/i.test(titles[0]) && /Routine, Gym, Budget and Notes/.test(titles[1]) && /stay on this phone/.test(titles[2]));
+  check('the tour is 3 short cards', titles.length === 3 && /Lift Cobble/i.test(titles[0]) && /Routine, Gym, Budget and Notes/.test(titles[1]) && /stay on this phone/.test(titles[2]));
   await page.getByRole('button', { name: 'Back' }).click();
   check('Back goes to the previous card', /Routine, Gym, Budget and Notes/.test(await page.getByTestId('tour-title').innerText()));
   await page.getByRole('button', { name: 'Next' }).click();
@@ -142,7 +142,7 @@ try {
   check('after a reload the tour and hidden tips stay gone', (await page.getByTestId('guide').count()) === 0
     && (await page.getByTestId('tab-tip').count()) === 0);
   check('home shows 0 habits for a brand-new profile (no seeded data)',
-    (await habitCount(page)) === '0/0');
+    await page.getByTestId('home-today').isVisible() && (await page.getByTestId('home-today').locator('li').count()) === 0);
   check('a new profile with no habits is offered "Pick 3 easy ones to start"', /Pick 3 easy ones to start/.test(await page.getByTestId('starters').innerText())
     && /0 of 3 added/.test(await page.getByTestId('starters-count').innerText()));
   await page.getByRole('button', { name: 'Add habit: Drink a glass of water' }).click();
@@ -150,7 +150,7 @@ try {
     && /1 of 3 added/.test(await page.getByTestId('starters-count').innerText())
     && (await page.getByRole('button', { name: 'Added: Drink a glass of water' }).getAttribute('aria-pressed')) === 'true');
   await page.getByRole('button', { name: 'Added: Drink a glass of water' }).click();
-  check('tapping it again takes it back off', (await habitCount(page)) === '0/0' && /0 of 3 added/.test(await page.getByTestId('starters-count').innerText()));
+  check('tapping it again takes it back off', (await page.getByTestId('home-today').locator('li').count()) === 0 && /0 of 3 added/.test(await page.getByTestId('starters-count').innerText()));
 
   const ovrPill = () => page.getByTestId('ovr-pill');
   check('the Score badge sits next to the profile button', /Score\s*40/.test(await ovrPill().innerText()));

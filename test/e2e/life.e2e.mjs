@@ -2,6 +2,8 @@
    savings climb, paper notes and "pick a habit first". Screenshots go to $SHOTS if it is set.
    Run with:  npm run test:e2e   (it builds first, then serves dist/) */
 import { chromium } from 'playwright';
+import pkg from '@axe-core/playwright';
+const AxeBuilder = pkg.default || pkg;
 import { startStaticServer } from './static-server.mjs';
 
 let failures = 0;
@@ -52,12 +54,12 @@ try {
     await page.getByPlaceholder('Name').fill('Alex'); await page.getByPlaceholder('Password', { exact: true }).fill('pw'); await page.getByPlaceholder('Confirm password').fill('pw');
     await page.getByRole('button', { name: 'Create' }).click();
     await page.getByTestId('home-headline').waitFor();
-    check('the picked habits are waiting on Home', (await page.getByTestId('home-today').locator('li').count()) === 2 && /2 things for today/.test(await page.getByTestId('home-headline').innerText()));
+    check('the picked habits are waiting on Home', (await page.getByTestId('home-today').locator('li').count()) === 2 && /Let’s go, Alex/.test(await page.getByTestId('home-headline').innerText()));
     check('it lies in pieces before sunrise', await a.form() === 'shards' && await a.sun() === '0.00');
     await page.getByRole('button', { name: 'Done today: Walk for 10 minutes' }).click();
     check('the first tick gets it up with one gold crack, and the sun starts to rise', await a.form() === 'risen' && await a.sun() === '0.50' && (await page.locator('[data-testid=home-hero] .seam').count()) === 1);
     await page.getByRole('button', { name: 'Done today: Read 10 pages' }).click();
-    check('all done: full sun, happy, said plainly', await a.sun() === '1.00' && (await page.locator('[data-testid=home-hero] .mascot').getAttribute('data-mood')) === 'happy' && /That’s today done/.test(await page.getByTestId('home-headline').innerText()));
+    check('all done: full sun, happy, said plainly', await a.sun() === '1.00' && (await page.locator('[data-testid=home-hero] .mascot').getAttribute('data-mood')) === 'happy' && /You did it/.test(await page.getByTestId('home-headline').innerText()));
     await page.waitForTimeout(5500); await page.locator('.app-scroll').evaluate(e => { e.scrollTop = 0; }); await a.shot('2-first-day-done');
     await page.waitForTimeout(800); await page.reload();
     await page.getByTestId('home-headline').waitFor();
@@ -73,7 +75,7 @@ try {
     check('day 50: crowned, 8 of 10 cracks, next in 10 days', await a.form() === 'crowned' && /8 of 10 cracks are gold\. The next one heals in 10 more days\./.test(await page.getByTestId('crack-line').innerText()));
     check('the bar agrees (two thirds of the way from 30 to 60)', /^66\./.test(await page.getByTestId('crack-bar').evaluate(b => b.style.width)));
     check('the character is in one piece', await loose(page) === 0);
-    check('today’s habits come straight after the scene, on the first screen', await page.getByTestId('home-today').evaluate(e => e.previousElementSibling.dataset.testid === 'home-hero' && e.getBoundingClientRect().top < 420));
+    check('today’s habits come straight after the scene, on the first screen', await page.getByTestId('home-today').evaluate(e => e.previousElementSibling.dataset.testid === 'home-hero' && e.getBoundingClientRect().bottom <= [...document.querySelectorAll('nav')].pop().getBoundingClientRect().top + 1));
     await a.shot('3-home');
     await a.nav('Gym');
     check('the muscle map shows what was trained', /quads/.test(await page.locator('.body-map').getAttribute('aria-label')) && /chest/.test(await page.locator('.body-map').getAttribute('aria-label')));
@@ -107,6 +109,43 @@ try {
     check('deleting every habit keeps all 50 days and all 8 gold cracks', /8 of 10 cracks/.test(await page.getByTestId('crack-line').innerText()) && /^50 days shown up/.test(await page.getByTestId('shown-up').getAttribute('aria-label')));
     check('no JavaScript errors', a.errors.length === 0); a.errors.forEach(e => console.log('      ', e));
     await a.ctx.close();
+  }
+
+  console.log('\n--- Nine habits, nine balloons ---');
+  {
+    const names = ['WAKE UP EARLY', 'WORK OUT', 'CARDIO', 'SLEEP EARLY', 'OMAD', 'NO JUNK FOOD', 'Read 10 pages', 'Drink 8 glasses of water', 'No phone after 11pm'];
+    const times = ['09:30', '10:00', '11:30', '23:30'];
+    const habits = names.map((name, i) => ({ id: 'h' + i, name, category: 'health', ...(times[i] ? { time: times[i] } : {}) }));
+    const a = await open({}, store({ 'routine-data': { schedule: [], moodLog: {}, habits, logs: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [day(-i - 1), habits.filter((_, k) => (k + i) % 3).map(h => h.id)])) } })); const { page } = a;
+    await page.getByTestId('home-headline').waitFor();
+    const up = () => page.locator('.balloon[data-on="1"]').count(), lift = () => page.locator('.rig').getAttribute('data-lift');
+    check('all nine are on Home, none hidden away', (await page.getByTestId('home-today').getByRole('button', { name: /^Done today: / }).count()) === 9);
+    check('every one is on the first screen, above the menu', await page.evaluate(() => { const nav = [...document.querySelectorAll('nav')].pop().getBoundingClientRect().top; return [...document.querySelectorAll('.balloon-btn .name')].every(e => e.getBoundingClientRect().bottom <= nav); }));
+    check('no balloons and no lift yet', await up() === 0 && await lift() === '0.00'); await a.shot('11-nine-0');
+    for (const [i, n] of names.entries()) {
+      await page.getByRole('button', { name: `Done today: ${n}` }).click();
+      if (i === 3) { check('four ticks: four balloons, and Cobble is on the way up', await up() === 4 && await lift() === '0.44'); await page.waitForTimeout(5200); await a.shot('12-nine-4'); }
+    }
+    check('nine ticks: nine balloons, all the way up', await up() === 9 && await lift() === '1.00' && /made it to the sunshine/.test(await page.getByTestId('home-hero').innerText()));
+    await page.waitForTimeout(5200);
+    check('the balloons stay clear of the headline', await page.evaluate(() => { const top = Math.min(...[...document.querySelectorAll('.balloon ellipse:first-of-type')].map(e => e.getBoundingClientRect().top)); return top >= document.querySelector('.look-head').getBoundingClientRect().bottom - 6; }));
+    await a.shot('13-nine-9');
+    await page.getByRole('button', { name: 'Done today: OMAD' }).click();
+    check('unticking lets one balloon go', await up() === 8);
+    for (const look of ['Records', 'Gems', 'Buddies', 'Balloons']) {
+      await page.getByRole('button', { name: /Edit Home/ }).click(); await page.getByTestId('home-looks').getByRole('button', { name: look }).click(); await page.getByTestId('edit-home').getByRole('button', { name: 'Done' }).click();
+      if (look === 'Records') await page.getByTestId('home-today').locator('li button').filter({ hasText: 'OMAD' }).click();
+      const tick = page.getByRole('button', { name: 'Done today: OMAD' });
+      await tick.click(); const on = await tick.getAttribute('aria-pressed'), all = await page.getByText('9/9 habits done today').count(); await page.locator('.app-scroll').evaluate(e => { e.scrollTop = 0; }); await page.waitForTimeout(700); await a.shot('14-look-' + look);
+      await tick.click();
+      check(`${look}: ticks and unticks a habit, fits the width`, on === 'true' && all === 1 && (await tick.getAttribute('aria-pressed')) === 'false' && await page.evaluate(() => { const s = document.querySelector('.app-scroll'); return s.scrollWidth <= s.clientWidth; }));
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze(); violations.forEach(v => v.nodes.forEach(n => console.log('      ', v.id, n.html.slice(0, 130), (n.any[0] || {}).message)));
+      check(`${look}: no accessibility violations`, violations.length === 0);
+      await page.waitForTimeout(700); await page.reload(); await page.getByTestId('home-headline').waitFor({ state: 'attached' });
+      check(`${look}: still there after reopening`, (await page.locator('.look').getAttribute('class')).includes(look.toLowerCase()));
+    }
+    await a.nav('Gym'); check('other tabs keep their own colours', await page.evaluate(() => !document.documentElement.dataset.look && document.querySelector('meta[name="theme-color"]').content === '#0A0A0C'));
+    check('no JavaScript errors', a.errors.length === 0); await a.ctx.close();
   }
 
   console.log('\n--- Day 7 ---');

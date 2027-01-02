@@ -17,9 +17,9 @@ export function Sunrise({ light }) {
         <g style={{ transform: `translateY(${(1 - light) * 92}px)`, transition: 'transform .9s cubic-bezier(.2,.9,.3,1)' }}>
           <circle cx="195" cy="172" r="98" fill="#ffd977" opacity=".16" /><circle cx="195" cy="172" r="74" fill="#ffd977" opacity=".26" /><circle cx="195" cy="172" r="54" fill="#ffe08a" />
         </g>
-        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#4b2350" />
-        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#33183f" />
-        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#1d1128" />
+        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#221d16" />
+        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#17130c" />
+        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#0d0a07" />
       </svg>
     </div>
   );

@@ -277,7 +277,7 @@ html:has(.app-shell), html:has(.app-shell) body {
 .app-header .menu-item::after { display: none; } /* the 44px ring is for small round buttons; menu rows are already 48px */
 
 /* ==========================================================================
-   The living parts: the sunrise on Home, Cobble, a colour per habit,
+   The living parts: the sky and balloons on Home, Cobble, a colour per habit,
    the muscle map, the savings climb and the paper notes. "Reduce motion"
    (rule near the top) switches every one of these animations off.
    ========================================================================== */
@@ -291,7 +291,30 @@ html:has(.app-shell), html:has(.app-shell) body {
 .sunrise, .sky { position: absolute; inset: 0; } .sky { transition: opacity .9s; }
 .sunrise svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky0 { background: linear-gradient(#14101f, #45235a 85%); } .sky1 { background: linear-gradient(#2c1a4a, #a3405a 88%); }
-.sky2 { background: linear-gradient(#4d2459, #e8693f 90%); } .sky3 { background: linear-gradient(#7a2f57, #f28a3c 70%, #ffcf6b); }
+.sky2 { background: linear-gradient(#5b2a68, #e8693f 74%, #ffb066); } .sky3 { background: linear-gradient(#8e3a63, #f28a4c 64%, #ffdc8a); }
+.sky4 { background: linear-gradient(#1a68b8, #57b9f0 62%, #ffe9b0); } .clouds { transition: opacity .9s; }
+
+/* Home's flight: the balloons, Cobble hanging from them, and the white tray they come from. */
+.flight { height: 356px; } .flight .scene-in { height: 100%; }
+.flight .rig { position: absolute; left: 50%; bottom: 30px; width: 320px; height: 250px; margin-left: -160px; transition: transform 1s cubic-bezier(.3, 1.2, .5, 1); pointer-events: none; }
+.drift { transform-origin: 50% 82%; animation: drift 5s ease-in-out infinite; }   /* only the balloons sway: Cobble is a button and must hold still */ @keyframes drift { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.flight .rig button { position: absolute; left: 50%; bottom: 0; width: 94px; margin-left: -47px; pointer-events: auto; } .flight .mascot { width: 100%; margin: 0; }
+.balloons { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.balloon { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.3, 1.5, .5, 1), opacity .25s; } .balloon.flat { transform: scale(0); opacity: 0; }
+
+.tray { --text: #1d2233; --dim: #566079; --border: #c9cfdd; --accent: #b5341a; background: #fff; color: var(--text); border-radius: 24px; padding: 16px 12px 14px; position: relative; }
+.tray > :not(ul) { margin-left: 4px; margin-right: 4px; }
+.scene + .tray.joined { margin-top: -36px; }   /* slides up over the foot of the scene */
+.tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; margin-top: 8px; }
+.tray-grid[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tray-grid[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tray-grid[data-many] { row-gap: 7px; } .tray-grid[data-many] .ball { width: 48px; height: 48px; } .tray-grid[data-many] .name { margin-top: 4px; }
+@media (min-width: 768px) { .tray-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) !important; } }
+.balloon-btn { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 2px; text-align: center; color: var(--text); border-radius: 16px; }
+.ball { flex: none; width: 54px; height: 54px; border: 3px solid; border-radius: 50%; display: grid; place-items: center; color: #1d2233; transition: background-color .25s; } .ball.full { box-shadow: inset -6px -7px 0 rgba(0, 0, 0, .1); }
+.balloon-btn:active .ball { transform: scale(.92); }
+.balloon-btn .name { margin-top: 6px; max-width: 100%; font-size: 13px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; } .balloon-btn .when { font-size: 12px; color: var(--dim); }
+.tray .week-dots { gap: 3px; } .tray .week-dots i { width: 7px; height: 4px; }
+.link-rows > button:first-child { border-top: 0 !important; }
 
 .mascot { overflow: visible; }
 .breathe, .stir, .blink, .arm { transform-box: fill-box; }   /* only these: mirrored shapes must keep the drawing's origin */
@@ -310,9 +333,6 @@ html:has(.app-shell), html:has(.app-shell) body {
 @keyframes hop { 35% { transform: translateY(-22px) scale(1.05, .97); } 75% { transform: translateY(0) scale(.96, 1.05); } }
 @keyframes arrive { from { transform: translateY(80px) scale(.5); opacity: 0; } }
 
-.habit-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; transition: background-color .25s; }
-.habit-card + .habit-card { margin-top: 8px; }
-.habit-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; transition: background-color .25s; }
 .week-dots { display: flex; gap: 4px; margin-top: 5px; } .week-dots i { width: 14px; height: 5px; border-radius: 3px; }
 .face { display: block; width: 40px; max-width: 100%; margin: 0 auto; }
 

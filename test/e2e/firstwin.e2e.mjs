@@ -70,7 +70,7 @@ try {
   check('"Add my own instead" goes to Routine', true);
   await nav(page, 'Home');
   check('back on Home the card has gone and the gentle line is there', (await page.getByTestId('starters').count()) === 0
-    && /Nice\. Tap the circle when you’ve done it and watch the ring move\./.test(await page.getByTestId('first-habit-hint').innerText()));
+    && /Nice\. Tap a balloon when you’ve done it and watch Cobble fly\./.test(await page.getByTestId('first-habit-hint').innerText()));
   await page.getByRole('button', { name: 'Done today: Drink a glass of water' }).click();
   await page.getByTestId('first-tick-toast').waitFor({ timeout: 3000 });
   // The big "days shown up" number on Your week must move without a reload

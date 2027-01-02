@@ -109,6 +109,30 @@ try {
     await a.ctx.close();
   }
 
+  console.log('\n--- Nine habits, nine balloons ---');
+  {
+    const names = ['WAKE UP EARLY', 'WORK OUT', 'CARDIO', 'SLEEP EARLY', 'OMAD', 'NO JUNK FOOD', 'Read 10 pages', 'Drink 8 glasses of water', 'No phone after 11pm'];
+    const times = ['09:30', '10:00', '11:30', '23:30'];
+    const habits = names.map((name, i) => ({ id: 'h' + i, name, category: 'health', ...(times[i] ? { time: times[i] } : {}) }));
+    const a = await open({}, store({ 'routine-data': { schedule: [], moodLog: {}, habits, logs: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [day(-i - 1), habits.filter((_, k) => (k + i) % 3).map(h => h.id)])) } })); const { page } = a;
+    await page.getByTestId('home-headline').waitFor();
+    const up = () => page.locator('.balloon[data-on="1"]').count(), lift = () => page.locator('.rig').getAttribute('data-lift');
+    check('all nine are on Home, none hidden away', (await page.getByTestId('home-today').getByRole('button', { name: /^Done today: / }).count()) === 9);
+    check('every one is on the first screen, above the menu', await page.evaluate(() => { const nav = [...document.querySelectorAll('nav')].pop().getBoundingClientRect().top; return [...document.querySelectorAll('.balloon-btn .name')].every(e => e.getBoundingClientRect().bottom <= nav); }));
+    check('no balloons and no lift yet', await up() === 0 && await lift() === '0.00'); await a.shot('11-nine-0');
+    for (const [i, n] of names.entries()) {
+      await page.getByRole('button', { name: `Done today: ${n}` }).click();
+      if (i === 3) { check('four ticks: four balloons, and Cobble is on the way up', await up() === 4 && await lift() === '0.44'); await page.waitForTimeout(5200); await a.shot('12-nine-4'); }
+    }
+    check('nine ticks: nine balloons, all the way up', await up() === 9 && await lift() === '1.00' && /made it to the sunshine/.test(await page.getByTestId('home-hero').innerText()));
+    await page.waitForTimeout(5200);
+    check('the balloons stay clear of the headline and the ring', await page.evaluate(() => { const top = Math.min(...[...document.querySelectorAll('.balloon ellipse:first-of-type')].map(e => e.getBoundingClientRect().top)); return top >= document.querySelector('[data-testid=home-headline]').nextElementSibling.getBoundingClientRect().bottom - 4; }));
+    await a.shot('13-nine-9');
+    await page.getByRole('button', { name: 'Done today: OMAD' }).click();
+    check('unticking lets one balloon go', await up() === 8);
+    check('no JavaScript errors', a.errors.length === 0); await a.ctx.close();
+  }
+
   console.log('\n--- Day 7 ---');
   {
     const a = await open({}, store({ 'routine-data': { schedule: [], moodLog: {}, habits: [{ id: 'w', name: 'Walk for 10 minutes', category: 'health' }], logs: Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [day(-n), ['w']])) } }));

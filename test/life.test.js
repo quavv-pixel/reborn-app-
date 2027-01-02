@@ -1,7 +1,7 @@
 /* The Mended One, habit looks, the muscle map, and the promise that "days shown up"
    never goes down. Run with: node test/life.test.js */
 import assert from 'node:assert/strict';
-import { CRACK_DAYS, STAGES, healedCracks, homeHeadline, lookFor, muscleWork, musclesFor, nextCrack, nextStage, stageFor, strengthLine } from '../src/lib/life.js';
+import { CRACK_DAYS, STAGES, balloonSpots, healedCracks, homeHeadline, lookFor, muscleWork, musclesFor, nextCrack, nextStage, stageFor, strengthLine } from '../src/lib/life.js';
 import { daysShownUp } from '../src/lib/progress.js';
 import { dropHabitTicks, putBackHabitTicks } from '../src/lib/habits.js';
 import { EXERCISES_BY_MUSCLE, isTimedCardio } from '../src/lib/constants.js';
@@ -49,6 +49,20 @@ test('icons match whole words, and neighbours differ in colour', () => {
   assert.equal(lookFor('Bread baking', 0).icon, 'spark');
   assert.notEqual(lookFor('a', 0).color, lookFor('a', 1).color);
   assert.ok(lookFor('a', 99).color && lookFor('a', -1).color);
+});
+test('the everyday names people really type get a fitting icon', () => {
+  const icon = n => lookFor(n, 0).icon;
+  assert.deepEqual(['WORK OUT', 'CARDIO', 'OMAD', 'NO JUNK FOOD', 'WAKE UP EARLY'].map(icon), ['gym', 'walk', 'food', 'food', 'bed']);
+  assert.equal(icon('Be steadfast'), 'spark');
+});
+test('nine habits get nine colours', () => assert.equal(new Set(Array.from({ length: 9 }, (_, i) => lookFor('a', i).color)).size, 9));
+test('balloons never leave the drawing, and no two sit on the same spot', () => {
+  for (let n = 0; n <= 30; n++) {
+    const s = balloonSpots(n);
+    assert.equal(s.length, Math.min(n, 15));
+    assert.ok(s.every(b => b.x - b.r >= 0 && b.x + b.r <= 320 && b.y - b.r * 1.17 >= 0 && b.y + b.r * 1.17 < 190), `${n} balloons fit`);
+    assert.ok(s.every((a, i) => s.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) > a.r)), `${n} balloons apart`);
+  }
 });
 test('every lift Trackrise offers lights up a muscle', () => {
   const dark = Object.entries(EXERCISES_BY_MUSCLE).filter(([g]) => g !== 'Cardio' && g !== 'Full Body')

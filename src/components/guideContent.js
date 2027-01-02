@@ -6,7 +6,7 @@
 export const TOUR_STEPS = [
   {
     id: 'home', tab: 'home', title: 'Tick a habit. Watch the ring fill.',
-    text: 'Pick a few small habits. Tap the circle when you’ve done one. Home shows how your day is going.',
+    text: 'Pick a few small habits. Tap its balloon when you’ve done one. Home shows how your day is going.',
     points: ['Skip a habit on a busy day and your streak stays safe.', 'Need a full day off? Take a rest day.'],
   },
   {

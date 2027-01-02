@@ -365,16 +365,15 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
           <ul className="mb-1">
             {habits.slice(0, MAX_HABITS).map(h => {
               const on = habitsToday.includes(h.id), skip = skipped.has(h.id);
-              const look = lookFor(h.name, routine.habits.indexOf(h));
+              const look = lookFor(h.name, routine.habits.indexOf(h)), ink = '#14110a';
               return (
-                // Black-and-gold card: dark by default, a soft gold wash when ticked, with a
-                // gold icon tile and a gold check. One calm palette across every habit.
-                <li key={h.id} className="habit-card" style={{ background: on ? 'rgba(230,179,74,.15)' : 'rgba(255,255,255,.05)', border: `1px solid ${on ? 'rgba(230,179,74,.5)' : 'var(--border)'}`, '--accent': 'var(--gold)', '--on-accent': '#14110a' }}>
-                  <span className="habit-icon" aria-hidden="true" style={{ background: 'linear-gradient(135deg, var(--gold-light), var(--gold-deep))', color: '#14110a', opacity: skip && !on ? 0.5 : 1 }}><HabitIcon name={look.icon} size={22} /></span>
-                  <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left" style={{ background: 'transparent', color: 'var(--text)' }} tabIndex={-1} aria-hidden="true">
+                // A ticked card fills with the habit's colour; its tick circle flips to dark by swapping the accent.
+                <li key={h.id} className="habit-card" style={{ background: on ? look.color : `${look.color}26`, '--accent': on ? ink : look.color, '--on-accent': on ? look.color : ink, '--border': look.color }}>
+                  <span className="habit-icon" aria-hidden="true" style={{ background: on ? ink : look.color, color: on ? look.color : ink, opacity: skip && !on ? 0.5 : 1 }}><HabitIcon name={look.icon} size={22} /></span>
+                  <button onClick={() => toggleHabit(h.id, today)} className="flex-1 min-w-0 text-left" style={{ background: 'transparent', color: on ? ink : 'var(--text)' }} tabIndex={-1} aria-hidden="true">
                     <span className="block text-sm font-bold leading-tight line-clamp-2 break-words">{h.name}</span>
-                    {(skip || h.time) && <span className="block text-xs" style={{ color: 'var(--dim)' }}>{skip ? 'Skipped today' : fmtTime(h.time)}</span>}
-                    <span className="week-dots">{Array.from({ length: 7 }, (_, i) => (routine.logs[addDays(today, i - 6)] || []).includes(h.id)).map((hit, i) => <i key={i} style={{ background: hit ? 'var(--gold)' : 'rgba(255,255,255,.14)' }} />)}</span>
+                    {(skip || h.time) && <span className="block text-xs" style={{ color: on ? ink : 'var(--dim)' }}>{skip ? 'Skipped today' : fmtTime(h.time)}</span>}
+                    <span className="week-dots">{Array.from({ length: 7 }, (_, i) => (routine.logs[addDays(today, i - 6)] || []).includes(h.id)).map((hit, i) => <i key={i} style={{ background: hit ? (on ? ink : look.color) : on ? 'rgba(20,17,10,.25)' : 'rgba(255,255,255,.16)' }} />)}</span>
                   </button>
                   <CheckCircle on={on} onClick={() => toggleHabit(h.id, today)} label={`Done today: ${h.name}`} size={30} />
                 </li>

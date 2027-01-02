@@ -17,9 +17,9 @@ export function Sunrise({ light }) {
         <g style={{ transform: `translateY(${(1 - light) * 92}px)`, transition: 'transform .9s cubic-bezier(.2,.9,.3,1)' }}>
           <circle cx="195" cy="172" r="98" fill="#ffd977" opacity=".16" /><circle cx="195" cy="172" r="74" fill="#ffd977" opacity=".26" /><circle cx="195" cy="172" r="54" fill="#ffe08a" />
         </g>
-        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#221d16" />
-        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#17130c" />
-        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#0d0a07" />
+        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#4b2350" />
+        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#33183f" />
+        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#1d1128" />
       </svg>
     </div>
   );
@@ -82,10 +82,10 @@ export function Climb({ percent, stage, gold }) {
   return (
     <div className="climb" role="img" aria-label={`${percent}% of the way up`}>
       <svg viewBox="0 0 390 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <circle cx="322" cy="54" r="30" fill="#ffe08a" opacity=".22" /><circle cx="322" cy="54" r="22" fill="#ffe08a" opacity=".9" />
-        <path d="M150 240L300 96l110 144Z" fill="#17130c" /><path d="M-40 240L196 36l214 204Z" fill="#221d16" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#efe6cf" />
-        <path d={d} fill="none" stroke="#2a2418" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffd35c" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
-        <path d="M196 44V12l26 9-26 9" fill="#E6B34A" stroke="#E6B34A" strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="322" cy="54" r="26" fill="#ffe08a" opacity=".9" />
+        <path d="M150 240L300 96l110 144Z" fill="#1d5c57" /><path d="M-40 240L196 36l214 204Z" fill="#23756a" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#f3fbf4" />
+        <path d={d} fill="none" stroke="#0f3d3a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffd35c" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
+        <path d="M196 44V12l26 9-26 9" fill="#ff6b4a" stroke="#ff6b4a" strokeWidth="3" strokeLinejoin="round" />
         <svg x={x - 25} y={y - 45} width="50" height="50"><Mended stage={stage} gold={gold} mood={percent >= 100 ? 'happy' : 'awake'} /></svg>
       </svg>
     </div>

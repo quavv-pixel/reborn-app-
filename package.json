@@ -53,8 +53,10 @@
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.0.5"
-    }
+      "tar": "8.2.4"
+    },
+    "minimatch": "11.0.33",
+    "glob": "15.0.21"
   },
   "allowScripts": {
     "esbuild@0.25.12": true

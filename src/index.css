@@ -124,6 +124,7 @@ button, summary, [role="button"], [role="switch"] { -webkit-user-select: none; u
 /* Content slides in softly when you switch tabs. */
 @keyframes tabIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 .tab-in { animation: tabIn .22s ease-out; }
+html[data-look] .tab-in { animation: none; }   /* Home touches the top bar: a slide would show a gap between them */
 
 input, select, textarea, button { border-radius: 12px; font-family: inherit; }
 input, select, textarea { color: var(--text); }

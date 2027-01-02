@@ -6,6 +6,7 @@ import { BtnPrimary, Panel, StreakBadge, UndoBar, dimText, inputStyle } from '..
 import { getAnimate, slideIn, slideOut, usePopWhenOn } from '../lib/motion.js';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOOD_LABELS } from '../lib/constants.js';
+import { useDark } from '../lib/mode.js';
 import { lookFor, mixHex } from '../lib/life.js';
 import { Face, HabitIcon } from '../components/art.jsx';
 import TabHero from '../components/TabHero.jsx';
@@ -29,7 +30,7 @@ function fmtTime(hhmm) {
 function TimeField({ value, onChange, label }) {
   return (
     <label className="relative flex items-center gap-1 px-2.5 py-1.5 flex-shrink-0 text-xs font-medium"
-      style={{ background: value ? 'var(--accent-soft)' : '#fff', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
+      style={{ background: value ? 'var(--accent-soft)' : 'var(--panel)', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
       <Bell size={12} />
       <span className="whitespace-nowrap">{value ? fmtTime(value) : 'Time'}</span>
       <input type="time" value={value || ''} onChange={e => onChange(e.target.value)} aria-label={label}
@@ -44,7 +45,7 @@ function TimeField({ value, onChange, label }) {
 function OftenField({ value, onChange, label }) {
   return (
     <label className="relative flex items-center px-2 py-1.5 flex-shrink-0 text-xs font-medium"
-      style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : '#fff', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
+      style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : 'var(--panel)', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
       <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[400px]:inline"> a week</span><span className="min-[400px]:hidden">/wk</span> ▾</> : 'Daily ▾'}</span>
       <select value={value || 0} onChange={e => onChange(Number(e.target.value))} aria-label={label}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
@@ -83,12 +84,17 @@ function WeeklyLine({ p, name }) {
   );
 }
 
+// A habit's row wears its colour: a pastel by day, a deep shade by night.
+const rowColours = (color, done, dark) => (dark
+  ? { background: mixHex(color, done ? 36 : 20, '#1c1642'), '--border': mixHex(color, 50, '#1c1642'), '--dim': '#e2e3f6', '--accent': '#eee6ff' }
+  : { background: mixHex(color, done ? 42 : 24), '--border': mixHex(color, 60), '--dim': '#3d4560' });
+
 // The round tick of a habit: the same coloured ball as on Home.
 function HabitBall({ on, look }) {
   const ball = useRef(null);
   usePopWhenOn(ball, on);
   return (
-    <span ref={ball} aria-hidden="true" className={`ball${on ? ' full' : ''}${on && !getAnimate() ? ' tick-pop' : ''}`} style={{ width: 46, height: 46, background: on ? look.color : '#fff', borderColor: look.color }}>
+    <span ref={ball} aria-hidden="true" className={`ball${on ? ' full' : ''}${on && !getAnimate() ? ' tick-pop' : ''}`} style={{ width: 46, height: 46, background: on ? look.color : 'var(--panel)', borderColor: look.color }}>
       {on ? <Check size={22} strokeWidth={3.2} /> : <HabitIcon name={look.icon} size={21} />}
     </span>
   );
@@ -120,6 +126,7 @@ export default function RoutineTab({ shownUp, runs, startRun, addToRun, endRun, 
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
+  const dark = useDark();
   const doneNow = routine.habits.filter(h => habitsToday.includes(h.id)).length;
   return (
     <div className="tab-page">
@@ -174,7 +181,7 @@ export default function RoutineTab({ shownUp, runs, startRun, addToRun, endRun, 
                           // Every row has the same shape on a phone: tick + name (up to 2 lines)
                           // on top, then streak on the left and Skip / Time / Delete on the right.
                           // Wider screens fit it all on one line.
-                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: mixHex(look.color, done ? 42 : 24), '--border': mixHex(look.color, 60), '--dim': '#3d4560', borderRadius: 20 }}>
+                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ ...rowColours(look.color, done, dark), borderRadius: 20 }}>
                             <div className="flex items-center gap-2 basis-full md:basis-auto md:flex-1 min-w-0">
                             <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <HabitBall on={done} look={look} />
@@ -191,7 +198,7 @@ export default function RoutineTab({ shownUp, runs, startRun, addToRun, endRun, 
                               {!done && !restToday && (
                                 <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
                                   className="text-[12px] px-2.5 flex-shrink-0"
-                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : '#fff', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
+                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : 'var(--panel)', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
                                   {skipped ? 'Skipped' : 'Skip'}
                                 </button>
                               )}

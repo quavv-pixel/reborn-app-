@@ -118,7 +118,7 @@ export function CheckCircle({ on, onClick, label, decorative, size = 26 }) {
   const style = {
     width: size, height: size, borderRadius: 999,
     background: on ? 'var(--accent)' : 'transparent',
-    border: `2px solid ${on ? 'var(--accent)' : '#9aa3b8'}`,
+    border: `2px solid ${on ? 'var(--accent)' : '#8f98b0'}`,
     color: 'var(--on-accent)', fontSize: size >= 26 ? 14 : 12, fontWeight: 800, lineHeight: 1,
   };
   // The pop comes from Motion; if it isn't available, the old CSS pop is the fallback.

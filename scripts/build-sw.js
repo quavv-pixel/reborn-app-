@@ -13,8 +13,9 @@ const assets = readdirSync(`${out}/assets`).map(f => `assets/${f}`);
 const icons = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png'].filter(f => existsSync(`${out}/${f}`));
 // gym-progress/ is the Gym Progress app (a second page of the same build).
 const extraPages = existsSync(`${out}/gym-progress/index.html`) ? ['gym-progress/', 'gym-progress/manifest.json'] : [];
-const files = ['./', 'manifest.json', ...extraPages, ...icons, ...assets];
-const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 10);
+const files = ['./', 'manifest.json', 'mode.js', ...extraPages, ...icons, ...assets];
+const version = createHash('sha256').update(files.join('\n') + readFileSync(`${out}/mode.js`))   // mode.js has no hash in its name
+  .digest('hex').slice(0, 10);
 
 const swPath = `${out}/sw.js`;
 let sw = readFileSync(swPath, 'utf8');

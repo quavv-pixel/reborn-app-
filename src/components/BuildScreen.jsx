@@ -4,15 +4,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Share2 } from 'lucide-react';
 
-const TIER_COLORS = ['#566079', '#9a4b12', '#56617c', '#8a5a00', '#6336bd'];
+const TIER_COLORS = ['var(--dim)', 'var(--bronze)', 'var(--silver)', 'var(--golden)', 'var(--grade-5)'];
 
 // Rating colour and label, like grades on a player card.
 export function grade(v) {
-  if (v >= 90) return { color: '#6336bd', label: 'Elite' };
-  if (v >= 80) return { color: '#1c7a45', label: 'Great' };
-  if (v >= 70) return { color: '#1a68b8', label: 'Good' };
-  if (v >= 60) return { color: '#b5441a', label: 'Okay' };
-  return { color: '#566079', label: 'Building' };
+  if (v >= 90) return { color: 'var(--grade-5)', label: 'Elite' };
+  if (v >= 80) return { color: 'var(--grade-4)', label: 'Great' };
+  if (v >= 70) return { color: 'var(--grade-3)', label: 'Good' };
+  if (v >= 60) return { color: 'var(--grade-2)', label: 'Okay' };
+  return { color: 'var(--grade-1)', label: 'Building' };
 }
 
 // Six-sided chart: how far each point reaches = that stat (0–99).
@@ -43,20 +43,16 @@ function Radar({ stats, size = 220 }) {
 }
 
 function StatTile({ st, open, onTap }) {
-  const g = grade(st.value);
+  const g = grade(st.value), change = !st.change ? '' : st.change > 0 ? `▲${st.change}` : `▼${-st.change}`;
   return (
     <button onClick={onTap} data-testid={`stat-${st.code}`} aria-expanded={open}
-      aria-label={`${st.name} ${st.value}, ${g.label}. Tap for how to raise it`}
+      aria-label={`${st.name} ${st.value} ${change && `${change} `}${g.label}. Tap for how to raise it`}
       className="text-left p-3 w-full"
       style={{ background: open ? 'var(--accent-soft)' : 'var(--field)', border: `1px solid ${open ? g.color : 'var(--border)'}`, borderRadius: 14 }}>
-      <span className="block text-xs font-bold" data-testid="stat-name" style={{ color: 'var(--text)' }}>{st.name}</span>
+      <span className="block text-xs font-bold" data-testid="stat-name" style={{ color: 'var(--text)' }}>{st.name}</span>{' '}
       <div className="flex items-end justify-between gap-1 mt-1">
-        <p className="text-3xl font-black leading-none" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
-        {st.change !== 0 && st.change != null && (
-          <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? 'var(--accent)' : 'var(--danger)' }}>
-            {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
-          </span>
-        )}
+        <p className="text-3xl font-black leading-none" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>{' '}
+        {change && <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? 'var(--accent)' : 'var(--danger)' }}>{change}</span>}
       </div>
       {/* 10-segment meter */}
       <div className="flex gap-[2px] mt-2" aria-hidden="true">
@@ -135,7 +131,7 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="max-w-md mx-auto px-4 py-4 space-y-4">
           {/* Player card */}
-          <section className="p-4" style={{ background: 'linear-gradient(160deg, #ffd9c2, #ffe9b8)', border: '1px solid var(--border)', borderRadius: 20 }}>
+          <section className="p-4" style={{ background: 'var(--warm-card)', border: '1px solid var(--border)', borderRadius: 20 }}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-2xl font-bold truncate">{profile}</p>

@@ -21,7 +21,10 @@
       /* Paint the right background before the app's code loads, so there's
          no white or black flash on open. Matches src/index.css. */
       html, body { background: #FFFFFF; }
+      html[data-mode="dark"], html[data-mode="dark"] body { background: #14142B; }
     </style>
+    <!-- Light or dark, decided before anything is drawn. A file, not inline: see the security policy. -->
+    <script src="%BASE_URL%mode.js"></script>
   </head>
   <body>
     <div id="root"></div>

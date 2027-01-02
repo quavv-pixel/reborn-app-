@@ -22,6 +22,7 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
+import { useDark } from '../lib/mode.js';
 import { useScreenColours } from '../lib/screenColours.js';
 import { reducedMotion, riseIn } from '../lib/motion.js';
 import { bestStreak, daysShownUp, topStreak } from '../lib/progress.js';
@@ -299,7 +300,8 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
   const ready = habits.length > 0 && !showStarters;
   const items = habits.map(h => { const l = lookFor(h.name, routine.habits.indexOf(h)); return { id: h.id, name: h.name, color: l.color, icon: l.icon, on: habitsToday.includes(h.id), skip: skipped.has(h.id), when: h.time ? fmtTime(h.time) : '', counted: counted.includes(h) }; });
   const [cur, setCur] = useRecord(items);
-  const shown = ready ? look : 'balloons', top = lookTop(shown, { light, color: (items[cur] || {}).color || '#ff8a4c' });
+  const dark = useDark();
+  const shown = ready ? look : 'balloons', top = lookTop(shown, { light, color: (items[cur] || {}).color || '#ff8a4c', dark });
   useScreenColours(shown, top);
   const week7 = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((name, i) => ({ name, today: i === todayIdx, ids: routine.logs[addDays(today, i - todayIdx)] || [] }));
   const cobble = () => (

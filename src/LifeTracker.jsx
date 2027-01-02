@@ -16,7 +16,8 @@ import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './p
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { dropHabitTicks, mergeRemindersIntoHabits, putBackHabitTicks, scheduleFromHabits } from './lib/habits.js';
-import { TAB_TOP, useScreenColours } from './lib/screenColours.js';
+import { tabTop, useScreenColours } from './lib/screenColours.js';
+import { useDark } from './lib/mode.js';
 import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
@@ -95,7 +96,8 @@ export default function LifeTracker() {
   // Profile switcher with a password gate. See the verifyPassword comment
   // above for exactly what this does and doesn't protect against.
   const [profile, setProfile] = useState(null);
-  useScreenColours(profile && TAB_TOP[tab] ? tab : null, TAB_TOP[tab]);   // Home sets its own, by look
+  const top = tabTop(tab, useDark());
+  useScreenColours(profile && top ? tab : null, top);   // Home sets its own, by look
   const [profileList, setProfileList] = useState([]);
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');

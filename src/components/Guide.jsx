@@ -118,12 +118,12 @@ function TourPicture({ id }) {
     );
   } else if (id === 'ovr') {
     body = (
-      <div className="w-full p-3" style={{ ...card, background: '#ffffff', borderColor: 'var(--border)', color: 'var(--text)' }}>
+      <div className="w-full p-3" style={{ ...card, background: 'var(--panel)', borderColor: 'var(--border)', color: 'var(--text)' }}>
         <div className="flex justify-center mb-3">
           <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>Score </span>64 ▲</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
-          {[['STR', 58, 'var(--dim)'], ['END', 71, '#1a68b8'], ['DIS', 82, '#1c7a45'], ['WLT', 55, 'var(--dim)'], ['MND', 63, '#b5441a'], ['REC', 60, '#b5441a']].map(([k, v, col]) => (
+          {[['STR', 58, 'var(--dim)'], ['END', 71, 'var(--grade-3)'], ['DIS', 82, 'var(--grade-4)'], ['WLT', 55, 'var(--dim)'], ['MND', 63, 'var(--grade-2)'], ['REC', 60, 'var(--grade-2)']].map(([k, v, col]) => (
             <div key={k} className="text-center py-1.5" style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
               <div className="text-[12px]" style={{ color: 'var(--dim)' }}>{k}</div><div className="text-sm font-bold" style={{ color: col }}>{v}</div>
             </div>

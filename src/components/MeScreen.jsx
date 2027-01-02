@@ -2,13 +2,12 @@
 // top right, or by tapping the character on Home. Nothing you need every day
 // lives only here, which is why it isn't a sixth button at the bottom.
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowLeftRight, ChevronRight, Lock, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ChevronRight, Lock, Settings, ShieldCheck, Trophy } from 'lucide-react';
 import { PAL_NAME, STAGES, healedCracks, nextCrack, nextStage, stageFor } from '../lib/life.js';
 import { Mended } from './Mended.jsx';
 import ShownUpBadge from './ShownUpBadge.jsx';
 import StreakFlame from './StreakFlame.jsx';
 import { dimText, glassCard } from './ui.jsx';
-import { MODES, setMode, useModeChoice } from '../lib/mode.js';
 
 // Your character: name it, and see every form it takes.
 function FriendCard({ shownUp, friend, setFriend }) {
@@ -40,28 +39,6 @@ function FriendCard({ shownUp, friend, setFriend }) {
   );
 }
 
-// Light, dark, or whatever the phone is set to.
-function ModePicker() {
-  const mode = useModeChoice();
-  const keys = e => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const i = (MODES.findIndex(m => m.id === mode) + step + MODES.length) % MODES.length;
-    setMode(MODES[i].id); e.currentTarget.children[i].focus();
-  };
-  return (
-    <section>
-      <h2 id="mode-title" className="text-sm font-semibold mb-2 px-1">Light or dark</h2>
-      <div className="p-3" style={glassCard(20)}>
-        <div className="modes" role="radiogroup" aria-labelledby="mode-title" onKeyDown={keys} data-testid="mode-picker">
-          {MODES.map(m => <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} onClick={() => setMode(m.id)}>{m.name}</button>)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Row({ Icon, label, hint, onClick, testid, value }) {
   return (
     <button type="button" onClick={onClick} data-testid={testid} className="w-full flex items-center gap-3 py-2 text-left" style={{ minHeight: 56, background: 'transparent', color: 'var(--text)', borderRadius: 0 }}>
@@ -73,7 +50,7 @@ function Row({ Icon, label, hint, onClick, testid, value }) {
   );
 }
 
-export default function MeScreen({ profile, shownUp = 0, streak, score, friend = '', setFriend, onClose, onScore, onBackup, onLock, onSwitch }) {
+export default function MeScreen({ profile, shownUp = 0, streak, score, friend = '', setFriend, onClose, onScore, onSettings, onBackup, onLock, onSwitch }) {
   const back = useRef(null);
   useEffect(() => {
     back.current && back.current.focus();
@@ -87,7 +64,8 @@ export default function MeScreen({ profile, shownUp = 0, streak, score, friend =
       <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
         <div className="max-w-md mx-auto flex items-center gap-1">
           <button ref={back} onClick={onClose} aria-label="Close Me" className="flex items-center justify-center -ml-2" style={{ width: 44, height: 44, color: 'var(--text)', background: 'transparent' }}><ArrowLeft size={20} /></button>
-          <h1 className="text-lg font-bold font-display truncate min-w-0">{profile}</h1>
+          <h1 className="text-lg font-bold font-display truncate min-w-0 flex-1">{profile}</h1>
+          <button type="button" onClick={onSettings} data-testid="me-settings" className="flex items-center gap-2 px-4 text-sm font-bold flex-shrink-0" style={{ minHeight: 44, borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Settings size={18} aria-hidden="true" />Settings</button>
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" data-testid="me-scroll" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -103,7 +81,6 @@ export default function MeScreen({ profile, shownUp = 0, streak, score, friend =
               <Row Icon={Trophy} label="Score" hint="See what moves it, and your badges" value={score} onClick={onScore} testid="me-score" />
             </div>
           </section>
-          <ModePicker />
           <section>
             <h2 className={heading}>Your stuff</h2>
             <div className="px-4 py-1" style={glassCard(20)}>

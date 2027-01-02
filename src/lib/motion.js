@@ -10,11 +10,14 @@
 //    every helper checks that first and simply shows the finished state.
 //  - Colors are never touched here; only size, position and numbers.
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { getPref } from './prefs.js';
 
 let animateFn = null;
 let loading = null;
 
-export function reducedMotion() {
+// Asked for on the phone itself, or with "Less movement" in Settings.
+export const reducedMotion = () => phoneWantsCalm() || getPref('calm');
+export function phoneWantsCalm() {
   return typeof window !== 'undefined' && !!window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

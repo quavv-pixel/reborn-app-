@@ -155,6 +155,8 @@ input::placeholder, textarea::placeholder { color: var(--dim); opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* "Less movement" in Settings does the same. */
+html[data-calm] *, html[data-calm] *::before, html[data-calm] *::after { animation: none !important; transition: none !important; }
 
 /* App frame: header, a scrolling middle, and the bottom menu, exactly one screen tall.
    The page itself never scrolls, so iPhone Safari can't leave the menu floating
@@ -365,6 +367,13 @@ html[data-mode="dark"] .look-records .look-head { color: #fff; }
 
 .modes { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--field); }
 .modes button { min-height: 44px; padding: 4px 6px; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.15; color: var(--dim); } .modes button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* Settings */
+.switch { position: relative; flex-shrink: 0; width: 52px; height: 32px; border-radius: 999px; background: var(--dim); transition: background-color .15s; }
+.switch i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 999px; background: #fff; transition: transform .15s; }
+.switch[data-on] { background: var(--good); } .switch[data-on] i { transform: translateX(20px); }
+html[data-mode="dark"] .switch { background: #4a4d78; box-shadow: inset 0 0 0 1.5px #8f93c4; } html[data-mode="dark"] .switch[data-on] { background: var(--good); box-shadow: none; } html[data-mode="dark"] .switch[data-on] i { background: #14142b; }
+.settings-account > * { margin-top: 12px; }
 
 /* The first screen runs edge to edge and fills the phone from the top bar to the menu. */
 .first { display: flex; flex-direction: column; min-height: var(--view, 560px); margin: 0 -16px 12px; } .look:first-child .first, .look:first-child > .scene.small { margin-top: -12px; }

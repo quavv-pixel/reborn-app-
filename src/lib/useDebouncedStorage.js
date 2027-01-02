@@ -8,14 +8,18 @@ export function useDebouncedStorage(delay = 500) {
   const timers = useRef({});
   const pending = useRef({});
 
+  // Write everything still waiting, now. Also used before a profile is renamed or deleted.
+  const flushNow = useRef(() => {
+    const waiting = Object.entries(pending.current);
+    pending.current = {};
+    return Promise.all(waiting.map(([key, value]) => {
+      clearTimeout(timers.current[key]);
+      return window.storage.set(key, JSON.stringify(value)).catch(() => {});
+    }));
+  });
+
   useEffect(() => {
-    const flush = () => {
-      for (const [key, value] of Object.entries(pending.current)) {
-        clearTimeout(timers.current[key]);
-        window.storage.set(key, JSON.stringify(value)).catch(() => {});
-      }
-      pending.current = {};
-    };
+    const flush = flushNow.current;
     const onHidden = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onHidden);
@@ -26,7 +30,7 @@ export function useDebouncedStorage(delay = 500) {
     };
   }, []);
 
-  return (key, value) => {
+  const write = (key, value) => {
     if (timers.current[key]) clearTimeout(timers.current[key]);
     pending.current[key] = value;
     timers.current[key] = setTimeout(() => {
@@ -34,4 +38,6 @@ export function useDebouncedStorage(delay = 500) {
       window.storage.set(key, JSON.stringify(value)).catch(() => {});
     }, delay);
   };
+  write.flush = flushNow.current;
+  return write;
 }

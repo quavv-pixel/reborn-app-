@@ -12,7 +12,9 @@ import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
 import { CRACK_DAYS, PAL_NAME, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
 import { Face, HabitIcon, Sunrise } from '../components/art.jsx';
 import { Mended } from '../components/Mended.jsx';
-import { BalloonTray, HomeLook, LOOKS, LookPicker, lookTop, useRecord } from '../components/HomeLooks.jsx';
+import { BalloonTray, HomeLook, lookTop, useRecord } from '../components/HomeLooks.jsx';
+import HomeOptions from '../components/HomeOptions.jsx';
+import { useHomeHidden, useHomeLook } from '../lib/homePrefs.js';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
@@ -214,27 +216,6 @@ function WelcomeBack({ profile, firstName, routine, today, workoutDays }) {
   );
 }
 
-// Cards people can hide from Home ("Edit Home" at the bottom). The greeting
-// and today's habits always stay. Saved per profile, on this phone.
-const HOME_PARTS = [
-  ['mood', 'Mood'],
-  ['plan', 'My plan row'],
-  ['gym', 'Gym row'],
-  ['money', 'Money row'],
-  ['week', 'Your week'],
-  ['pinned', 'Pinned notes'],
-  ['quote', 'Quote'],
-];
-const hiddenKey = profile => `reborn:home-hidden:${profile}`;
-function loadHidden(profile) {
-  try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
-}
-
-// Which of the four looks this person picked. Saved per profile, on this phone.
-const lookKey = profile => `reborn:home-look:${profile}`;
-function loadLook(profile) {
-  try { const v = localStorage.getItem(lookKey(profile)); return LOOKS.some(l => l.id === v) ? v : 'balloons'; } catch { return 'balloons'; }
-}
 export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
@@ -273,16 +254,9 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
     }
     wasTicked.current = everTicked;
   }, [everTicked, profile]);
-  const [hidden, setHidden] = useState(() => loadHidden(profile));
+  const [hidden] = useHomeHidden(profile), [look] = useHomeLook(profile);
   const [editing, setEditing] = useState(false);
-  const [look, setLookState] = useState(() => loadLook(profile));
-  function setLook(id) { setLookState(id); try { localStorage.setItem(lookKey(profile), id); } catch { /* not important */ } }
   const shows = part => !hidden.includes(part);
-  function togglePart(part) {
-    const next = hidden.includes(part) ? hidden.filter(p => p !== part) : [...hidden, part];
-    setHidden(next);
-    try { localStorage.setItem(hiddenKey(profile), JSON.stringify(next)); } catch { /* not important */ }
-  }
 
   const steps = [
     { label: 'Add your first habit', tab: 'routine', done: routine.habits.length > 0 },
@@ -433,19 +407,7 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
 
       {editing ? (
         <section className="mb-3 p-4" style={glassCard(20)} data-testid="edit-home">
-          <p className="text-sm font-semibold mb-1">Show on Home</p>
-          <p className="text-sm font-semibold mb-2">Your look</p>
-          <LookPicker look={look} setLook={setLook} />
-          <p className="text-xs mt-4 mb-3" style={dimText}>Turn off what you don't use. Your greeting and habits always stay.</p>
-          <div className="flex flex-wrap gap-2">
-            {HOME_PARTS.map(([part, label]) => (
-              <button key={part} type="button" onClick={() => togglePart(part)} aria-pressed={shows(part)}
-                className="text-sm px-3 py-1.5"
-                style={{ borderRadius: 999, border: `1px solid ${shows(part) ? 'var(--accent)' : 'var(--border)'}`, background: shows(part) ? 'var(--accent-soft)' : 'transparent', color: shows(part) ? 'var(--accent)' : 'var(--dim)' }}>
-                {shows(part) ? '✓ ' : ''}{label}
-              </button>
-            ))}
-          </div>
+          <HomeOptions profile={profile} />
           <button type="button" onClick={() => setEditing(false)} className="mt-3 text-sm font-semibold px-4 py-2"
             style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12 }}>Done</button>
         </section>

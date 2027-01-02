@@ -21,6 +21,7 @@ import { useDark } from './lib/mode.js';
 import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
+import { applyCalm, dropProfilePrefs, getPref, moveProfilePrefs, setPref } from './lib/prefs.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
 import { repairBudget, repairGym, repairNotes, repairRoutine } from './lib/repair.js';
 import { findInBook } from './lib/gymBook.js';
@@ -37,6 +38,7 @@ const GymTab = lazy(() => import('./tabs/GymTab.jsx'));
 const RoutineTab = lazy(() => import('./tabs/RoutineTab.jsx'));
 const BuildScreen = lazy(() => import('./components/BuildScreen.jsx'));
 const MeScreen = lazy(() => import('./components/MeScreen.jsx'));
+const SettingsScreen = lazy(() => import('./components/SettingsScreen.jsx'));
 const Guide = lazy(() => import('./components/Guide.jsx'));
 const PlanScreen = lazy(() => import('./components/PlanScreen.jsx'));
 const BudgetTab = lazy(() => import('./tabs/BudgetTab.jsx'));
@@ -62,6 +64,8 @@ function markWeeklyCheered(key) {
     localStorage.setItem(CHEER_KEY, JSON.stringify([...list, key].slice(-200)));
   } catch { /* storage full or blocked: worst case it cheers again */ }
 }
+
+applyCalm();
 
 export default function LifeTracker() {
   const [tab, setTab] = useState('home');
@@ -250,47 +254,75 @@ export default function LifeTracker() {
       return next;
     });
   }
-  async function confirmRenameProfile() {
-    const entry = profileList.find(p => p.name === pickerTarget);
-    if (!entry) return;
-    const trimmed = newProfileName.trim();
-    if (!trimmed) { setPickerError('Enter a new name.'); return; }
+  // Rename, new password and delete work from the "Who's this?" screen and from
+  // Settings. Each returns what went wrong in plain words, or '' when it worked.
+  async function renameProfile(name, newName, password) {
+    const entry = profileList.find(p => p.name === name), trimmed = newName.trim();
+    if (!entry) return 'That profile isn’t here any more.';
+    if (!trimmed) return 'Enter a new name.';
     // Storage keys look like p:<name>:<key>, so a ":" in a name could make one
     // profile's delete or rename touch another profile's data.
-    if (trimmed.includes(':')) { setPickerError('Names can’t contain “:”.'); return; }
-    if (trimmed !== entry.name && profileList.some(p => p.name === trimmed)) { setPickerError('That name is taken.'); return; }
-    if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    if (trimmed !== entry.name) {
-      // Move every stored key from the old namespace to the new one, raw, so
-      // the data survives the rename byte-for-byte.
-      const oldPrefix = `p:${entry.name}:`;
-      const { keys } = await window.storage.list(oldPrefix);
-      for (const k of keys) {
-        const item = await window.storage.get(k);
-        if (item && item.value !== undefined && item.value !== null) {
-          await window.storage.set(`p:${trimmed}:${k.slice(oldPrefix.length)}`, item.value);
-        }
-        await window.storage.delete(k);
+    if (trimmed.includes(':')) return 'Names can’t contain “:”.';
+    if (trimmed !== name && profileList.some(p => p.name === trimmed)) return 'That name is taken.';
+    if (!(await passwordMatches(entry, password))) return 'Wrong password.';
+    if (trimmed === name) return '';
+    await writeDebounced.flush();
+    // Move every stored key from the old namespace to the new one, raw, so
+    // the data survives the rename byte-for-byte.
+    const oldPrefix = `p:${name}:`;
+    const { keys } = await window.storage.list(oldPrefix);
+    for (const k of keys) {
+      const item = await window.storage.get(k);
+      if (item && item.value !== undefined && item.value !== null) {
+        await window.storage.set(`p:${trimmed}:${k.slice(oldPrefix.length)}`, item.value);
       }
-      const next = profileList.map(p => (p.name === entry.name ? { ...p, name: trimmed } : p));
-      setProfileList(next);
-      saveProfileList(next);
+      await window.storage.delete(k);
     }
-    setPickerMode('list');
-    setPickerError('');
+    moveProfilePrefs(name, trimmed);
+    const next = profileList.map(p => (p.name === name ? { ...p, name: trimmed } : p));
+    setProfileList(next);
+    await saveProfileList(next);
+    if (profile === name) {
+      await window.storage.set('device:last-profile', JSON.stringify(trimmed));
+      setProfile(trimmed);
+      celebrate(`Nice to meet you, ${trimmed.split(' ')[0]}.`);
+    }
+    return '';
+  }
+  async function changePassword(name, password, newPassword) {
+    const entry = profileList.find(p => p.name === name);
+    if (!entry) return 'That profile isn’t here any more.';
+    if (!(await passwordMatches(entry, password))) return 'Wrong password.';
+    const made = newPassword ? await makePassword(newPassword) : null;
+    if (made === null) return newPassword ? NO_CRYPTO_MESSAGE : 'Type a new password.';
+    const next = profileList.map(p => (p.name === name ? { ...p, ...made } : p));
+    setProfileList(next);
+    await saveProfileList(next);
+    return '';
+  }
+  async function deleteProfile(name, password) {
+    const entry = profileList.find(p => p.name === name);
+    if (!entry) return 'That profile isn’t here any more.';
+    if (!(await passwordMatches(entry, password))) return 'Wrong password.';
+    await writeDebounced.flush();   // nothing may be written back after the delete
+    const { keys } = await window.storage.list(`p:${name}:`);
+    for (const k of keys) await window.storage.delete(k);
+    dropProfilePrefs(name);
+    const next = profileList.filter(p => p.name !== name);
+    setProfileList(next);
+    await saveProfileList(next);
+    window.storage.delete('device:last-profile').catch(() => {});
+    return '';
+  }
+  async function confirmRenameProfile() {
+    const problem = await renameProfile(pickerTarget, newProfileName, pickerPassword);
+    setPickerError(problem);
+    if (!problem) setPickerMode('list');
   }
   async function confirmDeleteProfile() {
-    const entry = profileList.find(p => p.name === pickerTarget);
-    if (!entry) return;
-    if (!(await passwordMatches(entry, pickerPassword))) { setPickerError('Wrong password.'); return; }
-    const { keys } = await window.storage.list(`p:${entry.name}:`);
-    for (const k of keys) await window.storage.delete(k);
-    const next = profileList.filter(p => p.name !== entry.name);
-    setProfileList(next);
-    saveProfileList(next);
-    window.storage.delete('device:last-profile').catch(() => {});
-    setPickerMode('list');
-    setPickerError('');
+    const problem = await deleteProfile(pickerTarget, pickerPassword);
+    setPickerError(problem);
+    if (!problem) setPickerMode('list');
   }
 
   // Backup / transfer. Browser storage is per-website, so a profile created on
@@ -408,6 +440,7 @@ export default function LifeTracker() {
   // Cheer-up toast shown for 5s after logging today's vibe.
   const [cheer, setCheer] = useState(null);
   const [showBuild, setShowBuild] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showMe, setShowMe] = useState(false);   // the Me page behind the round letter
   // Beginner guide: which one-time tips this profile has hidden, whether it
   // has seen the welcome tour, and which guide view is open ('tour' | 'help').
@@ -461,7 +494,7 @@ export default function LifeTracker() {
   // In the App Store / Google Play app the phone itself shows reminders
   // (native/reminders.js), even with Trackrise closed.
   const [notifsEnabled, setNotifsEnabled] = useState(
-    !isNativeApp && typeof Notification !== 'undefined' && Notification.permission === 'granted'
+    !isNativeApp && typeof Notification !== 'undefined' && Notification.permission === 'granted' && getPref('webReminders')
   );
   const nativeReminders = () => import('./native/reminders.js');
   useEffect(() => {
@@ -519,12 +552,14 @@ export default function LifeTracker() {
     if (typeof Notification === 'undefined') { celebrate('🔕 This browser can’t show reminders. Try adding Trackrise to your Home Screen.'); return; }
     if (Notification.permission === 'granted') {
       setNotifsEnabled(!notifsEnabled); // toggle app-level on/off; browser permission stays granted
+      setPref('webReminders', !notifsEnabled);   // or they'd switch themselves back on next time
       say(!notifsEnabled);
       return;
     }
     if (Notification.permission === 'denied') { celebrate(blocked); return; }
     const perm = await Notification.requestPermission();
     setNotifsEnabled(perm === 'granted');
+    if (perm === 'granted') setPref('webReminders', true);
     if (perm === 'granted') say(true); else celebrate(blocked);
   }
 
@@ -1397,9 +1432,27 @@ export default function LifeTracker() {
             friend={routine.friend || ''} setFriend={friend => updateRoutine({ ...routine, friend })}
             onClose={() => { setShowMe(false); const b = document.querySelector('[data-testid=avatar-menu]'); if (b) b.focus(); }}
             onScore={() => { setShowMe(false); setShowBuild(true); }}
+            onSettings={() => { setShowMe(false); setShowSettings(true); }}
             onBackup={() => { setShowMe(false); setShowBackup(true); }}
             onLock={() => { const me = profile; setShowMe(false); clearDrafts(); setProfile(null); openUnlock(me); window.storage.delete('device:last-profile').catch(() => {}); }}
             onSwitch={() => { setShowMe(false); clearDrafts(); setTab('home'); setProfile(null); setPickerMode('list'); window.storage.delete('device:last-profile').catch(() => {}); }} />
+        </Suspense>
+      )}
+      {showSettings && (
+        <Suspense fallback={null}>
+          <SettingsScreen profile={profile} onClose={() => { setShowSettings(false); setShowMe(true); }}
+            remindersOn={notifsEnabled} remindersWhenClosed={realPushArmed || isNativeApp} onReminders={toggleNotifications}
+            timedHabits={routine.habits.filter(h => h.time).length} onSetTimes={() => { setShowSettings(false); setTab('routine'); }}
+            restSeconds={restSeconds} onRest={pickRestLength} onBackup={() => setShowBackup(true)}
+            onRename={({ name, password }) => renameProfile(profile, name, password)}
+            onPassword={async ({ password, next }) => { const problem = await changePassword(profile, password, next); if (!problem) celebrate('🔑 Password changed.'); return problem; }}
+            onDelete={async ({ password }) => {
+              const problem = await deleteProfile(profile, password);
+              if (!problem) { setShowSettings(false); clearDrafts(); setTab('home'); setPickerMode('list'); setProfile(null); }
+              return problem;
+            }}
+            onGuide={() => { setShowSettings(false); setShowGuide('help'); }}
+            onTips={() => updateGuideSeen({ ...guideSeen, tips: {} })} />
         </Suspense>
       )}
       {showBuild && (

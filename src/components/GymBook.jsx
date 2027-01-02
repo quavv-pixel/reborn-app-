@@ -1,5 +1,6 @@
 // The Gym book: a searchable, illustrated guide to 302 exercises. Tap one to
 // see it move (three frames on a loop) and log it straight into "Log a set".
+import { reducedMotion } from '../lib/motion.js';
 import { useEffect, useMemo, useState } from 'react';
 import { MUSCLE_GROUPS, MONO, RADIUS_SM } from '../lib/constants.js';
 import { ATTRIBUTION, TYPE_LABEL, frameUrl, loadCatalog, normName, searchBook } from '../lib/gymBook.js';
@@ -17,11 +18,6 @@ export function useGymBook() {
   return { catalog, error };
 }
 
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 // One exercise drawing. The SVGs are white shapes on transparent, so they're
 // used as a mask and filled with the theme's text color: dark ink in light
 // mode, light ink in dark mode. `animate` steps 1 → 2 → 3 → 2 → 1 …
@@ -29,11 +25,11 @@ export function ExerciseFigure({ slug, size = 160, animate = false, frame = 1, l
   const [step, setStep] = useState(0);
   const loop = [1, 2, 3, 2];
   useEffect(() => {
-    if (!animate || prefersReducedMotion()) return undefined;
+    if (!animate || reducedMotion()) return undefined;
     const t = setInterval(() => setStep(s => (s + 1) % loop.length), 650);
     return () => clearInterval(t);
   }, [animate, slug]);
-  const n = animate && !prefersReducedMotion() ? loop[step] : frame;
+  const n = animate && !reducedMotion() ? loop[step] : frame;
   const url = `url("${frameUrl(slug, n)}")`;
   return (
     <div role="img" aria-label={label || slug} style={{

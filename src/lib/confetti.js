@@ -1,6 +1,9 @@
 // A small confetti burst for wins (all of today's habits done, a goal hit).
 // Plain DOM + the Web Animations API: no library, nothing to download.
-// Does nothing for people who asked their phone for less motion.
+// Does nothing when confetti is off in Settings, or for people who want less motion.
+import { reducedMotion } from './motion.js';
+import { getPref } from './prefs.js';
+
 const COLORS = ['#A79DDB', '#D98FA3', '#E0A27F', '#E8CF8A', '#86C0A1', '#8DB6D2'];
 // Black & gold bursts for the big milestones (gold shades with a little silver).
 const GOLD = ['#ff8a4c', '#f472a6', '#a78bfa', '#4fb8e8', '#56c98d', '#f3c13a'];
@@ -8,7 +11,7 @@ const GOLD = ['#ff8a4c', '#f472a6', '#a78bfa', '#4fb8e8', '#56c98d', '#f3c13a'];
 export function celebrate({ count = 45, originY = 0.35, gold = false, zIndex = 60 } = {}) {
   const palette = gold ? GOLD : COLORS;
   if (typeof document === 'undefined' || !document.body || !document.body.animate) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (reducedMotion() || !getPref('confetti')) return;
   const layer = document.createElement('div');
   layer.setAttribute('aria-hidden', 'true');
   layer.dataset.confetti = '';

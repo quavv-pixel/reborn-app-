@@ -54,7 +54,7 @@ try {
   await page.getByRole('button', { name: 'Got it' }).click({ timeout: 1500 }).catch(() => {});
 
   console.log('\n--- Daily habit: 30-day calendar ---');
-  const histBtn = page.getByRole('button', { name: 'History: Read' });
+  const histBtn = page.getByRole('button', { name: 'Past days: Read' });
   check('each habit row has a "History" button', await histBtn.isVisible());
   const box = await histBtn.boundingBox();
   check('the History button is a 44px tap target', box && box.width >= 44 && box.height >= 44);
@@ -103,7 +103,7 @@ try {
   check('the close button closes it', await sheet.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false));
 
   console.log('\n--- Renaming a habit from its own screen ---');
-  await page.getByRole('button', { name: 'History: Read' }).click();
+  await page.getByRole('button', { name: 'Past days: Read' }).click();
   await sheet.waitFor();
   const streakBefore = await sheet.getByTestId('history-summary').innerText();
   await page.getByTestId('rename-habit').click();
@@ -123,10 +123,10 @@ try {
   await page.waitForTimeout(600);
   const afterReload = await page.locator('main').innerText();
   check('the new name is still there after closing and opening the app', afterReload.includes('Read 10 pages'));
-  check('the day squares are still filled in', (await page.getByRole('button', { name: /History: Read 10 pages/ }).count()) === 1);
+  check('the day squares are still filled in', (await page.getByRole('button', { name: /Past days: Read 10 pages/ }).count()) === 1);
 
   console.log('\n--- Weekly-target habit: one row per week ---');
-  await page.getByRole('button', { name: 'History: Gym' }).click();
+  await page.getByRole('button', { name: 'Past days: Gym' }).click();
   const weeks = sheet.getByTestId('history-week');
   check('a weekly habit shows 5 week rows', (await weeks.count()) === 5);
   check('each row has 7 day squares', (await weeks.first().getByTestId('history-day').count()) === 7);

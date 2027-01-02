@@ -11,6 +11,8 @@ export const HabitIcon = ({ name, size = 24 }) => { const I = ICON[name]; return
 // `big` is Home's tall scene: a larger sun that climbs the whole sky.
 // SKY_TOPS are the top colours of .sky0 to .sky4 in index.css: the top bar wears the same one.
 export const SKY_TOPS = ['#241a4d', '#4a2a78', '#7a3b8f', '#a8407a', '#1a68b8'];
+const NIGHT_TOPS = ['#14103a', '#27185a', '#43215f', '#5c2668', '#16307a'];   // the same skies in dark mode
+export const skyTop = (light, dark) => (dark ? NIGHT_TOPS : SKY_TOPS)[skyStep(light)];
 export const skyStep = light => (light >= 1 ? 4 : light >= 0.75 ? 3 : light >= 0.5 ? 2 : light > 0 ? 1 : 0);
 export function Sunrise({ light, lift = 0, big = false }) {
   const step = skyStep(light);
@@ -19,7 +21,7 @@ export function Sunrise({ light, lift = 0, big = false }) {
       {[0, 1, 2, 3, 4].map(i => <div key={i} className={`sky sky${i}`} style={{ opacity: i <= step ? 1 : 0 }} />)}
       {big && <div className="big-sun" style={{ top: `${44 + (1 - light) * 46}%` }} />}
       <svg viewBox="0 0 390 330">
-        <g fill="#fff" style={{ opacity: 1 - light, transition: 'opacity .8s' }}>{[[30, 40], [86, 118], [142, 34], [208, 92], [262, 28], [318, 104], [362, 54], [54, 168], [340, 160]].map(([x, y], i) => <circle key={i} className="star" style={{ animationDelay: `${i * 0.4}s` }} cx={x} cy={y} r={i % 3 ? 1.4 : 2.2} />)}</g>
+        <g fill="#fff" className="stars" style={{ opacity: 1 - light, transition: 'opacity .8s' }}>{[[30, 40], [86, 118], [142, 34], [208, 92], [262, 28], [318, 104], [362, 54], [54, 168], [340, 160]].map(([x, y], i) => <circle key={i} className="star" style={{ animationDelay: `${i * 0.4}s` }} cx={x} cy={y} r={i % 3 ? 1.4 : 2.2} />)}</g>
         {!big && <g style={{ transform: `translateY(${(1 - light) * 92}px)`, transition: 'transform .9s cubic-bezier(.2,.9,.3,1)' }}>
           <circle cx="195" cy="172" r="98" fill="#ffd977" opacity=".16" /><circle cx="195" cy="172" r="74" fill="#ffd977" opacity=".26" /><circle cx="195" cy="172" r="54" fill="#ffe08a" />
         </g>}
@@ -53,7 +55,7 @@ export function Balloons({ items, spots }) {
 
 const Muscle = ({ level = 0, children }) => <g className={`muscle m${Math.min(3, level)}`}>{children}</g>;
 const lvl = n => (!n ? 0 : n < 3 ? 1 : n < 7 ? 2 : 3);
-const Frame = () => <g fill="#3a3450"><circle cx="50" cy="16" r="12" /><rect x="44" y="26" width="12" height="10" /><circle cx="17" cy="103" r="5" /><circle cx="83" cy="103" r="5" /><path d="M31 38h38l-3 60H34Z" /><rect x="34" y="188" width="12" height="7" rx="3" /><rect x="54" y="188" width="12" height="7" rx="3" /></g>;
+const Frame = () => <g style={{ fill: 'var(--body)' }}><circle cx="50" cy="16" r="12" /><rect x="44" y="26" width="12" height="10" /><circle cx="17" cy="103" r="5" /><circle cx="83" cy="103" r="5" /><path d="M31 38h38l-3 60H34Z" /><rect x="34" y="188" width="12" height="7" rx="3" /><rect x="54" y="188" width="12" height="7" rx="3" /></g>;
 const Pair = ({ d }) => <><path d={d} /><path d={d} transform="translate(100 0) scale(-1 1)" /></>;
 
 export function BodyMap({ work }) {
@@ -108,9 +110,9 @@ export function Climb({ percent, stage, gold }) {
   return (
     <div className="climb" role="img" aria-label={`${percent}% of the way up`}>
       <svg viewBox="0 0 390 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <circle cx="322" cy="54" r="26" fill="#ffe08a" opacity=".9" />
-        <path d="M150 240L300 96l110 144Z" fill="#1d5c57" /><path d="M-40 240L196 36l214 204Z" fill="#23756a" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#f3fbf4" />
-        <path d={d} fill="none" stroke="#0f3d3a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffd35c" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
+        <circle cx="322" cy="62" r="48" className="sun" fill="#ffe27a" opacity=".3" /><circle cx="322" cy="62" r="30" className="sun" fill="#ffe27a" />
+        <path d="M150 240L300 96l110 144Z" className="far" fill="#2c9a70" /><path d="M-40 240L196 36l214 204Z" className="hill" fill="#3dbb86" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#ffffff" />
+        <path d={d} className="path" fill="none" stroke="#1b6e4f" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
         <path d="M196 44V12l26 9-26 9" fill="#ff6b4a" stroke="#ff6b4a" strokeWidth="3" strokeLinejoin="round" />
         <svg x={x - 25} y={y - 45} width="50" height="50"><Mended stage={stage} gold={gold} mood={percent >= 100 ? 'happy' : 'awake'} /></svg>
       </svg>

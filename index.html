@@ -6,12 +6,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- "default" = solid bar with dark or light text chosen by the phone, so the
          clock/battery stay readable in both light and dark mode. -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Trackrise" />
     <!-- Lets native controls (date pickers, scrollbars) follow light/dark too. -->
     <meta name="color-scheme" content="light dark" />
     <!-- Browser/status bar color: one for light mode, one for dark mode. -->
-    <meta name="theme-color" content="#0A0A0C" />
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="manifest" href="%BASE_URL%manifest.json" />
     <!-- Home-screen icon on iPhone/iPad (iOS ignores the manifest icons) and the browser-tab icon. -->
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
@@ -20,8 +20,11 @@
     <style>
       /* Paint the right background before the app's code loads, so there's
          no white or black flash on open. Matches src/index.css. */
-      html, body { background: #0A0A0C; }
+      html, body { background: #FFFFFF; }
+      html[data-mode="dark"], html[data-mode="dark"] body { background: #14142B; }
     </style>
+    <!-- Light or dark, decided before anything is drawn. A file, not inline: see the security policy. -->
+    <script src="%BASE_URL%mode.js"></script>
   </head>
   <body>
     <div id="root"></div>

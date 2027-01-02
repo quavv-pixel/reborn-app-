@@ -1,8 +1,7 @@
 // Shareable cards: the player card ("Alex · Powerhouse · OVR 67 · Day 30 of Winter
 // Arc") and the challenge invite ("Start Winter Arc with me"), painted on a
 // canvas so they can be shared as a real picture. No library, nothing to
-// download. Colors are read from the theme (the CSS variables in index.css), so
-// the card always matches the app. The picture IS the preview: what you see in
+// download. The picture IS the preview: what you see in
 // the share sheet is exactly what gets sent.
 import { ICON_PATHS, archetypeIcon } from './archetypeIcons.js';
 import { TRACK } from './logoMark.js';
@@ -13,18 +12,12 @@ export const CHALLENGE_SIZE = { w: 1200, h: 630 };    // 1.91:1, the shape of a 
 
 // ---- painting (needs a browser) ---------------------------------------------
 
-const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const fade = color => (/^rgba\(/.test(color) ? color.replace(/[\d.]+\)$/, '0)') : 'rgba(0,0,0,0)');
-
-function theme() {
-  return {
-    bg: css('--bg') || '#0A0A0C', panel: css('--panel') || '#151517', field: css('--field') || '#212125', border: css('--border') || '#2B2B31',
-    text: css('--text') || '#F2F2F5', dim: css('--dim') || '#A6A8B0', gold: css('--gold') || '#E0B45C',
-    goldLight: css('--gold-light') || '#F6DD92', goldDeep: css('--gold-deep') || '#9C7428', goldSoft: css('--gold-soft') || '#2A2418',
-    glow: css('--glow') || 'rgba(212,168,75,.4)', glowSoft: css('--glow-soft') || 'rgba(212,168,75,.16)', glowStrong: css('--glow-strong') || 'rgba(212,168,75,.55)',
-    onAccent: css('--on-accent') || '#121214', ink: css('--brand-ink') || '#E2C27A',
-  };
-}
+// The same bright colours whichever tab you share from.
+const theme = () => ({
+  panel: '#ffffff', field: '#f0f2f7', border: '#dce0ea', text: '#1d2233', dim: '#566079',
+  gold: '#b5341a', goldLight: '#ff7a3d', goldDeep: '#c93a1c', goldSoft: '#ffeae1', ink: '#b5341a',
+  glow: 'rgba(226,85,47,.22)',
+});
 
 // Make sure the two app fonts are ready before painting (otherwise the card falls back to Arial).
 async function loadFonts() {
@@ -50,12 +43,6 @@ const goldGradient = (ctx, c, x0, y0, x1, y1) => {
   g.addColorStop(0, c.goldLight); g.addColorStop(0.5, c.gold); g.addColorStop(1, c.goldDeep);
   return g;
 };
-const metalGradient = (ctx, c, x0, x1) => {          // silver flowing into gold, like the wordmark
-  const g = ctx.createLinearGradient(x0, 0, x1, 0);
-  g.addColorStop(0, c.text); g.addColorStop(0.45, c.dim); g.addColorStop(0.72, c.goldLight); g.addColorStop(1, c.gold);
-  return g;
-};
-
 // Draw text with space between letters (canvas letterSpacing is not on every phone yet).
 function spaced(ctx, text, cx, y, spacing) {
   const chars = [...text];
@@ -86,12 +73,16 @@ function icon(ctx, name, cx, cy, size, color) {
   ctx.restore();
 }
 
-// The mark (the gold track), from the same drawing as the app icon.
-function logoMark(ctx, c, x, y, size) {
+// The app icon: the gold track on its dark tile.
+function logoMark(ctx, x, y, size) {
   const s = size / 100;
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
-  ctx.lineCap = 'round'; ctx.strokeStyle = goldGradient(ctx, c, 0, 0, 100, 100);
+  roundRect(ctx, 0, 0, 100, 100, 24); ctx.fillStyle = '#121214'; ctx.fill();
+  const g = ctx.createLinearGradient(0, 0, 100, 100);
+  g.addColorStop(0, '#F6DD92'); g.addColorStop(0.5, '#E0B45C'); g.addColorStop(1, '#9C7428');
+  ctx.translate(14, 14); ctx.scale(0.72, 0.72);
+  ctx.lineCap = 'round'; ctx.strokeStyle = g;
   for (const { d, w } of TRACK) { ctx.lineWidth = w; ctx.stroke(new Path2D(d)); }
   ctx.restore();
 }
@@ -103,28 +94,28 @@ function wordmark(ctx, c, cx, cy, markSize, textPx, { left = false } = {}) {
   ctx.textAlign = 'left';
   const textW = [...word].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + spacing * (word.length - 1);
   const total = markSize + gap + textW, x0 = left ? cx : cx - total / 2;
-  logoMark(ctx, c, x0, cy - markSize / 2, markSize);
-  ctx.fillStyle = metalGradient(ctx, c, x0 + markSize + gap, x0 + total);
+  logoMark(ctx, x0, cy - markSize / 2, markSize);
+  ctx.fillStyle = c.text;
   ctx.textBaseline = 'middle';
   spaced(ctx, word, x0 + markSize + gap, cy + 2, spacing);
   ctx.restore();
 }
 
-// Background shared by both cards: black, a gold glow, and a gold frame.
-function frame(ctx, c, W, H, glowAt) {
-  ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
-  const r = ctx.createRadialGradient(W / 2, glowAt, 0, W / 2, glowAt, Math.max(W, H) * 0.7);
-  r.addColorStop(0, c.glowStrong); r.addColorStop(0.5, c.glowSoft); r.addColorStop(1, fade(c.glow));
-  ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
-  const m = Math.round(Math.min(W, H) * 0.033);
-  roundRect(ctx, m, m, W - 2 * m, H - 2 * m, 56);
-  const body = ctx.createLinearGradient(0, 0, 0, H);
-  body.addColorStop(0, c.panel); body.addColorStop(1, c.bg);
-  ctx.globalAlpha = 0.82; ctx.fillStyle = body; ctx.fill(); ctx.globalAlpha = 1;
+// Background shared by both cards: a bright sky with balloons, and a white card on it.
+function frame(ctx, c, W, H) {
+  const sky = ctx.createLinearGradient(0, 0, W, H);
+  sky.addColorStop(0, '#ff8a4c'); sky.addColorStop(0.5, '#f58bb6'); sky.addColorStop(1, '#8f6bea');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  const m = Math.round(Math.min(W, H) * 0.05);
   ctx.save();
-  ctx.shadowColor = c.glow; ctx.shadowBlur = 36;
-  ctx.strokeStyle = goldGradient(ctx, c, 0, 0, W, H); ctx.lineWidth = 7;
-  roundRect(ctx, m, m, W - 2 * m, H - 2 * m, 56); ctx.stroke();
+  ctx.shadowColor = 'rgba(60,20,60,.3)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+  roundRect(ctx, m, m, W - 2 * m, H - 2 * m, 56); ctx.fillStyle = c.panel; ctx.fill();
+  ctx.restore();
+  // balloons tucked into two corners of the card
+  ctx.save();
+  roundRect(ctx, m, m, W - 2 * m, H - 2 * m, 56); ctx.clip();
+  const balls = [['#4fb8e8', m + 20, m + 90, 78], ['#f3c13a', m + 112, m + 24, 60], ['#56c98d', W - m - 24, m + 84, 84], ['#a78bfa', W - m - 124, m + 18, 58]];
+  for (const [color, x, y, r] of H > W ? balls : balls.slice(2)) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 
@@ -139,7 +130,7 @@ export async function drawPlayerCard(canvas, d) {
   await loadFonts();
   const { w: W, h: H } = PLAYER_SIZE;
   const ctx = setup(canvas, PLAYER_SIZE), c = theme();
-  frame(ctx, c, W, H, 560);
+  frame(ctx, c, W, H);
   ctx.textAlign = 'center';
 
   wordmark(ctx, c, W / 2, 138, 74, 50);
@@ -152,16 +143,15 @@ export async function drawPlayerCard(canvas, d) {
   ctx.restore();
   ctx.strokeStyle = goldGradient(ctx, c, W / 2 - 92, cy - 92, W / 2 + 92, cy + 92); ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(W / 2, cy, 92, 0, Math.PI * 2); ctx.stroke();
-  icon(ctx, archetypeIcon(d.archetype), W / 2, cy, 104, c.goldLight);
+  icon(ctx, archetypeIcon(d.archetype), W / 2, cy, 104, c.gold);
 
-  // Title (silver into gold) and the line under it. Private by default: with no
+  // Title and the line under it. Private by default: with no
   // name on the card the archetype is the title ("Scholar"), and the line says what this is.
   const title = d.name || d.archetype;
   const nameTpl = DISPLAY(800);
   const px = fit(ctx, nameTpl, title, 820, 104, 44);
   ctx.font = font(nameTpl, px);
-  const nw = ctx.measureText(title).width;
-  ctx.fillStyle = metalGradient(ctx, c, W / 2 - nw / 2, W / 2 + nw / 2);
+  ctx.fillStyle = c.text;
   ctx.fillText(title, W / 2, 500);
   ctx.font = font(BODY(800), 36); ctx.fillStyle = c.gold;
   spaced(ctx, (d.name ? d.archetype : 'Real-Life Build').toUpperCase(), W / 2, 560, 9);
@@ -169,7 +159,7 @@ export async function drawPlayerCard(canvas, d) {
   // The big OVR
   ctx.save();
   ctx.font = font(DISPLAY(900), 340);
-  ctx.shadowColor = c.glowStrong; ctx.shadowBlur = 60;
+  ctx.shadowColor = c.glow; ctx.shadowBlur = 40;
   ctx.fillStyle = goldGradient(ctx, c, 0, 580, 0, 860);
   ctx.fillText(String(d.ovr), W / 2, 850);
   ctx.restore();
@@ -206,7 +196,7 @@ export async function drawChallengeCard(canvas, d) {
   await loadFonts();
   const { w: W, h: H } = CHALLENGE_SIZE;
   const ctx = setup(canvas, CHALLENGE_SIZE), c = theme();
-  frame(ctx, c, W, H, 330);
+  frame(ctx, c, W, H);
   ctx.textAlign = 'left';
 
   // Left: the invite
@@ -230,7 +220,7 @@ export async function drawChallengeCard(canvas, d) {
   ctx.textAlign = 'center';
   ctx.save();
   ctx.font = font(DISPLAY(900), d.days >= 100 ? 190 : 230);
-  ctx.shadowColor = c.glowStrong; ctx.shadowBlur = 50;
+  ctx.shadowColor = c.glow; ctx.shadowBlur = 40;
   ctx.fillStyle = goldGradient(ctx, c, 0, 190, 0, 420);
   ctx.fillText(String(d.days), cx, 380);
   ctx.restore();

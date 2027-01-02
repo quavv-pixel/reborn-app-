@@ -36,7 +36,7 @@ await page.waitForTimeout(400);
 // controls than a used one, so an empty-app pass proves very little.
 await page.evaluate(d => {
   const all = JSON.parse(localStorage.getItem('ops-log:__all__') || '{}');
-  for (const [k, v] of Object.entries(d)) all[k] = v;
+  for (const [k, v] of Object.entries(d)) all[k] = JSON.stringify(v);   // the app stores each record as text
   localStorage.setItem('ops-log:__all__', JSON.stringify(all));
 }, sampleData('Alex'));
 await page.reload();
@@ -44,6 +44,7 @@ await page.waitForTimeout(1500);
 const tour = page.getByTestId('guide-tour');
 if (await tour.count()) { await page.getByRole('button', { name: 'Skip' }).click(); await page.waitForTimeout(400); }
 
+check('the sample data really loaded (an empty app proves little)', /2\/4 habits/.test(await page.getByText(/habits done today$/).innerText()));
 console.log('--- WCAG 2.1 A and AA, every tab ---');
 for (const tab of ['Home', 'Gym', 'Routine', 'Budget', 'Notes']) {
   if (tab !== 'Home') {

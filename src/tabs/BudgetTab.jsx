@@ -17,8 +17,8 @@ import { Climb } from '../components/art.jsx';
 const field = 'text-sm px-3 py-2.5 focus:outline-none';
 const QUICK = [10, 25, 50, 100];
 const shortDate = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-// Plan lines get shades of the theme colour; the savings line is always solid.
-const shade = i => [0.8, 0.6, 0.45, 0.32, 0.22][i % 5];
+// Every plan line gets its own colour; the savings line is always green.
+const LINE_COLORS = ['#4fb8e8', '#ff8a4c', '#a78bfa', '#f472a6', '#f3c13a', '#2fc4b2', '#ff6f6b'];
 
 function Card({ children, testid }) {
   return <section className="mb-3 p-4" style={glassCard(20)} data-testid={testid}>{children}</section>;
@@ -38,7 +38,7 @@ function MiniStat({ label, value, tone }) {
 }
 
 // ---------- 1. Savings goal ----------
-function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
+function SavingsCard({ goal, budget, today, addSavingsAmount, setAddSavingsAmount, addToSavings, updateGoalFields, removeSavingsEntry }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const saved = Number(goal.saved) || 0, target = Number(goal.target) || 0;
@@ -92,7 +92,6 @@ function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAd
   if (!isSet) {
     return (
       <Card testid="savings-card">
-        <Climb percent={0} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
         <Label>Saving for</Label>
         <p className="text-lg font-bold font-display" data-testid="goal-name">No goal yet</p>
         <p className="text-sm mt-1" style={dimText} data-testid="goal-empty">Pick an amount to save, like $500. We’ll show how close you are.</p>
@@ -103,7 +102,6 @@ function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAd
 
   return (
     <Card testid="savings-card">
-      <Climb percent={pct} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Label>Saving for</Label>
@@ -119,7 +117,7 @@ function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAd
         <span className="text-4xl font-bold tracking-tight" data-testid="saved-amount">{fmtMoney(saved)}</span>
         <span className="text-sm" style={dimText}>of {fmtMoney(target)}</span>
       </div>
-      <div className="relative mt-3" style={{ height: 14, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.45)' }}
+      <div className="relative mt-3" style={{ height: 14, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(29,34,51,.12)' }}
         role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Savings progress">
         <div style={{ width: `${pct}%`, height: '100%', background: GOLD_FILL, borderRadius: 999, transition: 'width 400ms ease', boxShadow: pct > 0 ? '0 0 10px var(--glow-soft)' : 'none' }} />
       </div>
@@ -138,7 +136,7 @@ function SavingsCard({ shownUp = 0, goal, budget, today, addSavingsAmount, setAd
       <div className="flex gap-1.5 mt-4" role="group" aria-label="Quick add to savings">
         {QUICK.map(v => (
           <button key={v} onClick={() => addToSavings(String(v))} className="flex-1 text-sm font-semibold py-2"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 12 }} aria-label={`Add $${v} to savings`}>
+            style={{ background: '#7fdcab', color: '#1d2233', borderRadius: 999, minHeight: 44 }} aria-label={`Add $${v} to savings`}>
             +${v}
           </button>
         ))}
@@ -183,8 +181,8 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
   const isEmpty = !income && plan.length === 0;
   const total = Math.max(income, planned) || 1;
   let n = 0;
-  const colorOf = l => (isSavingsLine(l, goal.name) ? 1 : shade(n++));
-  const shades = new Map(plan.map(l => [l.id, colorOf(l)]));
+  const colorOf = l => (isSavingsLine(l, goal.name) ? '#56c98d' : LINE_COLORS[n++ % LINE_COLORS.length]);
+  const colors = new Map(plan.map(l => [l.id, colorOf(l)]));
   const addLine = () => {
     if (!planCategory.trim()) return;
     addPlanLine(planCategory, planAmount); setPlanCategory(''); setPlanAmount('');
@@ -220,9 +218,9 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
       {/* Where it goes */}
       {plan.length > 0 && income > 0 && (
         <div className="mt-3" aria-hidden="true">
-          <div className="flex overflow-hidden" style={{ height: 12, borderRadius: 999, background: 'var(--field)' }}>
+          <div className="flex overflow-hidden" style={{ height: 18, borderRadius: 999, background: 'var(--field)' }}>
             {plan.map(l => (
-              <div key={l.id} style={{ width: `${(Math.max(0, Number(l.amount) || 0) / total) * 100}%`, background: 'var(--accent)', opacity: shades.get(l.id), borderRight: '2px solid var(--panel)' }} />
+              <div key={l.id} style={{ width: `${(Math.max(0, Number(l.amount) || 0) / total) * 100}%`, background: colors.get(l.id), borderRight: '2px solid var(--panel)' }} />
             ))}
           </div>
         </div>
@@ -250,7 +248,7 @@ function WeekCard({ budget, goal, today, setWeeklyIncome, togglePlanDone, addPla
               ) : (
                 <>
                   <CheckCircle on={done} onClick={() => togglePlanDone(l.id)} label={`Paid this week: ${l.category}`} />
-                  <span className="w-2.5 h-2.5 flex-shrink-0" style={{ background: 'var(--accent)', opacity: shades.get(l.id), borderRadius: 3 }} aria-hidden="true" />
+                  <span className="w-2.5 h-2.5 flex-shrink-0" style={{ background: colors.get(l.id), borderRadius: 999 }} aria-hidden="true" />
                   <span className="min-w-0 text-sm truncate" style={{ flex: saving ? '0 1 auto' : '1 1 0%', color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>
                     {l.category}
                   </span>
@@ -321,8 +319,17 @@ function RhythmCard({ goal, today }) {
 }
 
 export default function BudgetTab(props) {
-  const { goal, budget, today } = props;
+  const { goal, budget, today, shownUp = 0 } = props;
+  const isSet = goalIsSet(goal), pct = isSet && Number(goal.target) > 0 ? Math.min(100, Math.round(((Number(goal.saved) || 0) / Number(goal.target)) * 100)) : 0;
   return (
+    <div className="tab-page">
+    <section className="hero hero-budget" data-testid="tab-hero">
+      <div className="look-head">
+        <h1>{!isSet ? 'Pick your peak.' : pct >= 100 ? 'You made it!' : pct >= 50 ? 'Over halfway up!' : pct > 0 ? 'Keep climbing!' : 'Ready to climb?'}</h1>
+        <p>{!isSet ? 'Set a goal and start climbing.' : pct >= 100 ? `${goal.name || 'Your goal'} is fully saved.` : `${pct}% of the way to ${goal.name || 'your goal'}.`}</p>
+      </div>
+      <Climb percent={pct} stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} />
+    </section>
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         <SavingsCard {...props} />
@@ -332,6 +339,7 @@ export default function BudgetTab(props) {
         <WeekCard {...props} />
         <div className="md:hidden"><RhythmCard goal={goal} today={today} /></div>
       </div>
+    </div>
     </div>
   );
 }

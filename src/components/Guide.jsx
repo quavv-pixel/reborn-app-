@@ -9,6 +9,7 @@ import { ArrowLeft, Check, ChevronDown, Pin, Search, ShieldCheck, X } from 'luci
 import { NAV_ITEMS, dimText, inputStyle } from './ui.jsx';
 import { GUIDE_SECTIONS, TOUR_STEPS, searchGuide } from './guideContent.js';
 import { isNativeApp } from '../platform.js';
+import { Mended } from './Mended.jsx';
 
 const card = { background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 14 };
 const field = { background: 'var(--field)', border: '1px solid var(--border)', borderRadius: 10 };
@@ -30,7 +31,7 @@ function MiniCheck({ on, children }) {
 }
 
 // A small drawing of each part of the app, made from the app's own colors so
-// it matches light and dark mode. Decorative: the words carry the meaning.
+// it matches the theme. Decorative: the words carry the meaning.
 function TourPicture({ id }) {
   let body;
   if (id === 'welcome') {
@@ -45,18 +46,15 @@ function TourPicture({ id }) {
       </div>
     );
   } else if (id === 'home') {
-    const r = 26, c = 2 * Math.PI * r;
     body = (
       <div className="w-full p-3" style={card}>
-        <div className="flex items-center justify-between mb-2">
-          <div><div className="text-[12px]" style={dimText}>Today</div><div className="text-sm font-semibold">Good morning 👋</div></div>
-          <svg width="64" height="64" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r={r} fill="none" stroke="var(--field)" strokeWidth="6" />
-            <circle cx="32" cy="32" r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${c * 0.66} ${c}`} transform="rotate(-90 32 32)" />
-            <text x="32" y="36" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--text)">2/3</text>
+        <div className="tour-sky mb-2">
+          <svg viewBox="0 0 300 176" width="100%" height="176" aria-hidden="true">
+            <path d="M118 52L146 108M182 52L154 108M150 40V104" stroke="#fff" strokeWidth="2" />
+            {[['#ff8a4c', 112, 42], ['#a78bfa', 188, 42], ['#56c98d', 150, 30]].map(([fill, x, y]) => <circle key={fill} cx={x} cy={y} r="22" fill={fill} />)}
           </svg>
+          <Mended stage="standing" gold={4} mood="happy" />
         </div>
-        <div className="flex gap-1.5 mb-2">{['😤', '😕', '😐', '🙂', '🔥'].map((m, i) => <span key={m} className="flex-1 text-center py-1" style={{ ...field, borderColor: i === 3 ? 'var(--accent)' : 'var(--border)' }}>{m}</span>)}</div>
         <MiniCheck on>Drink water</MiniCheck><MiniCheck on>Stretch</MiniCheck><MiniCheck>Read 10 pages</MiniCheck>
       </div>
     );
@@ -120,14 +118,14 @@ function TourPicture({ id }) {
     );
   } else if (id === 'ovr') {
     body = (
-      <div className="w-full p-3" style={{ ...card, background: '#0b0b0d', borderColor: '#27272a', color: '#f4f4f5' }}>
+      <div className="w-full p-3" style={{ ...card, background: 'var(--panel)', borderColor: 'var(--border)', color: 'var(--text)' }}>
         <div className="flex justify-center mb-3">
-          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid #E2C27A', color: '#E2C27A', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>Score </span>64 ▲</span>
+          <span className="text-sm px-3 py-1.5 font-bold" style={{ border: '1px solid var(--accent)', color: 'var(--accent)', borderRadius: 999 }}><span className="text-[12px]" style={{ letterSpacing: 1 }}>Score </span>64 ▲</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
-          {[['STR', 58, '#a1a1aa'], ['END', 71, '#facc15'], ['DIS', 82, '#4ade80'], ['WLT', 55, '#a1a1aa'], ['MND', 63, '#fb923c'], ['REC', 60, '#fb923c']].map(([k, v, col]) => (
-            <div key={k} className="text-center py-1.5" style={{ border: '1px solid #27272a', borderRadius: 8 }}>
-              <div className="text-[12px]" style={{ color: '#a1a1aa' }}>{k}</div><div className="text-sm font-bold" style={{ color: col }}>{v}</div>
+          {[['STR', 58, 'var(--dim)'], ['END', 71, 'var(--grade-3)'], ['DIS', 82, 'var(--grade-4)'], ['WLT', 55, 'var(--dim)'], ['MND', 63, 'var(--grade-2)'], ['REC', 60, 'var(--grade-2)']].map(([k, v, col]) => (
+            <div key={k} className="text-center py-1.5" style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
+              <div className="text-[12px]" style={{ color: 'var(--dim)' }}>{k}</div><div className="text-sm font-bold" style={{ color: col }}>{v}</div>
             </div>
           ))}
         </div>

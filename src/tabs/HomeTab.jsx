@@ -5,7 +5,7 @@
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
@@ -22,6 +22,8 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
+import { useDark } from '../lib/mode.js';
+import { useScreenColours } from '../lib/screenColours.js';
 import { reducedMotion, riseIn } from '../lib/motion.js';
 import { bestStreak, daysShownUp, topStreak } from '../lib/progress.js';
 import StreakFlame from '../components/StreakFlame.jsx';
@@ -233,16 +235,6 @@ const lookKey = profile => `reborn:home-look:${profile}`;
 function loadLook(profile) {
   try { const v = localStorage.getItem(lookKey(profile)); return LOOKS.some(l => l.id === v) ? v : 'balloons'; } catch { return 'balloons'; }
 }
-// The top bar, the menu and the phone's own status bar wear the look's colours while Home is open.
-function useHomeColours(look, top) {
-  useLayoutEffect(() => {
-    const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]'), before = '#0A0A0C';
-    root.dataset.look = look; root.style.setProperty('--look-top', top);
-    if (meta) meta.content = top;
-    return () => { delete root.dataset.look; root.style.removeProperty('--look-top'); if (meta) meta.content = before; };
-  }, [look, top]);
-}
-
 export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
@@ -308,8 +300,9 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
   const ready = habits.length > 0 && !showStarters;
   const items = habits.map(h => { const l = lookFor(h.name, routine.habits.indexOf(h)); return { id: h.id, name: h.name, color: l.color, icon: l.icon, on: habitsToday.includes(h.id), skip: skipped.has(h.id), when: h.time ? fmtTime(h.time) : '', counted: counted.includes(h) }; });
   const [cur, setCur] = useRecord(items);
-  const shown = ready ? look : 'balloons', top = lookTop(shown, { light, color: (items[cur] || {}).color || '#ff8a4c' });
-  useHomeColours(shown, top);
+  const dark = useDark();
+  const shown = ready ? look : 'balloons', top = lookTop(shown, { light, color: (items[cur] || {}).color || '#ff8a4c', dark });
+  useScreenColours(shown, top);
   const week7 = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((name, i) => ({ name, today: i === todayIdx, ids: routine.logs[addDays(today, i - todayIdx)] || [] }));
   const cobble = () => (
     <button type="button" onClick={openMe} data-testid="open-me" className="cobble">

@@ -16,6 +16,8 @@ import { armRealPush, backendAvailable, bootstrapToken, syncSchedule } from './p
 import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { dropHabitTicks, mergeRemindersIntoHabits, putBackHabitTicks, scheduleFromHabits } from './lib/habits.js';
+import { tabTop, useScreenColours } from './lib/screenColours.js';
+import { useDark } from './lib/mode.js';
 import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
@@ -94,6 +96,8 @@ export default function LifeTracker() {
   // Profile switcher with a password gate. See the verifyPassword comment
   // above for exactly what this does and doesn't protect against.
   const [profile, setProfile] = useState(null);
+  const top = tabTop(tab, useDark());
+  useScreenColours(profile && top ? tab : null, top);   // Home sets its own, by look
   const [profileList, setProfileList] = useState([]);
   const [profileListLoading, setProfileListLoading] = useState(true);
   const [newProfileName, setNewProfileName] = useState('');
@@ -1447,10 +1451,10 @@ export default function LifeTracker() {
             explains the screen you are looking at; the OVR card waits its turn
             instead of stacking two boxes above the content. */}
         {!guideSeen.tips[tab] && !showGuide && tab !== 'home' ? (  /* Home explains itself: the headline and the habits are the instruction */
-          <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
+          <div className="look-tip"><TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} /></div>
         ) : ovrTipDue && !guideSeen.ovr && !showGuide ? (
-          // On Home the tip sits on the same colour as the top bar, so it doesn't cut the scene in two.
-          <div className={tab === 'home' ? 'look-tip look-balloons' : ''}><OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} /></div>
+          // The tip sits on the same colour as the top bar, so it doesn't cut the scene in two.
+          <div className="look-tip"><OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} /></div>
         ) : null}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
@@ -1459,11 +1463,11 @@ export default function LifeTracker() {
         )}
 
         {tab === 'gym' && (
-          <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} weekPlan={plan} openPlan={() => setShowPlan(true)} logFromPlan={logFromPlan} />
+          <GymTab shownUp={shownUp || 0} toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} weekPlan={plan} openPlan={() => setShowPlan(true)} logFromPlan={logFromPlan} />
         )}
 
         {tab === 'routine' && (
-          <RoutineTab runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} newHabitTarget={newHabitTarget} setNewHabitTarget={setNewHabitTarget} setHabitTarget={setHabitTarget} routine={routine} renameHabit={renameHabit} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
+          <RoutineTab shownUp={shownUp || 0} runs={runs} startRun={startRun} addToRun={addToRun} endRun={endRun} challenge={challenge} skipHabit={skipHabit} toggleRestDay={toggleRestDay} startChallenge={startChallenge} endChallenge={endChallenge} deleteHabit={deleteHabit} restoreHabit={restoreHabit} habitsToday={habitsToday} handleAddHabit={handleAddHabit} last7Days={last7Days} newHabitCategory={newHabitCategory} newHabitName={newHabitName} newHabitTime={newHabitTime} newHabitTarget={newHabitTarget} setNewHabitTarget={setNewHabitTarget} setHabitTarget={setHabitTarget} routine={routine} renameHabit={renameHabit} setHabitTime={setHabitTime} setMood={setMood} setNewHabitCategory={setNewHabitCategory} setNewHabitName={setNewHabitName} setNewHabitTime={setNewHabitTime} today={today} toggleHabit={toggleHabit} />
         )}
 
         {tab === 'budget' && (

@@ -5,8 +5,9 @@
 //   cobble (className) => the character, as a button that opens Me
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { Balloons, HabitIcon, SKY_TOPS, Sunrise, skyStep } from './art.jsx';
+import { Balloons, HabitIcon, Sunrise, skyTop } from './art.jsx';
 import { balloonSpots, mixHex, trayColumns } from '../lib/life.js';
+import { useDark } from '../lib/mode.js';
 import { getAnimate, usePopWhenOn } from '../lib/motion.js';
 
 export const LOOKS = [
@@ -20,7 +21,7 @@ const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const state = it => (it.on ? 'Done' : it.skip ? 'Skipped today' : it.when);
 
 // The colour behind the top bar, so the bar and the scene are one picture.
-export const lookTop = (look, { light, color }) => (look === 'records' ? mixHex(color, 55) : look === 'gems' ? '#0f6e72' : look === 'buddies' ? '#ffd9c2' : SKY_TOPS[skyStep(light)]);
+export const lookTop = (look, { light, color, dark }) => (look === 'records' ? mixHex(color, 55, dark ? '#1b1030' : '#ffffff') : look === 'gems' ? '#0f6e72' : look === 'buddies' ? (dark ? '#2c2158' : '#ffd9c2') : skyTop(light, dark));
 
 // Fills the screen from the top bar to the menu, whatever phone it is on.
 export function FirstScreen({ children }) {
@@ -40,12 +41,12 @@ const Head = ({ title, sub }) => <div className="look-head"><h1 data-testid="hom
 const Count = ({ done, total }) => <p className="sr-only">{done}/{total} habits done today</p>;
 
 function BalloonButton({ it, onTap }) {
-  const ball = useRef(null);
+  const ball = useRef(null), dark = useDark();
   usePopWhenOn(ball, it.on);
   return (
     <li>
       <button type="button" onClick={() => onTap(it.id)} aria-pressed={it.on} aria-label={`Done today: ${it.name}`} className="balloon-btn" style={{ opacity: it.skip && !it.on ? 0.6 : 1 }}>
-        <span ref={ball} className={`ball${it.on ? ' full' : ''}${it.on && !getAnimate() ? ' tick-pop' : ''}`} style={{ background: it.on ? it.color : mixHex(it.color, 20), borderColor: it.color }}>
+        <span ref={ball} className={`ball${it.on ? ' full' : ''}${it.on && !getAnimate() ? ' tick-pop' : ''}`} style={{ background: it.on ? it.color : mixHex(it.color, dark ? 30 : 20, dark ? '#14142b' : '#ffffff'), borderColor: it.color }}>
           {it.on ? <Check size={26} strokeWidth={3.2} aria-hidden="true" /> : <HabitIcon name={it.icon} size={25} />}
         </span>
         <span className="name">{it.name}</span>
@@ -64,12 +65,12 @@ export function BalloonTray({ items, done, total, onTap, children }) {
   );
 }
 function BalloonsLook({ items, done, total, light, title, sub, pal, cobble, onTap, children }) {
-  const up = items.filter(i => i.counted), lift = total ? done / total : 0, left = total - done;
+  const dark = useDark(), up = items.filter(i => i.counted), lift = total ? done / total : 0, left = total - done;
   return (
     <>
       <section className="scene flight" data-testid="home-hero">
         <Sunrise light={light} lift={lift} big />
-        <Head title={title} sub={sub || (left ? `${plural(left, 'balloon')} to go. Lift ${pal} up.` : `${pal} made it to the sunshine.`)} />
+        <Head title={title} sub={sub || (left ? `${plural(left, 'balloon')} to go. Lift ${pal} up.` : `${pal} made it to the ${dark ? 'moon' : 'sunshine'}.`)} />
         <div className="rig" data-lift={lift.toFixed(2)} style={{ '--lift': lift }}>
           {up.length > 0 && <Balloons items={up} spots={balloonSpots(up.length)} />}
           {cobble()}

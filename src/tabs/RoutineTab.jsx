@@ -2,13 +2,15 @@
 // optional time, and a habit with a time is also a reminder (the bell at the
 // top sends a nudge at that time, and "Add to calendar" exports them).
 // Every value and handler arrives as a prop from LifeTracker.jsx.
-import { BtnPrimary, CheckCircle, Panel, StreakBadge, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
-import { slideIn, slideOut } from '../lib/motion.js';
+import { BtnPrimary, Panel, StreakBadge, UndoBar, dimText, inputStyle } from '../components/ui.jsx';
+import { getAnimate, slideIn, slideOut, usePopWhenOn } from '../lib/motion.js';
 import { downloadICS } from '../lib/ics.js';
 import { CATEGORIES, MOOD_LABELS } from '../lib/constants.js';
-import { lookFor } from '../lib/life.js';
+import { useDark } from '../lib/mode.js';
+import { lookFor, mixHex } from '../lib/life.js';
 import { Face, HabitIcon } from '../components/art.jsx';
-import { Bell, CalendarDays, Download, Plus, Trash2 } from 'lucide-react';
+import TabHero from '../components/TabHero.jsx';
+import { Bell, Check, Download, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { habitStreak, isWeekly, weeklyProgress, weeklyStatusLabel } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
@@ -28,7 +30,7 @@ function fmtTime(hhmm) {
 function TimeField({ value, onChange, label }) {
   return (
     <label className="relative flex items-center gap-1 px-2.5 py-1.5 flex-shrink-0 text-xs font-medium"
-      style={{ background: value ? 'var(--accent-soft)' : 'transparent', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
+      style={{ background: value ? 'var(--accent-soft)' : 'var(--panel)', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
       <Bell size={12} />
       <span className="whitespace-nowrap">{value ? fmtTime(value) : 'Time'}</span>
       <input type="time" value={value || ''} onChange={e => onChange(e.target.value)} aria-label={label}
@@ -43,7 +45,7 @@ function TimeField({ value, onChange, label }) {
 function OftenField({ value, onChange, label }) {
   return (
     <label className="relative flex items-center px-2 py-1.5 flex-shrink-0 text-xs font-medium"
-      style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : 'transparent', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
+      style={{ minHeight: 30, background: value ? 'var(--accent-soft)' : 'var(--panel)', border: `1px solid ${value ? 'var(--accent)' : 'var(--border)'}`, borderRadius: 999, color: value ? 'var(--accent)' : 'var(--dim)' }}>
       <span className="whitespace-nowrap">{value ? <>{value}×<span className="hidden min-[400px]:inline"> a week</span><span className="min-[400px]:hidden">/wk</span> ▾</> : 'Daily ▾'}</span>
       <select value={value || 0} onChange={e => onChange(Number(e.target.value))} aria-label={label}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
@@ -82,7 +84,23 @@ function WeeklyLine({ p, name }) {
   );
 }
 
-export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, newHabitTarget, setNewHabitTarget, renameHabit, setHabitTarget, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
+// A habit's row wears its colour: a pastel by day, a deep shade by night.
+const rowColours = (color, done, dark) => (dark
+  ? { background: mixHex(color, done ? 36 : 20, '#1c1642'), '--border': mixHex(color, 50, '#1c1642'), '--dim': '#e2e3f6', '--accent': '#eee6ff' }
+  : { background: mixHex(color, done ? 42 : 24), '--border': mixHex(color, 60), '--dim': '#3d4560' });
+
+// The round tick of a habit: the same coloured ball as on Home.
+function HabitBall({ on, look }) {
+  const ball = useRef(null);
+  usePopWhenOn(ball, on);
+  return (
+    <span ref={ball} aria-hidden="true" className={`ball${on ? ' full' : ''}${on && !getAnimate() ? ' tick-pop' : ''}`} style={{ width: 46, height: 46, background: on ? look.color : 'var(--panel)', borderColor: look.color }}>
+      {on ? <Check size={22} strokeWidth={3.2} /> : <HabitIcon name={look.icon} size={21} />}
+    </span>
+  );
+}
+
+export default function RoutineTab({ shownUp, runs, startRun, addToRun, endRun, challenge, skipHabit, toggleRestDay, startChallenge, endChallenge, deleteHabit, restoreHabit, habitsToday, handleAddHabit, last7Days, newHabitCategory, newHabitName, newHabitTime, routine, newHabitTarget, setNewHabitTarget, renameHabit, setHabitTarget, setHabitTime, setMood, setNewHabitCategory, setNewHabitName, setNewHabitTime, today, toggleHabit }) {
   // After a delete, offer Undo for a few seconds (the habit and its history).
   const [undo, setUndo] = useState(null);
   const undoTimer = useRef(null);
@@ -108,7 +126,15 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
   const timed = routine.habits.filter(h => h.time);
   const restToday = (routine.restDays || []).includes(today);
   const skippedToday = (routine.skips || {})[today] || [];
+  const dark = useDark();
+  const doneNow = routine.habits.filter(h => habitsToday.includes(h.id)).length;
   return (
+    <div className="tab-page">
+    <TabHero tab="routine" shownUp={shownUp} happy={doneNow > 0}
+      title={restToday ? 'Rest day.' : !routine.habits.length ? 'Build your day.' : doneNow === routine.habits.length ? 'All done!' : doneNow ? `${doneNow} done today!` : 'Your day, your way.'}
+      sub={restToday ? 'Every streak is safe.' : routine.habits.length ? 'Tap a circle when it’s done.' : 'Add one easy habit below.'}>
+      {routine.habits.length > 0 && <div className="beads" aria-hidden="true">{routine.habits.slice(0, 12).map((h, i) => { const on = habitsToday.includes(h.id); return <i key={h.id} data-on={on || undefined} style={{ background: on ? lookFor(h.name, i).color : 'transparent' }}>{on && <Check size={14} strokeWidth={3.5} />}</i>; })}</div>}
+    </TabHero>
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         {/* Today's habits come first: ticking them is the thing you do every
@@ -121,7 +147,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
               <Download size={12} /> Add to calendar
             </button>
           )}
-          hint="Tick a habit when it's done, or Skip it today without losing your streak. Give it a time for a reminder (tap the bell icon at the top right)."
+          hint="Busy? Skip keeps your streak. For reminders, set a time, then tap the bell icon at the top right."
         >
           <button onClick={() => toggleRestDay(today)} aria-pressed={restToday}
             className="w-full text-sm px-3 py-2 mb-3 text-left"
@@ -155,13 +181,12 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                           // Every row has the same shape on a phone: tick + name (up to 2 lines)
                           // on top, then streak on the left and Skip / Time / Delete on the right.
                           // Wider screens fit it all on one line.
-                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: `${look.color}21`, '--border': `${look.color}80`, borderRadius: 14 }}>
+                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ ...rowColours(look.color, done, dark), borderRadius: 20 }}>
                             <div className="flex items-center gap-2 basis-full md:basis-auto md:flex-1 min-w-0">
                             <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
-                              <CheckCircle on={done} decorative size={22} />
-                              <span className="flex-shrink-0" style={{ color: look.color }}><HabitIcon name={look.icon} size={19} /></span>
+                              <HabitBall on={done} look={look} />
                               <span className="min-w-0 flex-1 py-1">
-                                <span data-testid="habit-name" className="text-sm font-semibold leading-snug line-clamp-2 break-words" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
+                                <span data-testid="habit-name" className="text-base font-bold leading-snug line-clamp-2 break-words" style={{ color: 'var(--text)' }}>{h.name}</span>
                                 <span className={streak > 0 || best >= 2 ? 'block' : 'hidden'}><StreakBadge streak={streak} best={best} unit={unit} /></span>
                               </span>
                             </button>
@@ -173,13 +198,13 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                               {!done && !restToday && (
                                 <button onClick={() => skipHabit(h.id, today)} aria-pressed={skipped} aria-label={`${skipped ? 'Undo skip' : 'Skip today'}: ${h.name}`}
                                   className="text-[12px] px-2.5 flex-shrink-0"
-                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : 'transparent', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
+                                  style={{ minHeight: 30, background: skipped ? 'var(--accent-soft)' : 'var(--panel)', color: skipped ? 'var(--accent)' : 'var(--dim)', border: '1px solid var(--border)', borderRadius: 999 }}>
                                   {skipped ? 'Skipped' : 'Skip'}
                                 </button>
                               )}
                               <OftenField value={h.weeklyTarget} onChange={n => setHabitTarget(h.id, n)} label={`How often: ${h.name}`} />
                               <TimeField value={h.time} onChange={v => setHabitTime(h.id, v)} label={`Reminder time for ${h.name}`} />
-                              <button onClick={() => setHistoryId(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -4px' }} aria-label={`History: ${h.name}`} title="Past days">
+                              <button onClick={() => setHistoryId(h.id)} className="flex-shrink-0 inline-flex items-center justify-center" style={{ ...dimText, background: 'transparent', minWidth: 44, minHeight: 44, margin: '-7px -4px' }} aria-label={`Past days: ${h.name}`}>
                                 <span className="text-[12px] whitespace-nowrap underline" style={{ textUnderlineOffset: 3 }}>Past days</span>
                               </button>
 
@@ -286,7 +311,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                         const on = (routine.logs[d] || []).includes(h.id);
                         return (
                           <td key={d} className="text-center py-1">
-                            <span className="inline-block w-3.5 h-3.5" style={{ background: on ? lookFor(h.name, i).color : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 4 }} />
+                            <span className="inline-block w-5 h-5" style={{ background: on ? lookFor(h.name, i).color : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 999 }} />
                           </td>
                         );
                       })}
@@ -303,6 +328,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
         <UndoBar label={`“${undo.habit.name}” deleted`} testid="habit-undo"
           onUndo={() => { restoreHabit(undo); setRestored(undo.habit.id); setUndo(null); clearTimeout(undoTimer.current); }} />
       )}
+    </div>
     </div>
   );
 }

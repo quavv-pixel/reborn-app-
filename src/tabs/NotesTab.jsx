@@ -9,8 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BtnPrimary, ICON_BTN, dimText, glassCard, inputStyle, UndoBar } from '../components/ui.jsx';
 import { NOTE_TAGS, noteTagColor } from '../lib/constants.js';
 import { addDays } from '../lib/utils.js';
-import { healedCracks, stageFor } from '../lib/life.js';
-import { Mended } from '../components/Mended.jsx';
+import TabHero from '../components/TabHero.jsx';
 import { Pencil, Pin, Search, Trash2, X } from 'lucide-react';
 
 // Each tag is a colour of paper.
@@ -37,10 +36,10 @@ function TagChip({ id, on, onClick, count }) {
   return (
     <button onClick={onClick} aria-pressed={on}
       className="text-xs px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0"
-      style={{ border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'var(--accent-soft)' : 'transparent', color: on ? 'var(--accent)' : 'var(--dim)', borderRadius: 999 }}>
+      style={{ border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'var(--accent-soft)' : 'var(--panel)', color: on ? 'var(--accent)' : 'var(--dim)', borderRadius: 999 }}>
       {id !== 'All' && id !== 'Pinned' && <span className="w-2 h-2" style={{ background: color, borderRadius: 999 }} aria-hidden="true" />}
       {id === 'Pinned' ? '📌 Pinned' : id}
-      {count != null && <span style={{ opacity: 0.7 }}>{count}</span>}
+      {count != null && <span>{count}</span>}
     </button>
   );
 }
@@ -125,6 +124,9 @@ export default function NotesTab({ shownUp = 0, addNote, deleteNote, restoreNote
   };
 
   return (
+    <div className="tab-page">
+    <TabHero tab="notes" shownUp={shownUp} happy={notes.length > 0} title="What’s on your mind?"
+      sub={notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} saved.` : 'Jot it down before it slips away.'} />
     <div className="md:grid md:grid-cols-[1fr_1.4fr] md:gap-3 md:items-start">
       {/* Write */}
       <section className="mb-3 p-3" style={glassCard(20)} data-testid="note-composer">
@@ -172,7 +174,6 @@ export default function NotesTab({ shownUp = 0, addNote, deleteNote, restoreNote
 
         {notes.length === 0 ? (
           <div className="text-center py-10 px-6" style={dimText}>
-            <div className="mx-auto mb-2" style={{ width: 120 }}><Mended stage={stageFor(shownUp).id} gold={healedCracks(shownUp)} /></div>
             <p className="text-sm">Nothing here yet. Jot down anything you don't want to forget: money, your routine, an idea.</p>
           </div>
         ) : groups.length === 0 ? (
@@ -197,6 +198,7 @@ export default function NotesTab({ shownUp = 0, addNote, deleteNote, restoreNote
       {undo && (
         <UndoBar label="Note deleted" onUndo={() => { restoreNote(undo.note, undo.index); setUndo(null); }} testid="notes-undo" />
       )}
+    </div>
     </div>
   );
 }

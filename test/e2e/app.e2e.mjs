@@ -662,7 +662,7 @@ try {
     const p = await ctx.newPage();
     await p.goto(BASE);
     // Compared against the palette's own --bg, so a change of shade doesn't
-    // fail here — what matters is that both schemes get the same dark page.
+    // fail here — what matters is that both schemes get the same bright page.
     const bg = await p.evaluate(() => {
       const el = document.createElement('div');
       el.style.backgroundColor = 'var(--bg)';
@@ -670,16 +670,16 @@ try {
       const want = getComputedStyle(el).backgroundColor;
       el.remove();
       const got = getComputedStyle(document.body).backgroundColor;
-      const dark = got.match(/\d+/g).slice(0, 3).every(n => Number(n) < 40);
-      return { got, want, dark };
+      const light = got.match(/\d+/g).slice(0, 3).every(n => Number(n) > 215);
+      return { got, want, light };
     });
     const pickers = await p.getByRole('button', { name: /^(noir|ivory|midnight)$/i }).count();
     await ctx.close();
     return { ...bg, pickers };
   };
   const light = await bgIn('light'), dark = await bgIn('dark');
-  check('a phone in Light Mode still gets the black theme', light.got === light.want && light.dark);
-  check('a phone in Dark Mode gets the black theme', dark.got === dark.want && dark.dark && dark.got === light.got);
+  check('a phone in Light Mode gets the bright theme', light.got === light.want && light.light);
+  check('a phone in Dark Mode still gets the bright theme', dark.got === dark.want && dark.light && dark.got === light.got);
   check('no theme picker any more', light.pickers === 0 && dark.pickers === 0);
 
   console.log('\n--- Fits a small phone screen (no sideways scrolling) ---');

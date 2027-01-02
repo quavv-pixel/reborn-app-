@@ -3,7 +3,7 @@
 // Does nothing for people who asked their phone for less motion.
 const COLORS = ['#A79DDB', '#D98FA3', '#E0A27F', '#E8CF8A', '#86C0A1', '#8DB6D2'];
 // Black & gold bursts for the big milestones (gold shades with a little silver).
-const GOLD = ['#D4A84B', '#F6DD92', '#E2C27A', '#9C7428', '#ECECEF', '#A9ABB3'];
+const GOLD = ['#ff8a4c', '#f472a6', '#a78bfa', '#4fb8e8', '#56c98d', '#f3c13a'];
 
 export function celebrate({ count = 45, originY = 0.35, gold = false, zIndex = 60 } = {}) {
   const palette = gold ? GOLD : COLORS;

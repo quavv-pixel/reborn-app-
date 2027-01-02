@@ -8,6 +8,7 @@ import { Mended } from './Mended.jsx';
 import ShownUpBadge from './ShownUpBadge.jsx';
 import StreakFlame from './StreakFlame.jsx';
 import { dimText, glassCard } from './ui.jsx';
+import { MODES, setMode, useModeChoice } from '../lib/mode.js';
 
 // Your character: name it, and see every form it takes.
 function FriendCard({ shownUp, friend, setFriend }) {
@@ -16,7 +17,7 @@ function FriendCard({ shownUp, friend, setFriend }) {
   return (
     <section className="p-4" data-testid="friend-card" style={glassCard(20)}>
       <div className="flex items-center gap-4">
-        <div style={{ width: 128, flexShrink: 0 }}><Mended stage={stage.id} gold={gold} mood={shownUp ? 'happy' : 'awake'} /></div>
+        <div className="pal-sky" style={{ width: 128, flexShrink: 0 }}><Mended stage={stage.id} gold={gold} mood={shownUp ? 'happy' : 'awake'} /></div>
         <div className="min-w-0">
           <p className="text-2xl font-bold font-display long-name">{friend || PAL_NAME}</p>
           <p className="text-sm mt-1" style={dimText}>{gold} of 10 cracks are gold.{crack ? ` The next one heals in ${days} more ${days === 1 ? 'day' : 'days'}.` : ''}</p>
@@ -35,6 +36,28 @@ function FriendCard({ shownUp, friend, setFriend }) {
         <input value={friend} maxLength={20} onChange={e => setFriend(e.target.value)} placeholder={PAL_NAME} className="w-full px-3 py-2.5 mt-1"
           style={{ background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 12, minHeight: 44 }} />
       </label>
+    </section>
+  );
+}
+
+// Light, dark, or whatever the phone is set to.
+function ModePicker() {
+  const mode = useModeChoice();
+  const keys = e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = (MODES.findIndex(m => m.id === mode) + step + MODES.length) % MODES.length;
+    setMode(MODES[i].id); e.currentTarget.children[i].focus();
+  };
+  return (
+    <section>
+      <h2 id="mode-title" className="text-sm font-semibold mb-2 px-1">Light or dark</h2>
+      <div className="p-3" style={glassCard(20)}>
+        <div className="modes" role="radiogroup" aria-labelledby="mode-title" onKeyDown={keys} data-testid="mode-picker">
+          {MODES.map(m => <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} onClick={() => setMode(m.id)}>{m.name}</button>)}
+        </div>
+      </div>
     </section>
   );
 }
@@ -80,6 +103,7 @@ export default function MeScreen({ profile, shownUp = 0, streak, score, friend =
               <Row Icon={Trophy} label="Score" hint="See what moves it, and your badges" value={score} onClick={onScore} testid="me-score" />
             </div>
           </section>
+          <ModePicker />
           <section>
             <h2 className={heading}>Your stuff</h2>
             <div className="px-4 py-1" style={glassCard(20)}>

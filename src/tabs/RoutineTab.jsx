@@ -155,11 +155,11 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                           // Every row has the same shape on a phone: tick + name (up to 2 lines)
                           // on top, then streak on the left and Skip / Time / Delete on the right.
                           // Wider screens fit it all on one line.
-                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: `${look.color}21`, '--border': `${look.color}80`, borderRadius: 14 }}>
+                          <div key={h.id} data-testid="habit-row" data-habit-id={h.id} className={`flex flex-wrap ${weekly ? "" : "md:flex-nowrap "}items-center gap-x-2 px-2.5 py-1`} style={{ background: done ? 'rgba(230,179,74,.1)' : 'rgba(255,255,255,.045)', '--border': done ? 'rgba(230,179,74,.45)' : 'var(--border)', borderRadius: 14 }}>
                             <div className="flex items-center gap-2 basis-full md:basis-auto md:flex-1 min-w-0">
                             <button onClick={() => toggleHabit(h.id, today)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left" style={{ minHeight: 44 }} aria-pressed={done}>
                               <CheckCircle on={done} decorative size={22} />
-                              <span className="flex-shrink-0" style={{ color: look.color }}><HabitIcon name={look.icon} size={19} /></span>
+                              <span className="flex-shrink-0" style={{ color: 'var(--gold)' }}><HabitIcon name={look.icon} size={19} /></span>
                               <span className="min-w-0 flex-1 py-1">
                                 <span data-testid="habit-name" className="text-sm font-semibold leading-snug line-clamp-2 break-words" style={{ color: done ? 'var(--dim)' : 'var(--text)', textDecoration: done ? 'line-through' : 'none' }}>{h.name}</span>
                                 <span className={streak > 0 || best >= 2 ? 'block' : 'hidden'}><StreakBadge streak={streak} best={best} unit={unit} /></span>
@@ -286,7 +286,7 @@ export default function RoutineTab({ runs, startRun, addToRun, endRun, challenge
                         const on = (routine.logs[d] || []).includes(h.id);
                         return (
                           <td key={d} className="text-center py-1">
-                            <span className="inline-block w-3.5 h-3.5" style={{ background: on ? lookFor(h.name, i).color : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 4 }} />
+                            <span className="inline-block w-3.5 h-3.5" style={{ background: on ? 'var(--gold)' : 'var(--field)', border: on ? 'none' : '1px solid var(--border)', borderRadius: 4 }} />
                           </td>
                         );
                       })}

@@ -132,8 +132,12 @@ export default async function handler(request, deps = {}) {
   if (request.method !== 'POST') return new Response('Stripe webhook endpoint.', { status: 200 });
 
   const secret = env.STRIPE_WEBHOOK_SECRET;
-  const url = env.SUPABASE_URL;
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  // Prefer the Vercel<->Supabase integration's vars (the managed project the app
+  // syncs to), falling back to plain SUPABASE_* for local dev. Keeping this in
+  // step with the app's database is what makes a paid status land on the right
+  // account.
+  const url = env.REBORN_SUPABASE_URL || env.SUPABASE_URL;
+  const serviceKey = env.REBORN_SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret || !url || !serviceKey) {
     // 500 makes Stripe retry later, so no payment is lost while you finish setup.
     return new Response('Payments not configured: set STRIPE_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.', { status: 500 });

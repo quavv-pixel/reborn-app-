@@ -11,11 +11,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FFFFFF">
 <title>Trackrise — Terms of Service</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root { color-scheme: light; --bg:#ffffff; --text:#1d2233; --body:#3a425a; --dim:#566079; --link:#b5341a; --line:#dce0ea; }
   html[data-mode="dark"] { color-scheme: dark; --bg:#14142b; --text:#f6f6ff; --body:#d5d8ee; --dim:#bcc0de; --link:#ffa27a; --line:#434672; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
+  main { max-width: 680px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 32px 0 8px; }
   p, li { color: var(--body); }
@@ -23,13 +24,15 @@
   a { color: var(--link); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .back { display: inline-block; padding: 12px 0; font-weight: 600; text-decoration: none; }
 </style>
 <script src="mode.js"></script>
 </head>
 <body>
 <main>
+<p data-web-only><a class="back" href="./" data-back>← Back to Trackrise</a></p>
 <h1>Terms of Service</h1>
-<p class="dim">Effective [DATE] · Between you and [YOUR NAME OR BUSINESS NAME] ("we").</p>
+<p class="dim">Effective January 2, 2027 · Between you and [YOUR NAME OR BUSINESS NAME] ("we").</p>
 
 <h2>1. Using Trackrise</h2>
 <p>Trackrise is a personal tracker for workouts, habits, meals, budget and notes. By using it you agree to these terms. If you don't agree, please don't use it.</p>
@@ -43,7 +46,7 @@
 
 <h2>4. Trackrise Pro and payments</h2>
 <ul>
-  <li>Pro costs [PRICE] per [month / year], or [PRICE] once for lifetime access, shown at checkout.</li>
+  <li>Trackrise is free today. If we offer a paid Pro plan, you'll see the full price before you pay.</li>
   <li>Subscriptions renew automatically until you cancel. You can cancel any time with "Manage subscription", and you keep Pro until the end of the period you paid for.</li>
   <li>Refunds: see our <a href="./refund.html">Refund Policy</a>.</li>
   <li>No hidden fees: the price you see at checkout is the full price (plus any sales tax shown there). We will never charge you for anything you didn't choose.</li>
@@ -69,5 +72,6 @@
 <p><a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
 <p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./privacy.html#cookies">Cookies</a> · <a href="./terms.html">Terms of Service</a> · <a href="./refund.html">Refund Policy</a> · <a href="./">Back to Trackrise</a></p>
 </main>
+<script src="back.js"></script>
 </body>
 </html>

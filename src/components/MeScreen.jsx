@@ -60,8 +60,8 @@ export default function MeScreen({ profile, shownUp = 0, streak, score, friend =
   }, []);   // eslint-disable-line
   const heading = 'text-sm font-semibold mb-2 px-1';
   return (
-    <div role="dialog" aria-modal="true" aria-label="Me" data-testid="me-screen" className="fixed inset-0 z-40 flex flex-col slide-over" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-      <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
+    <div role="dialog" aria-modal="true" aria-label="Me" data-testid="me-screen" data-full-screen className="fixed inset-0 z-40 flex flex-col slide-over" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+      <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + var(--top))', borderBottom: '1px solid var(--border)' }}>
         <div className="max-w-md mx-auto flex items-center gap-1">
           <button ref={back} onClick={onClose} aria-label="Close Me" className="flex items-center justify-center -ml-2" style={{ width: 44, height: 44, color: 'var(--text)', background: 'transparent' }}><ArrowLeft size={20} /></button>
           <h1 className="text-lg font-bold font-display truncate min-w-0 flex-1">{profile}</h1>

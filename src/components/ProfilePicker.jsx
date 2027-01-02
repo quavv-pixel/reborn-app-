@@ -1,12 +1,13 @@
 // The "Who's this?" screen: create, unlock, rename, delete, export and import profiles.
 import { BtnPrimary, SecretInput, dimText, glassCard } from './ui.jsx';
 import AccountPanel from './AccountPanel.jsx';
+import LegalLink from './LegalLink.jsx';
 import StatsSwitch from './StatsSwitch.jsx';
 import { LogoMark } from './Logo.jsx';
 import { cloudConfigured } from '../sync/cloud.js';
 import { useState } from 'react';
 import { Dumbbell, ListChecks, Wallet } from 'lucide-react';
-import { isNativeApp, legalUrl } from '../platform.js';
+import { isNativeApp } from '../platform.js';
 import { STARTERS } from '../lib/firstwin.js';
 import { lookFor } from '../lib/life.js';
 import { HabitIcon, Sunrise } from './art.jsx';
@@ -42,7 +43,7 @@ export default function ProfilePicker({ firstPicks = [], setFirstPicks, confirmR
     const pwInputStyle = { background: 'var(--field)', border: '1px solid var(--border)', color: 'var(--text)' };
     return (
       <div className="brand-zone min-h-screen flex flex-col" style={{ background: 'radial-gradient(130% 46% at 50% -6%, var(--glow-soft), transparent 72%), var(--bg)', color: 'var(--text)' }}>
-        <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: profileList.length ? 'max(56px, calc(env(safe-area-inset-top) + 32px))' : 'calc(env(safe-area-inset-top, 0px) + 20px)' }}>
+        <div className="flex flex-col items-center px-4 pb-2" style={{ paddingTop: profileList.length ? 'max(56px, calc(var(--top) + 32px))' : 'calc(var(--top) + 20px)' }}>
           <LogoMark size={profileList.length ? 72 : 48} />
           <div className="brand-text font-display mt-3" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', lineHeight: 1 }}>Trackrise</div>
           <p className="text-sm mt-1.5 font-semibold" style={dimText}>Every day is a fresh start.</p>
@@ -101,11 +102,11 @@ export default function ProfilePicker({ firstPicks = [], setFirstPicks, confirmR
                   <AccountPanel />
                   <StatsSwitch />
                   <p className="text-xs mt-6 text-center" style={dimText}>
-                    <a href={legalUrl('privacy')} target={isNativeApp ? '_blank' : undefined} rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy</a>
+                    <LegalLink page="privacy" style={{ textDecoration: 'underline' }}>Privacy</LegalLink>
                     {' · '}
-                    <a href={legalUrl('terms')} target={isNativeApp ? '_blank' : undefined} rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
+                    <LegalLink page="terms" style={{ textDecoration: 'underline' }}>Terms</LegalLink>
                     {/* Nothing is sold in the store app, so no refund page there. */}
-                    {!isNativeApp && <>{' · '}<a href={legalUrl('refund')} style={{ textDecoration: 'underline' }}>Refunds</a></>}
+                    {!isNativeApp && <>{' · '}<LegalLink page="refund" style={{ textDecoration: 'underline' }}>Refunds</LegalLink></>}
                   </p>
                 </>
               )}

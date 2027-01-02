@@ -22,7 +22,7 @@ for 30 days. You add two secrets once (about 15 min), then do one practice resto
 | Dumps `public` + `auth` | `public` = REBORN's data (`kv`, `app_config`, `entitlements`). `auth` = accounts (emails and password hashes). Losing `auth` would mean everyone must re-register. |
 | Skips sign-in session tables | Short-lived junk; makes the file small. Users just sign in again. |
 | Checks `public.kv` is in the dump | A "successful" run that saved an empty file is worse than a red failure. |
-| Does nothing until secrets exist | No red ❌ every night before you set it up. |
+| Shows **skipped** until the secrets exist | A green tick must mean a backup was really saved. |
 | 30 days of artifacts | GitHub deletes them after that. Download one a month to your own cloud drive (see Step 5). |
 
 ## Cheaper vs. better — your options

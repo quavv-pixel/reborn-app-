@@ -2,12 +2,12 @@
   "appId": "com.rebornlife.app",
   "appName": "Trackrise",
   "webDir": "dist",
-  "backgroundColor": "#0A0A0C",
+  "backgroundColor": "#FFFFFF",
   "android": {
-    "backgroundColor": "#0A0A0C"
+    "backgroundColor": "#FFFFFF"
   },
   "ios": {
-    "backgroundColor": "#0A0A0C",
+    "backgroundColor": "#FFFFFF",
     "contentInset": "never"
   },
   "plugins": {
@@ -17,7 +17,7 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_reborn",
-      "iconColor": "#D4A84B"
+      "iconColor": "#B5341A"
     }
   }
 }

@@ -153,3 +153,45 @@ grant execute on function public.delete_my_account() to authenticated;
 revoke all on table public.kv, public.app_config, public.entitlements from anon;
 revoke all on table public.kv, public.app_config, public.entitlements from authenticated;
 grant select on table public.kv, public.app_config, public.entitlements to authenticated;
+
+-- ------------------------------------------------ crash reports ---------
+-- One row per kind of crash, with a counter. Written only by our own server
+-- (api/report-crash.js, with the service role); nobody else can read or write it.
+-- It holds error text and device type, never anything a person typed.
+create table if not exists public.crash_reports (
+  id         text primary key,
+  message    text not null,
+  stack      text not null default '',
+  place      text not null default '',
+  version    text not null default '',
+  device     text not null default '',
+  times      integer not null default 1,
+  first_seen timestamptz not null default now(),
+  last_seen  timestamptz not null default now()
+);
+alter table public.crash_reports enable row level security;   -- no policies: closed to everyone
+revoke all on table public.crash_reports from public, anon, authenticated;
+
+-- The privacy policy says 90 days. Runs on every new report and once a day (api/keep-alive.js).
+create or replace function public.forget_old_crashes()
+returns void language sql security definer set search_path = public
+as $$ delete from crash_reports where last_seen < now() - interval '90 days'; $$;
+
+create or replace function public.log_crash(p_message text, p_stack text, p_place text, p_version text, p_device text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+declare
+  k text := md5(coalesce(p_message, '') || '|' || split_part(coalesce(p_stack, ''), E'\n', 1) || '|' || coalesce(p_version, ''));
+begin
+  perform forget_old_crashes();
+  update crash_reports set times = least(times + 1, 1000000), last_seen = now(), device = left(coalesce(p_device, ''), 40) where id = k;
+  if found then return; end if;
+  if (select count(*) from crash_reports) >= 300 then return; end if;   -- a flood can't fill the database
+  insert into crash_reports (id, message, stack, place, version, device)
+  values (k, left(coalesce(p_message, ''), 300), left(coalesce(p_stack, ''), 1800), left(coalesce(p_place, ''), 40), left(coalesce(p_version, ''), 20), left(coalesce(p_device, ''), 40))
+  on conflict (id) do nothing;
+end;
+$$;
+revoke all on function public.log_crash(text, text, text, text, text), public.forget_old_crashes() from public, anon, authenticated;
+grant execute on function public.log_crash(text, text, text, text, text), public.forget_old_crashes() to service_role;

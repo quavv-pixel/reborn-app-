@@ -24,6 +24,8 @@ permissions:
 
 jobs:
   analyze:
+    # Free for public repositories only. If this one is made private, skip it instead of failing every time.
+    if: ${{ !github.event.repository.private }}
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30

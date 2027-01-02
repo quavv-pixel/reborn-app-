@@ -6,8 +6,9 @@ import { version } from '../../package.json';
 import { MODES, setMode, useModeChoice } from '../lib/mode.js';
 import { setPref, usePref } from '../lib/prefs.js';
 import { phoneWantsCalm } from '../lib/motion.js';
-import { isNativeApp, legalUrl } from '../platform.js';
+import { isNativeApp } from '../platform.js';
 import AccountPanel from './AccountPanel.jsx';
+import LegalLink from './LegalLink.jsx';
 import HomeOptions from './HomeOptions.jsx';
 import ProfileSheet from './ProfileSheet.jsx';
 import StatsSwitch from './StatsSwitch.jsx';
@@ -43,10 +44,10 @@ function Switch({ Icon, color, label, hint, on, onFlip, testid, disabled }) {
     </button>
   );
 }
-function Row({ Icon, color, label, hint, onClick, href, testid, danger }) {
+function Row({ Icon, color, label, hint, onClick, page, testid, danger }) {
   const inside = <><Tile Icon={Icon} color={color} /><Words label={label} hint={hint} danger={danger} /><ChevronRight size={16} aria-hidden="true" style={{ color: 'var(--dim)', flexShrink: 0 }} /></>;
-  return href
-    ? <a href={href} target="_blank" rel="noreferrer" className={row} style={rowStyle}>{inside}</a>
+  return page
+    ? <LegalLink page={page} className={row} style={rowStyle}>{inside}</LegalLink>
     : <button type="button" onClick={onClick} data-testid={testid} className={row} style={rowStyle}>{inside}</button>;
 }
 function Group({ title, children, pad = 'px-4 py-1' }) {
@@ -70,8 +71,8 @@ export default function SettingsScreen({ profile, onClose, remindersOn, reminder
   const shut = () => { setSheet(null); opener.current && opener.current.focus(); };
   return (
     <>
-      <div role="dialog" aria-modal="true" aria-label="Settings" data-testid="settings-screen" className="fixed inset-0 z-40 flex flex-col slide-over" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-        <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
+      <div role="dialog" aria-modal="true" aria-label="Settings" data-testid="settings-screen" data-full-screen className="fixed inset-0 z-40 flex flex-col slide-over" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+        <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(0.6rem + var(--top))', borderBottom: '1px solid var(--border)' }}>
           <div className="max-w-md mx-auto flex items-center gap-1">
             <button ref={back} onClick={onClose} aria-label="Back to Me" className="flex items-center justify-center -ml-2" style={{ width: 44, height: 44, color: 'var(--text)', background: 'transparent' }}><ArrowLeft size={20} /></button>
             <h1 className="text-lg font-bold font-display">Settings</h1>
@@ -120,8 +121,8 @@ export default function SettingsScreen({ profile, onClose, remindersOn, reminder
             <Group title="Help">
               <Row Icon={CircleHelp} color="#7c5cd6" label="How to use Trackrise" hint="The guide, one tab at a time" onClick={onGuide} testid="set-guide" />
               <Row Icon={Lightbulb} color="#7c5cd6" label={tips ? 'Tips are back' : 'Show the tips again'} hint={tips ? 'You’ll see one at the top of each tab.' : 'The short tip at the top of each tab'} onClick={() => { onTips(); setTips(true); }} testid="set-tips" />
-              <Row Icon={FileText} color="#5b6680" label="Privacy" hint="What is saved, and where" href={legalUrl('privacy')} />
-              <Row Icon={FileText} color="#5b6680" label="Terms" hint="The rules for using Trackrise" href={legalUrl('terms')} />
+              <Row Icon={FileText} color="#5b6680" label="Privacy" hint="What is saved, and where" page="privacy" />
+              <Row Icon={FileText} color="#5b6680" label="Terms" hint="The rules for using Trackrise" page="terms" />
             </Group>
 
             <div className="px-4 py-1" style={glassCard(20)}>

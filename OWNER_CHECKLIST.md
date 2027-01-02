@@ -1,52 +1,34 @@
-# REBORN — Owner checklist
+# Trackrise — Owner checklist
 
-Everything on this list is something **only you** can do (accounts, passwords, money, legal text).
-The team never sees or handles your keys. Do the steps **in order**; you can stop after any step and
-the app keeps working. The full click-by-click instructions are in `SETUP_GUIDE.md` (the "Guide" column
-says which part).
+Everything here is something **only you** can do (accounts, passwords, money, legal text). Nobody else
+sees or handles your keys. Go in order; you can stop after any step and the app keeps working. Full
+click-by-click instructions are in `SETUP_GUIDE.md` (the "Guide" column says which part).
 
-**Last updated:** 2026-12-20 · **Where Vercel settings go:** vercel.com → your project → Settings →
+**Last updated:** 2027-01-02 · **Where Vercel settings go:** vercel.com → your project → Settings →
 Environment Variables → Add → then Deployments → ⋯ → **Redeploy** (settings only apply after a redeploy).
 
 **Legend:** 💲 = costs money · ✅ = free · Times are rough.
 
 ---
 
-## Step 0 — Decide before anything else (5 min, ✅)
+## Step 1 — Fix the sign-up email link (2 min, ✅) — do this first
 
-- [ ] **Say "go" on the release plan** once Reborn has the new work rebased onto `main` (see
-  ROADMAP.md → "Release status"). Nothing is published until you say so.
-- [ ] **Pick the look.** `main` now has the black & gold theme (PRs #62–64). The work branch still has
-  the "Daybreak" colors. Tell the team which one wins (default: keep `main`'s black & gold).
-- [ ] **Check Vercel's plan terms.** Vercel's free "Hobby" plan is meant for non-commercial use. Once you
-  charge money, Vercel may require the Pro plan (about $20/month 💲). Check their current terms
-  before you turn on Stripe live mode.
+The link in the "confirm your email" message opens a dead page until this is set.
 
-## Step 1 — Password lock on the site (10 min, ✅) — *Guide: Part 1*
+- [ ] supabase.com → your project → **Authentication** → **URL Configuration**.
+- [ ] **Site URL:** `https://reborn-app-nine.vercel.app`
+- [ ] **Redirect URLs** → Add: `https://reborn-app-nine.vercel.app/**` → Save.
 
-- [ ] Make two long random strings (password manager's generator is fine).
-- [ ] Vercel → add `REBORN_PASS` (your master password) and `REBORN_ROTATE_SECRET` (the second string).
-  If your project already has `SITE_PASSWORD` / `ROTATING_CODE_SECRET`, those names work too — nothing to add.
-- [ ] Redeploy, open the site, sign in as `reborn` with your password.
+## Step 2 — Your own account (5 min, ✅)
 
-## Step 2 — Accounts + cloud sync with Supabase (30 min, ✅) — *Guide: Part 2*
+- [x] Password lock on the site, database, and cloud sync are set up.
+- [ ] In Trackrise: round letter → Settings → **Save a backup**.
+- [ ] Settings → **Create an account** → confirm the email.
+- [ ] Sign in on a second device and check your habits are there.
 
-- [ ] supabase.com → New project (free plan). Save the database password in your password manager.
-- [ ] SQL Editor → paste all of `supabase/schema.sql` → Run. **Re-run it after any release that changes it**
-  (it's safe to run again; the team will tell you when).
-- [ ] Authentication → URL Configuration: Site URL + Redirect URLs = your site address.
-- [ ] Authentication → Email: keep **Confirm email** ON.
-- [ ] Vercel → add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public/anon key only). Redeploy.
-- [ ] Test: make an account, confirm the email, sign in on a second device.
-- [ ] **Keep-alive (new on `main`):** the free project pauses after 7 quiet days. The daily keep-alive job
-  is built in; if the project ever shows "paused" on supabase.com, tap **Restore project** once.
-  Optional: set `CRON_SECRET` in Vercel (any random string).
-- 💲 Free now. Upgrade to Pro ($25/month) only once you have real paying users.
+## Step 3 — Crash reports (✅ nothing to do)
 
-## Step 3 — Crash reports with Sentry (10 min, ✅) — *Guide: Part 3*
-
-- [ ] sentry.io → free account → new **React** project → copy the DSN.
-- [ ] Vercel → add `VITE_SENTRY_DSN`. Redeploy.
+Built in. They land in Supabase → Table Editor → `crash_reports`. Sentry is no longer needed.
 
 ## Step 4 — Sign-up emails that actually arrive (20 min, ✅ to start)
 
@@ -61,7 +43,7 @@ Supabase's built-in email is capped at a few messages per hour — fine for you,
 ## Step 5 — Payments with Stripe (45 min, ✅ until you sell) — *Guide: Part 4*
 
 - [ ] stripe.com → account. **Stay in Test mode** (fake cards) first.
-- [ ] Create product "REBORN Pro", a Payment Link, the Customer Portal link, and the webhook
+- [ ] Create product "Trackrise Pro", a Payment Link, the Customer Portal link, and the webhook
   (`https://<your-site>/api/stripe-webhook`, four events listed in the guide).
 - [ ] Vercel → add `VITE_STRIPE_PAYMENT_LINK`, `VITE_STRIPE_PORTAL_URL`, `STRIPE_WEBHOOK_SECRET`,
   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Redeploy.
@@ -81,7 +63,7 @@ Supabase's built-in email is capped at a few messages per hour — fine for you,
 ## Step 7 — Privacy Policy and Terms (30 min, ✅) — *Guide: Part 6*
 
 - [ ] Open `public/privacy.html` and `public/terms.html`. Replace every `[BRACKETED]` part:
-  your name/business, contact email, date, city/country, Supabase region, price, refund rule, state/country.
+  your name/business, contact email, city/country, state/country (also in `refund.html` and `delete-account.html`).
   Delete the grey comment at the top of each.
 - [ ] These are templates, not legal advice. Get them checked by a lawyer once you have real revenue,
   especially if you sell in the EU/UK or California.
@@ -112,8 +94,9 @@ Only when Steps 2, 5 and 7 are done and tested.
   Do it after the CodeQL/Tests files are merged and have run once.
 - [ ] Part C: Actions safety switches for a public repo (3 min).
 - [ ] Part D: look at the first CodeQL results (2 min).
-- [ ] Read the "private or public?" table and decide (no rush). Short version: stay public for now;
-  private would cost money to keep the same protections.
+- [ ] Read the "private or public?" table and decide (no rush). Short version: **make it private**
+  (Settings → General → Danger Zone). Old versions still show real bills and a work schedule.
+  The CodeQL security scan stops for private repos on the free plan; the tests keep running.
 
 ## Step 11 — Nightly encrypted database backup (15 min + 20 min practice, ✅) — *SUPABASE_BACKUP.md*
 
@@ -144,7 +127,7 @@ collecting** — it does not bill you. Our design sends about 2 events per activ
   ⚠️ **Do NOT click "Try 14-day free trial"** (that's Pro) and **stop if it asks for a card.** Hobby
   should not need one; if it does, tell Hermes before typing anything.
   Use your password manager for the Umami password.
-- [ ] In Umami: **Websites → Add website** → name `REBORN`, domain = your live address (for example
+- [ ] In Umami: **Websites → Add website** → name `Trackrise`, domain = your live address (for example
   `reborn-app-nine.vercel.app`, or your own domain from Step 6) → **Save**.
   Hobby allows **one** website, so don't add a second.
 - [ ] Open the website's **Settings** and copy the **Website ID** (a long code like
@@ -161,7 +144,7 @@ collecting** — it does not bill you. Our design sends about 2 events per activ
 - [ ] When happy: edit the variable and also tick **Production**, then **Redeploy** production.
   (Variables starting with `VITE_` only take effect after a new build.)
 - [ ] **Privacy Policy** (`public/privacy.html`; do together with Step 7). Add a short section like:
-  "REBORN counts how the app is used with Umami, a privacy-friendly service with no cookies. It
+  "Trackrise counts how the app is used with Umami, a privacy-friendly service with no cookies. It
   receives only anonymous counts, for example that the app was opened on day 1 or 7, or that a first
   habit was ticked. It never receives your habits, notes, money, goals, profile names, email or any
   account ID. You can switch this off any time in the profile menu ('Share anonymous usage counts').

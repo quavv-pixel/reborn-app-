@@ -250,13 +250,13 @@ export default function Guide({ mode: startMode = 'help', onClose, onTourDone, o
   }, [onClose]);
   const endTour = () => { onTourDone && onTourDone(); onClose(); };
   return (
-    <div role="dialog" aria-modal="true" aria-label={mode === 'tour' ? 'Welcome tour' : 'Guide'} data-testid="guide"
+    <div role="dialog" aria-modal="true" aria-label={mode === 'tour' ? 'Welcome tour' : 'Guide'} data-testid="guide" data-full-screen
       className="fixed inset-0 z-40 flex flex-col" style={{ background: 'var(--bg)', color: 'var(--text)', animation: 'guideIn .22s ease-out' }}>
       <style>{`@keyframes guideIn { from { transform: translateY(12px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
       {mode === 'help' ? (
         <>
           <div className="flex-shrink-0 px-4 pb-2 flex items-center gap-2"
-            style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
+            style={{ paddingTop: 'calc(0.6rem + var(--top))', borderBottom: '1px solid var(--border)' }}>
             <button onClick={onClose} aria-label="Close the guide" className="p-2 -ml-2" style={{ color: 'var(--text)', background: 'transparent' }}>
               <ArrowLeft size={20} />
             </button>
@@ -265,7 +265,7 @@ export default function Guide({ mode: startMode = 'help', onClose, onTourDone, o
           <Help onReplay={() => setMode('tour')} onGoTo={tab => { onGoTo(tab); onClose(); }} />
         </>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="flex-1 min-h-0 flex flex-col" style={{ paddingTop: 'var(--top)' }}>
           <Tour onFinish={endTour} onSkip={endTour} />
         </div>
       )}

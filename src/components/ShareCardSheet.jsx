@@ -62,9 +62,9 @@ export default function ShareCardSheet({ kind = 'player', data, firstName = '', 
   }
 
   return createPortal(
-    <div ref={root} role="dialog" aria-modal="true" aria-label={kind === 'player' ? 'Share your player card' : 'Invite a friend'} data-testid="share-sheet"
+    <div ref={root} role="dialog" aria-modal="true" aria-label={kind === 'player' ? 'Share your player card' : 'Invite a friend'} data-testid="share-sheet" data-full-screen
       onKeyDown={onKeyDown} className="fixed inset-0 flex flex-col items-center justify-center px-4"
-      style={{ zIndex: 90, background: 'var(--bg)', paddingTop: 'max(16px, env(safe-area-inset-top, 0px))', paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))' }}>
+      style={{ zIndex: 90, background: 'var(--bg)', paddingTop: 'max(16px, var(--top))', paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))' }}>
       <div className="w-full flex justify-end" style={{ maxWidth: 380 }}>
         <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close" className="flex items-center justify-center"
           style={{ minWidth: 44, minHeight: 44, background: 'transparent', color: 'var(--dim)' }}><X size={22} /></button>

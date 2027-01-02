@@ -9,12 +9,15 @@
 // website-only parts are switched off there: the offline service worker
 // (the app is already offline), web push (store apps get native
 // notifications instead) and links back to the site use its real address.
-export const isNativeApp = import.meta.env ? import.meta.env.MODE === 'native' : false; // no env: unit tests in Node
+// Each setting is named in full on purpose: a bare `import.meta.env` makes the build copy the
+// WHOLE settings list (git author, old database address) into a public file.
+const setting = read => { try { return read(); } catch { return undefined; } }; // no env: unit tests in Node
+export const isNativeApp = setting(() => import.meta.env.MODE) === 'native';
 
 // Where links in emails (sign-up confirm, password reset) should open. On the
 // website that's the site itself; inside the store app the page's own address
 // (capacitor://localhost) means nothing to an email, so use the website.
-export const WEB_URL = ((import.meta.env && import.meta.env.VITE_SITE_URL) || 'https://reborn-app-nine.vercel.app/').replace(/\/?$/, '/');
+export const WEB_URL = (setting(() => import.meta.env.VITE_SITE_URL) || 'https://reborn-app-nine.vercel.app/').replace(/\/?$/, '/');
 
 // Privacy, Terms, Refunds. In the store app these open the live pages in the
 // phone's browser: the app's own address can't be opened outside the app.

@@ -10,7 +10,7 @@ export default function BounceToast({ onClose }) {
   close.current = onClose;
   useEffect(() => { const t = setTimeout(() => close.current(), 4500); return () => clearTimeout(t); }, []);
   return (
-    <div className="fixed inset-x-0 z-50 flex justify-center px-4" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)' }}>
+    <div className="fixed inset-x-0 z-50 flex justify-center px-4" style={{ top: 'calc(var(--top) + 64px)' }}>
       <button type="button" onClick={onClose} role="status" data-testid="bounce-toast" aria-label={`${BOUNCE_TITLE}. ${BOUNCE_TEXT} Tap to close.`}
         className="flip-pop flex items-center gap-3 text-left px-4 py-3 w-full"
         style={{ maxWidth: 340, minHeight: 64, borderRadius: 20, background: 'var(--panel)', border: '1.5px solid var(--accent)', boxShadow: '0 0 12px var(--glow), 0 6px 24px rgba(0,0,0,.35)', color: 'var(--text)' }}>

@@ -1,6 +1,6 @@
 // Crash reporting + the "something went wrong" safety screen.
 //
-// Two separate jobs:
+// Three separate jobs:
 //
 // 1. ErrorBoundary: if any tab throws while rendering, React would normally
 //    unmount the WHOLE app and leave a blank page. The boundary catches it
@@ -19,12 +19,31 @@
 // tokens are scrubbed from every report before it is sent (src/lib/scrub.js).
 import React from 'react';
 import { scrubEvent, scrubBreadcrumb } from './lib/scrub.js';
+import { crashReport } from './lib/crash.js';
+import { isNativeApp } from './platform.js';
+import { version } from '../package.json';
 
 const DSN = import.meta.env.VITE_SENTRY_DSN;
 let sentry = null;
 const pending = []; // errors that happened before Sentry finished loading
 
+// 3. Our own crash reports: with or without Sentry, the live website tells our server
+//    (api/report-crash.js), which keeps them in the database for the owner. At most 5
+//    per visit, each kind once. Not in the store apps or on a test computer.
+const ownReports = import.meta.env.PROD && !isNativeApp && !/^(localhost|127\.)/.test(window.location.hostname);
+const sent = new Set();
+function tellServer(error) {
+  if (!ownReports || sent.size >= 5) return;
+  try {
+    const report = crashReport(error, { version, ua: navigator.userAgent, where: document.documentElement.dataset.look || window.location.pathname });
+    if (!report || sent.has(report.message)) return;
+    sent.add(report.message);
+    fetch('/api/report-crash', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) }).catch(() => {});
+  } catch { /* reporting a crash must never cause one */ }
+}
+
 export function reportError(error, context) {
+  tellServer(error);
   if (!DSN) return;
   if (sentry) sentry.captureException(error, context ? { extra: context } : undefined);
   else if (pending.length < 20) pending.push([error, context]);

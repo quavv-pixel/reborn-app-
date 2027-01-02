@@ -73,7 +73,7 @@ export default function GymProgress() {
   };
 
   return (
-    <div className="min-h-screen" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
+    <div className="min-h-screen" style={{ paddingTop: 'var(--top)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
       <div className="max-w-3xl mx-auto px-3">
         <TopBar profile={profile} onSwitch={profiles.length > 1 ? () => choose('') : null} checkedAt={checkedAt} refresh={refresh} />
         {profiles.length === 0 ? (

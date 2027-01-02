@@ -91,10 +91,10 @@ export default function PlanScreen({ plan, onChange, onClose, today, onLog }) {
   const delRow = (key, id) => set({ [key]: plan[key].filter(r => r.id !== id) });
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="My plan" data-testid="plan-screen"
+    <div role="dialog" aria-modal="true" aria-label="My plan" data-testid="plan-screen" data-full-screen
       className="fixed inset-0 z-40 flex flex-col" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
       <div className="flex-shrink-0 px-4 pb-2 flex items-center gap-2"
-        style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
+        style={{ paddingTop: 'calc(0.6rem + var(--top))', borderBottom: '1px solid var(--border)' }}>
         <button onClick={onClose} aria-label="Close my plan" className="p-2 -ml-2" style={{ background: 'transparent', color: 'var(--text)' }}>
           <ArrowLeft size={20} />
         </button>

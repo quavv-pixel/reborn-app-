@@ -11,11 +11,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FFFFFF">
 <title>Trackrise — Privacy Policy</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root { color-scheme: light; --bg:#ffffff; --text:#1d2233; --body:#3a425a; --dim:#566079; --link:#b5341a; --line:#dce0ea; }
   html[data-mode="dark"] { color-scheme: dark; --bg:#14142b; --text:#f6f6ff; --body:#d5d8ee; --dim:#bcc0de; --link:#ffa27a; --line:#434672; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
+  main { max-width: 680px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 32px 0 8px; }
   p, li { color: var(--body); }
@@ -23,13 +24,15 @@
   a { color: var(--link); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .back { display: inline-block; padding: 12px 0; font-weight: 600; text-decoration: none; }
 </style>
 <script src="mode.js"></script>
 </head>
 <body>
 <main>
+<p data-web-only><a class="back" href="./" data-back>← Back to Trackrise</a></p>
 <h1>Privacy Policy</h1>
-<p class="dim">Effective [DATE] · Trackrise is run by [YOUR NAME OR BUSINESS NAME], [CITY, COUNTRY].</p>
+<p class="dim">Effective January 2, 2027 · Trackrise is run by [YOUR NAME OR BUSINESS NAME], [CITY, COUNTRY].</p>
 
 <h2>The short version</h2>
 <ul>
@@ -50,9 +53,9 @@
   <tr><td>Payment status (paid / not paid, renewal date)</td>
       <td>If you buy Trackrise Pro.</td>
       <td>To unlock Pro features. Your card details go straight to Stripe; we never see or store them.</td></tr>
-  <tr><td>Crash reports (error message, browser type, page address)</td>
-      <td>If the app crashes.</td>
-      <td>To find and fix bugs. Crash reports don't include your tracker data.</td></tr>
+  <tr><td>Crash reports (the error message, where in the code it happened, app version, and phone type such as "iPhone, iOS 26")</td>
+      <td>If something breaks on the website version.</td>
+      <td>To find and fix bugs. They don't include your name, your account or your tracker data.</td></tr>
   <tr><td>Anonymous page-view and speed statistics</td>
       <td>When you use the app.</td>
       <td>To see how many people use it and whether it loads fast. No cookies, no tracking across sites.</td></tr>
@@ -64,9 +67,8 @@
 <h2>Who processes your data for us</h2>
 <ul>
   <li><strong>Vercel</strong>: hosts the website and collects the anonymous statistics.</li>
-  <li><strong>Supabase</strong>: hosts the account and sync database ([REGION, e.g. US East]).</li>
+  <li><strong>Supabase</strong>: hosts the account and sync database, and keeps the crash reports.</li>
   <li><strong>Stripe</strong>: processes payments.</li>
-  <li><strong>Sentry</strong>: receives crash reports.</li>
 </ul>
 <p>Each handles data under its own privacy policy and only for the job above.</p>
 
@@ -87,7 +89,7 @@
 </ul>
 
 <h2>How long we keep it</h2>
-<p>Account and synced data are kept until you delete your account. Crash reports are deleted automatically after [90] days. Payment records are kept as long as tax law requires.</p>
+<p>Account and synced data are kept until you delete your account. Crash reports are deleted automatically after 90 days. Payment records are kept as long as tax law requires.</p>
 
 <h2>Your choices and rights</h2>
 <ul>
@@ -107,5 +109,6 @@
 <p><a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></p>
 <p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./privacy.html#cookies">Cookies</a> · <a href="./terms.html">Terms of Service</a> · <a href="./refund.html">Refund Policy</a> · <a href="./">Back to Trackrise</a></p>
 </main>
+<script src="back.js"></script>
 </body>
 </html>

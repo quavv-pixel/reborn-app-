@@ -3,6 +3,8 @@
 // Every page loads this file; src/lib/mode.js is how the app reads and changes the choice.
 (function () {
   var root = document.documentElement, phone = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  // Opened from an iPhone's Home Screen: the phone draws a soft haze under the clock (see --top in index.css).
+  if (navigator.standalone) root.setAttribute('data-ios-app', '');
   function apply() {
     var choice = 'light';
     try { choice = localStorage.getItem('reborn:mode') || 'light'; } catch (e) { /* storage is off: stay light */ }

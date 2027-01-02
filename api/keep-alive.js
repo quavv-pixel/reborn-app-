@@ -22,6 +22,7 @@
 // Supabase dashboard; from then on this keeps it awake.
 
 import { timingSafeEqual } from '../middleware.js';
+import { callDb, serverDb } from './report-crash.js';
 
 export const config = { runtime: 'edge' };
 
@@ -40,6 +41,10 @@ export default async function handler(request) {
     const m = /^Bearer\s+(\S+)\s*$/i.exec(request.headers.get('authorization') || '');
     if (!m || !timingSafeEqual(m[1], env.CRON_SECRET)) return new Response('forbidden', { status: 403 });
   }
+
+  // Crash reports are kept 90 days (privacy policy); this clears older ones.
+  const db = serverDb(env);
+  if (db) await callDb(db, 'forget_old_crashes', {}).catch(() => {});
 
   const { url, key } = supabaseFrom(env);
   if (!url || !key) {

@@ -13,9 +13,6 @@ import { healedCracks, stageFor } from '../lib/life.js';
 import { Mended } from '../components/Mended.jsx';
 import { Pencil, Pin, Search, Trash2, X } from 'lucide-react';
 
-// Each tag is a colour of paper.
-const PAPER = { General: '#ffe3a1', Money: '#a9dcf5', Routine: '#d9c7fb', Gym: '#ffb9a3', Idea: '#ffd45e' };
-
 const FOLD_AT = 180; // characters before a note folds behind "more"
 
 // Which group a note falls in, relative to today.
@@ -70,7 +67,7 @@ function NoteCard({ nt, today, onPin, onDelete, onSave }) {
   }
 
   return (
-    <li className="paper" style={{ background: PAPER[nt.tag] || PAPER.General }} data-testid="note">
+    <li className="paper" style={{ borderLeftColor: noteTagColor(nt.tag) }} data-testid="note">
       <p className="text-sm font-semibold" style={{ whiteSpace: 'pre-wrap', color: 'var(--text)', wordBreak: 'break-word' }}>
         {long && !open ? nt.text.slice(0, FOLD_AT).trimEnd() + '…' : nt.text}
       </p>

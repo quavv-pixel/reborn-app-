@@ -29,7 +29,8 @@ export function noteGroup(note, today) {
   return 'Earlier';
 }
 const GROUPS = ['Pinned', 'Today', 'Yesterday', 'This week', 'Earlier'];
-const shortDate = s => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });   // one for all notes: making it is slow
+const shortDate = s => { const d = new Date(s + 'T00:00:00'); return isNaN(d) ? '' : dayFormat.format(d); };
 
 function TagChip({ id, on, onClick, count }) {
   const color = id === 'All' ? 'var(--accent)' : id === 'Pinned' ? 'var(--accent)' : noteTagColor(id);

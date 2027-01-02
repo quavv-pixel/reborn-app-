@@ -1,6 +1,6 @@
 // The app shell: owns all state + storage, then hands each tab what it needs.
 // Tabs live in src/tabs/, shared UI in src/components/, plain helpers in src/lib/.
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TabTip from './components/TabTip.jsx';
 import OvrTip from './components/OvrTip.jsx';
 import { celebrate as confetti } from './lib/confetti.js';
@@ -1225,7 +1225,9 @@ export default function LifeTracker() {
 
 
   // Real-Life Build: read-only rating made from what you already log.
-  const build = profile && !loading ? playerBuild({ routine, gym, budget, notes: notesData.notes }, todayStr()) : null;
+  // Only worked out again when something you logged changes, not on every tab switch.
+  const buildDay = todayStr(), buildReady = !!profile && !loading;
+  const build = useMemo(() => (buildReady ? playerBuild({ routine, gym, budget, notes: notesData.notes }, buildDay) : null), [buildReady, routine, gym, budget, notesData.notes, buildDay]);
   const buildOvr = build ? build.ovr : null, buildLevel = build ? build.level : null;
   // Cheer when your OVR or level goes up since you last had the app open.
   // The last seen numbers live on this device only, per profile.

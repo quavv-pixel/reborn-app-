@@ -162,7 +162,9 @@ export function bestWeekStreak(habit, routine, today = localDateStr(new Date()))
 }
 
 function firstLog(habitId, routine) {
-  return Object.keys(routine.logs || {}).filter(d => (routine.logs[d] || []).includes(habitId)).sort()[0] || null;
+  let first = null;
+  for (const d of Object.keys(routine.logs || {})) if ((first === null || d < first) && (routine.logs[d] || []).includes(habitId)) first = d;
+  return first;
 }
 
 // One streak number for any habit: days for daily habits, weeks for weekly ones.
@@ -364,10 +366,11 @@ export function topStreak(routine, today = localDateStr(new Date())) {
 // was done. So one miss between two days of showing up. Two or more misses in a
 // row is not a bounce (that is the Welcome-back card's job). Weekly habits and
 // brand-new habits (nothing done before the miss) never bounce.
-export function isBounceTick(habit, routine, date) {
+// `firstDay` is the habit's first tick, for a caller that already knows it.
+export function isBounceTick(habit, routine, date, firstDay) {
   if (!habit || isWeekly(habit)) return false;
   if (dayState(habit.id, addDays(date, -1), routine) !== 'missed') return false;
-  const first = firstLog(habit.id, routine);
+  const first = firstDay || firstLog(habit.id, routine);
   if (!first) return false;
   let d = addDays(date, -2);
   for (let i = 0; i < 400 && d >= first; i++, d = addDays(d, -1)) {
@@ -379,13 +382,16 @@ export function isBounceTick(habit, routine, date) {
 }
 
 // Every date on which at least one daily habit bounced, oldest first.
-// Worked out from the logs each time, so nothing extra is saved.
+// Worked out from the logs each time, so nothing extra is saved. It runs on every
+// tick over the whole history, so each date and first day is looked up only once.
 export function bounceDays(routine, today = localDateStr(new Date())) {
   const out = new Set();
   const logs = routine.logs || {};
+  const days = Object.keys(logs).filter(d => d <= today && (logs[d] || []).length).map(d => [d, addDays(d, -1)]);
   for (const h of (routine.habits || []).filter(h => !isWeekly(h))) {
-    for (const d of Object.keys(logs)) {
-      if (d <= today && (logs[d] || []).includes(h.id) && isBounceTick(h, routine, d)) out.add(d);
+    const first = firstLog(h.id, routine);
+    for (const [d, before] of days) {
+      if (!out.has(d) && logs[d].includes(h.id) && dayState(h.id, before, routine) === 'missed' && isBounceTick(h, routine, d, first)) out.add(d);
     }
   }
   return [...out].sort();

@@ -17,6 +17,8 @@ import { isNativeApp, WEB_URL } from './platform.js';
 import { parseTimeLabel } from './lib/ics.js';
 import { dropHabitTicks, mergeRemindersIntoHabits, putBackHabitTicks, scheduleFromHabits } from './lib/habits.js';
 import { CHALLENGES, challengeProgress, daysShownUp, withWeeklyTarget, goalRunProgress, isBounceTick, isPersonalRecord, isWeekly, lastWorkoutDay, topStreak, weekSummary, weeklyProgress } from './lib/progress.js';
+import { Mended } from './components/Mended.jsx';
+import { healedCracks, stageFor } from './lib/life.js';
 import { crossedMilestone, milestoneKey } from './lib/milestones.js';
 import { bounceKey } from './lib/comeback.js';
 import { cardLink, playerCardData } from './lib/shareData.js';
@@ -414,6 +416,8 @@ export default function LifeTracker() {
   const [showPlan, setShowPlan] = useState(false);
   const [plan, setPlanState] = useState(() => emptyPlan());
   const cheerTimer = useRef(null);
+  const [spot, setSpot] = useState(null);      // Cobble spotting you in Gym for a moment after a set
+  const spotTimer = useRef(null);
   useEffect(() => () => { if (cheerTimer.current) clearTimeout(cheerTimer.current); }, []);
 
   const [gExercise, setGExercise] = useState('');
@@ -829,6 +833,12 @@ export default function LifeTracker() {
 
   function addWorkout(w) {
     updateGym({ ...gym, workouts: [{ id: uid(), ...w }, ...gym.workouts] });
+    spotAfterSet(gym.workouts.filter(x => x.date === w.date).length + 1);
+  }
+  function spotAfterSet(n) {
+    setSpot(['Light weight!', 'Strong. Breathe.', 'One more, you’ve got it.', 'That was beautiful 🔥', 'Machine mode.'][(n - 1) % 5]);
+    if (spotTimer.current) clearTimeout(spotTimer.current);
+    spotTimer.current = setTimeout(() => setSpot(null), 2600);
   }
   function deleteWorkout(id) {
     updateGym({ ...gym, workouts: gym.workouts.filter(w => w.id !== id) });
@@ -1454,9 +1464,15 @@ export default function LifeTracker() {
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 
         {tab === 'home' && (
-          <HomeTab openMe={() => setShowMe(true)} addHabit={addHabit} removeHabit={deleteHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
+          <HomeTab openMe={() => setShowMe(true)} shareCard={openCardShare} addHabit={addHabit} removeHabit={deleteHabit} backupNow={backupNow} runs={runs} challenge={challenge} week={week} shareProgress={shareProgress} goal={goal} gym={gym} habitsToday={habitsToday} profile={profile} quote={quote} routine={routine} setTab={setTab} today={today} todayIdx={todayIdx} toggleHabit={toggleHabit} setMood={setMood} notes={notesData.notes} weekPlan={plan} openPlan={() => setShowPlan(true)} />
         )}
 
+        {tab === 'gym' && spot && (
+          <div className="spotter" data-testid="gym-spotter" aria-live="polite">
+            <p className="cobble-say">{spot}</p>
+            <Mended stage={stageFor(shownUp || 0).id} gold={healedCracks(shownUp || 0)} mood="happy" />
+          </div>
+        )}
         {tab === 'gym' && (
           <GymTab toggleFavorite={toggleFavorite} logFromBook={logFromBook} repeatLastWorkout={repeatLastWorkout} lastDay={lastWorkoutDay(gym.workouts, today)} deleteWorkout={deleteWorkout} gDate={gDate} gExercise={gExercise} gMuscle={gMuscle} gReps={gReps} gSets={gSets} gWeight={gWeight} gMinutes={gMinutes} setGMinutes={setGMinutes} gMiles={gMiles} setGMiles={setGMiles} gym={gym} handleAddWorkout={handleAddWorkout} restSeconds={restSeconds} pickRestLength={pickRestLength} rest={rest} adjustRest={adjustRest} stopRest={stopRest} handleExerciseChange={handleExerciseChange} personalBests={personalBests} setGDate={setGDate} selectMuscle={selectMuscle} setGReps={setGReps} setGSets={setGSets} setGWeight={setGWeight} splitStripRef={splitStripRef} todayIdx={todayIdx} updateSplitDay={updateSplitDay} workoutsByDate={workoutsByDate} weekPlan={plan} openPlan={() => setShowPlan(true)} logFromPlan={logFromPlan} />
         )}

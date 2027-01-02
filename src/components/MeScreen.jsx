@@ -1,7 +1,7 @@
 // "Me": everything about you in one place. Opens from the round letter at the
 // top right, or by tapping the character on Home. Nothing you need every day
 // lives only here, which is why it isn't a sixth button at the bottom.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, ChevronRight, Lock, ShieldCheck, Trophy } from 'lucide-react';
 import { PAL_NAME, STAGES, healedCracks, nextCrack, nextStage, stageFor } from '../lib/life.js';
 import { Mended } from './Mended.jsx';
@@ -13,21 +13,43 @@ import { dimText, glassCard } from './ui.jsx';
 function FriendCard({ shownUp, friend, setFriend }) {
   const stage = stageFor(shownUp), next = nextStage(shownUp), gold = healedCracks(shownUp), crack = nextCrack(shownUp);
   const days = crack ? crack - shownUp : 0;
+  // Tap a form to try it on: the big Cobble wears it, and says how far away it is.
+  const [tryOn, setTryOn] = useState(null);
+  const card = useRef(null);
+  function pick(f) {
+    setTryOn(f.id === stage.id ? null : f);
+    // The big Cobble is at the top of the card; on a small phone the forms sit below the fold.
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.current?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+  }
+  const shown = tryOn || stage, wearing = tryOn && tryOn.id !== stage.id;
+  const away = wearing ? tryOn.at - shownUp : 0;
   return (
-    <section className="p-4" data-testid="friend-card" style={glassCard(20)}>
+    <section ref={card} className="p-4" data-testid="friend-card" style={{ ...glassCard(20), scrollMarginTop: 8 }}>
       <div className="flex items-center gap-4">
-        <div style={{ width: 128, flexShrink: 0 }}><Mended stage={stage.id} gold={gold} mood={shownUp ? 'happy' : 'awake'} /></div>
+        <div style={{ width: 128, flexShrink: 0 }}><Mended key={shown.id} className="arrive" stage={shown.id} gold={wearing ? healedCracks(tryOn.at) : gold} mood={wearing || shownUp ? 'happy' : 'awake'} /></div>
         <div className="min-w-0">
           <p className="text-2xl font-bold font-display long-name">{friend || PAL_NAME}</p>
-          <p className="text-sm mt-1" style={dimText}>{gold} of 10 cracks are gold.{crack ? ` The next one heals in ${days} more ${days === 1 ? 'day' : 'days'}.` : ''}</p>
-          <p className="text-sm mt-1" style={dimText}>{next ? `Next form: ${next.name}, on day ${next.at}.` : 'All the way to the top. You did that.'}</p>
+          {wearing ? (
+            <p className="text-sm mt-1" data-testid="try-on-note" style={{ color: 'var(--accent)' }}>
+              {away > 0 ? `Trying on ${tryOn.name}. It’s his for real on day ${tryOn.at}, ${away} ${away === 1 ? 'day' : 'days'} from now.` : `Back in his ${tryOn.name} look.`}
+            </p>
+          ) : (<>
+            <p className="text-sm mt-1" style={dimText}>{gold} of 10 cracks are gold.{crack ? ` The next one heals in ${days} more ${days === 1 ? 'day' : 'days'}.` : ''}</p>
+            <p className="text-sm mt-1" style={dimText}>{next ? `Next form: ${next.name}, on day ${next.at}.` : 'All the way to the top. You did that.'}</p>
+          </>)}
+          {wearing && <button type="button" onClick={() => setTryOn(null)} className="text-xs font-semibold mt-1" style={{ color: 'var(--dim)', background: 'transparent', minHeight: 32 }}>Back to today</button>}
         </div>
       </div>
-      <ul className="forms mt-4" aria-label="From broken to the summit">
+      <p className="text-xs mt-4" style={dimText}>Tap a form to try it on</p>
+      <ul className="forms mt-1" aria-label="From broken to the summit">
         {STAGES.map(f => (
           <li key={f.id} className={shownUp >= f.at ? '' : 'locked'}>
-            <Mended stage={f.id} gold={healedCracks(f.at)} />
-            <span className="block text-[12px] mt-1" style={{ color: f.id === stage.id ? 'var(--accent)' : 'var(--dim)', fontWeight: f.id === stage.id ? 700 : 500 }}>{shownUp >= f.at ? f.name : `Day ${f.at}`}</span>
+            <button type="button" data-testid="try-on" aria-pressed={shown.id === f.id} aria-label={`Try on ${f.name}${shownUp >= f.at ? '' : `, day ${f.at}`}`}
+              onClick={() => pick(f)} style={{ background: 'transparent', width: '100%', borderRadius: 12, outline: shown.id === f.id ? '1.5px solid var(--accent)' : 'none', outlineOffset: 2 }}>
+              <Mended stage={f.id} gold={healedCracks(f.at)} />
+              <span className="block text-[12px] mt-1" style={{ color: f.id === shown.id ? 'var(--accent)' : 'var(--dim)', fontWeight: f.id === shown.id ? 700 : 500 }}>{shownUp >= f.at ? f.name : `Day ${f.at}`}</span>
+            </button>
           </li>
         ))}
       </ul>

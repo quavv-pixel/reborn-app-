@@ -5,7 +5,7 @@
 //
 // Illustrations: Bryl Lim, from Everkinetic poses — CC BY-SA 4.0.
 
-const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
+const BASE = (() => { try { return import.meta.env.BASE_URL; } catch { return '/'; } })() || '/';   // named in full: see platform.js
 export const GUIDE_URL = `${BASE}workout-guide/`;
 export const ATTRIBUTION = {
   text: 'Illustrations: Workout Guide by Bryl Lim, from Everkinetic poses',

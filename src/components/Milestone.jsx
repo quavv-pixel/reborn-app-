@@ -31,7 +31,7 @@ export default function Milestone({ day, firstName, onClose, onShare }) {
   }
 
   return (
-    <div ref={root} className="milestone-screen" role="dialog" aria-modal="true" aria-label={copy.aria} data-testid="milestone" onKeyDown={onKeyDown}>
+    <div ref={root} className="milestone-screen" role="dialog" aria-modal="true" aria-label={copy.aria} data-testid="milestone" data-full-screen onKeyDown={onKeyDown}>
       <div className="relative flex flex-col items-center w-full" style={{ maxWidth: 340 }}>
         {/* The halo behind the number. */}
         <div aria-hidden="true" className="glow-halo absolute" style={{ top: 28, width: 300, height: 300, borderRadius: 999, background: 'radial-gradient(circle, var(--glow-strong) 0%, var(--glow-soft) 50%, transparent 72%)' }} />

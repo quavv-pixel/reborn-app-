@@ -19,7 +19,7 @@ export default function SaveProblem() {
   if (!problem) return null;
   return (
     <div role="alert" data-testid="save-problem" style={{
-      position: 'fixed', left: 12, right: 12, top: 'calc(env(safe-area-inset-top, 0px) + 12px)', zIndex: 70,
+      position: 'fixed', left: 12, right: 12, top: 'calc(var(--top) + 12px)', zIndex: 70,
       margin: '0 auto', maxWidth: 420, padding: 14, borderRadius: 16,
       background: 'var(--panel)', color: 'var(--text)', border: '2px solid var(--danger)',
       boxShadow: '0 10px 30px rgba(0,0,0,.25)', fontSize: 14,

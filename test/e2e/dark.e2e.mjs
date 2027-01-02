@@ -27,8 +27,9 @@ async function open({ mode, scheme = 'light', width = 390, height = 844, seeded 
   await (seeded ? page.getByTestId('home-hero') : page.getByText('+ New profile')).first().waitFor();
   return { ctx, page, errors };
 }
+// The page itself: the body behind it wears the colour of the scene on top (the strip behind the clock).
 const isDark = page => page.evaluate(() => {
-  const n = getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
+  const n = getComputedStyle(document.querySelector('.app-scroll') || document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
   return document.documentElement.dataset.mode === 'dark' && n.every(v => v < 70);
 });
 const go = async (page, tab) => { await page.locator('nav button', { hasText: tab }).last().click(); await page.waitForTimeout(500); };

@@ -60,6 +60,7 @@ function start() {
 // Store app: if the phone cleared the web view's saved data, put it back from
 // the app's own file copy before anything reads it (see native/durable.js).
 if (isNativeApp) {
+  import('./native/bars.js').then(m => m.matchStatusBar()).catch(() => {});
   import('./native/durable.js').then(m => m.restoreIfWiped()).catch(() => {}).then(start);
 } else {
   start();

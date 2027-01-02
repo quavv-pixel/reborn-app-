@@ -20,8 +20,8 @@ Trackrise: Habits, Gym & Money
 <!-- /name -->
 
 Other options: "Trackrise Life Tracker", "Trackrise: Level Up Daily".
-Check it's free by searching the App Store, and look it up in the trademark
-search (tmsearch.uspto.gov) before you pay for anything with that name on it.
+Check it's free by searching the App Store, and ask a lawyer about the name
+before you pay for anything with it on.
 
 ## App Store (Apple)
 
@@ -118,7 +118,7 @@ New here? A short welcome tour and a ? help button explain every part of the app
   which only you can give.
 
 Fill in the blanks on the privacy and terms pages first (your name or business,
-city and country, contact email, price). Both stores check that the privacy
+city and country, contact email). Both stores check that the privacy
 page is real and matches these answers.
 
 ## Privacy answers
@@ -130,9 +130,9 @@ page is real and matches these answers.
 - **Data linked to you** (only for people who make a cloud account):
   - Contact Info → Email Address → App Functionality
   - User Content → Other User Content (habits, workouts, budget, notes) → App Functionality
-- **Data not linked to you:** Diagnostics → Crash Data → App Functionality,
-  only if error reports (Sentry) are switched on with `VITE_SENTRY_DSN`. If
-  not, leave it out.
+- **Crash data:** the store apps send none today, so leave it out. (Only the
+  website version sends crash reports. That changes if you set `VITE_SENTRY_DSN`:
+  then add Diagnostics → Crash Data → App Functionality, not linked to you.)
 - **Data not linked to you:** Usage Data → Product Interaction → Analytics,
   only if anonymous counts are switched on (`VITE_UMAMI_WEBSITE_ID`). If you
   switch these on, add the same line to `ios/App/App/PrivacyInfo.xcprivacy`.
@@ -145,7 +145,7 @@ page is real and matches these answers.
   account). **Shares:** No.
 - Collected: **Email address** (Account management), **Other user-generated
   content** (App functionality). Both optional: the app works without an account.
-- **Crash logs** (App diagnostics): only if Sentry is switched on.
+- **Crash logs** (App diagnostics): the store apps send none unless you set `VITE_SENTRY_DSN`.
 - Encrypted in transit: **Yes**.
 - Can people ask for their data to be deleted? **Yes**: "Delete my account" in
   the app removes the cloud account and its data.

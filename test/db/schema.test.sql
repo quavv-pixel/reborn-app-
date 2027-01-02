@@ -160,4 +160,24 @@ select pg_temp.reset();
 select pg_temp.ok((select count(*) from kv) > 0, '...and every user''s data is still there');
 select pg_temp.ok((select count(*) from auth.users) > 0, '...and the accounts are still there');
 
+\qecho '--- crash reports: only our server can write or read them ---'
+\set QUIET on
+select pg_temp.as_anon();
+select pg_temp.refused($$select log_crash('x','','','','')$$, 'a visitor cannot write a crash report directly');
+select pg_temp.refused($$select * from crash_reports$$, 'a visitor cannot read crash reports');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.refused($$select log_crash('x','','','','')$$, 'a signed-in user cannot write one either');
+select pg_temp.refused($$select * from crash_reports$$, 'a signed-in user cannot read them');
+select pg_temp.refused($$select forget_old_crashes()$$, '...or clear them');
+select pg_temp.reset();
+set role service_role;
+select log_crash('boom', 'at a:1:1', 'gym', '1.0', 'iPhone'); select log_crash('boom', 'at a:1:1', 'gym', '1.0', 'Android');
+reset role;
+select pg_temp.ok((select count(*) = 1 and max(times) = 2 from crash_reports), 'the same crash twice is one row counted twice');
+update crash_reports set last_seen = now() - interval '91 days';
+set role service_role; select forget_old_crashes(); reset role;
+select pg_temp.ok((select count(*) from crash_reports) = 0, 'reports older than 90 days are deleted');
+set role service_role; select log_crash('m' || i, '', '', '', '') from generate_series(1, 320) i; reset role;
+select pg_temp.ok((select count(*) from crash_reports) = 300, 'a flood stops at 300 kinds');
+
 \qecho 'all database checks passed'

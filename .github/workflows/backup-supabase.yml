@@ -32,10 +32,14 @@ env:
   PG_MAJOR: '17'
 
 jobs:
-  backup:
-    name: Back up the database (encrypted)
+  # A separate step on purpose: when the secrets are missing, the backup below shows as
+  # SKIPPED. It used to show a green tick while saving nothing.
+  ready:
+    name: Is the backup set up?
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
     steps:
       - name: Are the secrets set?
         id: check
@@ -45,13 +49,19 @@ jobs:
         run: |
           if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Backup skipped::Add the secrets SUPABASE_DB_URL and BACKUP_AGE_PUBLIC_KEY (see SUPABASE_BACKUP.md)."
+            echo "::warning title=NO BACKUP WAS MADE::Add the secrets SUPABASE_DB_URL and BACKUP_AGE_PUBLIC_KEY (see SUPABASE_BACKUP.md)."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+  backup:
+    name: Back up the database (encrypted)
+    needs: ready
+    if: needs.ready.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
       - name: Install the Postgres tools and age
-        if: steps.check.outputs.run == 'true'
         run: |
           sudo apt-get update -y
           sudo apt-get install -y postgresql-common age
@@ -59,7 +69,6 @@ jobs:
           sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
 
       - name: Dump, check and encrypt
-        if: steps.check.outputs.run == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
@@ -94,7 +103,6 @@ jobs:
           ls -l out
 
       - name: Save the locked backup (kept 30 days)
-        if: steps.check.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: reborn-backup-${{ github.run_id }}

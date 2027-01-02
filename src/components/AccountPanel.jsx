@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import * as cloud from '../sync/cloud.js';
 import { BtnPrimary, dimText, glassCard } from './ui.jsx';
-import { isNativeApp, legalUrl } from '../platform.js';
+import { isNativeApp } from '../platform.js';
+import LegalLink from './LegalLink.jsx';
 
 export function useCloudState() {
   const [s, setS] = useState(cloud.getState());
@@ -96,7 +97,7 @@ export default function AccountPanel() {
         {s.status === 'needs-payment' && upgrade && (
           <p className="text-[12px] -mt-1 mb-3 text-center" style={dimText}>
             You'll see the full price before you pay. Cancel any time.{' '}
-            <a href={legalUrl('refund')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Refund policy</a>
+            <LegalLink page="refund" style={{ textDecoration: 'underline' }}>Refund policy</LegalLink>
           </p>
         )}
         <div className="flex flex-wrap gap-3 text-xs">
@@ -179,9 +180,9 @@ export default function AccountPanel() {
               data-testid="signup-consent" className="mt-0.5" style={{ width: 18, height: 18, accentColor: 'var(--accent)', flexShrink: 0 }} />
             <span>
               I'm 13 or older and I agree to the{' '}
-              <a href={legalUrl('terms')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Terms</a>
+              <LegalLink page="terms" style={{ textDecoration: 'underline' }}>Terms</LegalLink>
               {' '}and{' '}
-              <a href={legalUrl('privacy')} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacy Policy</a>.
+              <LegalLink page="privacy" style={{ textDecoration: 'underline' }}>Privacy Policy</LegalLink>.
             </span>
           </label>
         )}
@@ -216,7 +217,7 @@ export function CloudOverlay() {
   return (
     <>
       {s.remoteChanged && (
-        <div style={{ ...box, top: 'calc(env(safe-area-inset-top, 0px) + 12px)', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ ...box, top: 'calc(var(--top) + 12px)', display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ flex: 1 }}>Updated from your other device.</span>
           <button onClick={() => window.location.reload()}
             style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 0, borderRadius: 999, padding: '6px 14px', fontWeight: 600 }}>Refresh</button>

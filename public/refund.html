@@ -11,11 +11,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FFFFFF">
 <title>Trackrise — Refund Policy</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root { color-scheme: light; --bg:#ffffff; --text:#1d2233; --body:#3a425a; --dim:#566079; --link:#b5341a; --line:#dce0ea; }
   html[data-mode="dark"] { color-scheme: dark; --bg:#14142b; --text:#f6f6ff; --body:#d5d8ee; --dim:#bcc0de; --link:#ffa27a; --line:#434672; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 16px 80px; }
+  main { max-width: 680px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 32px 0 8px; }
   p, li { color: var(--body); }
@@ -23,13 +24,15 @@
   a { color: var(--link); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .back { display: inline-block; padding: 12px 0; font-weight: 600; text-decoration: none; }
 </style>
 <script src="mode.js"></script>
 </head>
 <body>
 <main>
+<p data-web-only><a class="back" href="./" data-back>← Back to Trackrise</a></p>
 <h1>Refund Policy</h1>
-<p class="dim">Effective [DATE] · [YOUR NAME OR BUSINESS NAME]</p>
+<p class="dim">Effective January 2, 2027 · [YOUR NAME OR BUSINESS NAME]</p>
 
 <h2>The short version</h2>
 <p>If Trackrise Pro isn't right for you, email us within <strong>14 days</strong> of your first payment and we'll refund it in full. No questions, no hoops.</p>
@@ -55,5 +58,6 @@
 
 <p class="dim"><a href="./privacy.html">Privacy Policy</a> · <a href="./privacy.html#cookies">Cookies</a> · <a href="./terms.html">Terms of Service</a> · <a href="./refund.html">Refund Policy</a> · <a href="./">Back to Trackrise</a></p>
 </main>
+<script src="back.js"></script>
 </body>
 </html>

@@ -14,10 +14,10 @@
 // Local notes live in plain localStorage under reborn:stats:* (this device
 // only: not in profiles, backups or cloud sync).
 
-const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+const setting = read => { try { return read(); } catch { return undefined; } };   // named in full: see platform.js
 let config = {
-  websiteId: env.VITE_UMAMI_WEBSITE_ID || '',
-  host: (env.VITE_UMAMI_HOST || 'https://gateway.umami.is').replace(/\/+$/, ''),
+  websiteId: setting(() => import.meta.env.VITE_UMAMI_WEBSITE_ID) || '',
+  host: (setting(() => import.meta.env.VITE_UMAMI_HOST) || 'https://gateway.umami.is').replace(/\/+$/, ''),
   send: (url, body) => fetch(url, { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body }),
   storage: () => (typeof localStorage !== 'undefined' ? localStorage : null),
   nav: () => (typeof navigator !== 'undefined' ? navigator : {}),

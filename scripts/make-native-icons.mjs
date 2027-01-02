@@ -9,7 +9,7 @@ import { markSvg } from '../src/lib/logoMark.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const res = `${root}android/app/src/main/res`;
-const BG = '#0A0A0C'; // the app's background
+const BG = '#FFFFFF'; // the app's background when it opens
 
 const pngSize = f => { const b = readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
 
@@ -32,7 +32,7 @@ for (const [d, k] of Object.entries(dens)) {
   await draw(`${res}/mipmap-${d}/ic_launcher_foreground.png`, f, f, svg({ tile: false, scale: 0.58 }), true);
 }
 
-// Launch screens (Android splash.png in every size, iOS Splash): black with
+// Launch screens (Android splash.png in every size, iOS Splash): white with
 // the logo in the middle, at the sizes Capacitor's template already uses.
 const splashes = readdirSync(res).filter(d => d.startsWith('drawable')).map(d => `${res}/${d}/splash.png`).filter(existsSync);
 const iosSplash = `${root}ios/App/App/Assets.xcassets/Splash.imageset`;

@@ -144,7 +144,7 @@ try {
       await page.waitForTimeout(700); await page.reload(); await page.getByTestId('home-headline').waitFor({ state: 'attached' });
       check(`${look}: still there after reopening`, (await page.locator('.look').getAttribute('class')).includes(look.toLowerCase()));
     }
-    await a.nav('Gym'); check('other tabs keep their own colours', await page.evaluate(() => !document.documentElement.dataset.look && document.querySelector('meta[name="theme-color"]').content === '#0A0A0C'));
+    await a.nav('Gym'); check('each tab wears its own colour', await page.evaluate(() => document.documentElement.dataset.look === 'gym' && document.querySelector('meta[name="theme-color"]').content === '#ff8a4c'));
     check('no JavaScript errors', a.errors.length === 0); await a.ctx.close();
   }
 

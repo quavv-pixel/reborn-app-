@@ -13,6 +13,7 @@ import { nextTarget } from '../lib/progress.js';
 import { overview, recordTimeline, weeklySeries } from '../lib/gymStats.js';
 import { muscleWork, strengthLine } from '../lib/life.js';
 import { BodyMap, LineChart } from '../components/art.jsx';
+import TabHero from '../components/TabHero.jsx';
 import { Trash2 } from 'lucide-react';
 import RestTimer, { REST_CHOICES, fmtClock } from '../components/RestTimer.jsx';
 import GymBook, { ExerciseFigure, useGymBook } from '../components/GymBook.jsx';
@@ -43,23 +44,23 @@ function Chip({ on, onClick, children, label, strong }) {
     <button onClick={onClick} aria-pressed={on} aria-label={label} className="text-xs px-3 py-1.5 whitespace-nowrap flex-shrink-0"
       style={{
         borderRadius: 999,
-        border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
-        background: on ? (strong ? 'var(--accent)' : 'var(--accent-soft)') : 'transparent',
+        border: `1px solid ${on ? 'var(--accent)' : 'transparent'}`,
+        background: on ? (strong ? 'var(--accent)' : 'var(--accent-soft)') : 'var(--field)',
         color: on ? (strong ? 'var(--on-accent)' : 'var(--accent)') : 'var(--text)',
       }}>{children}</button>
   );
 }
 
-function Stat({ value, label }) {
+function Stat({ value, label, color }) {
   return (
-    <div className="flex-1 flex flex-col justify-center text-center px-1 py-1.5" style={{ background: 'var(--field)', borderRadius: RADIUS_SM }}>
-      <div className="text-lg font-bold leading-tight">{value}</div>
-      <div className="text-[12px]" style={dimText}>{label}</div>
+    <div className="flex-1 flex flex-col justify-center text-center px-1 py-1.5" style={{ background: color, color: '#1d2233', borderRadius: 16 }}>
+      <div className="text-xl font-bold leading-tight">{value}</div>
+      <div className="text-[12px] font-semibold leading-tight">{label}</div>
     </div>
   );
 }
 
-export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, restSeconds, pickRestLength, rest, adjustRest, stopRest, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate, weekPlan, openPlan, logFromPlan }) {
+export default function GymTab({ shownUp, toggleFavorite, logFromBook, repeatLastWorkout, lastDay, deleteWorkout, gDate, gExercise, gMuscle, gReps, gSets, gWeight, gMinutes, setGMinutes, gMiles, setGMiles, gym, handleAddWorkout, restSeconds, pickRestLength, rest, adjustRest, stopRest, handleExerciseChange, personalBests, selectMuscle, setGDate, setGReps, setGSets, setGWeight, todayIdx, updateSplitDay, workoutsByDate, weekPlan, openPlan, logFromPlan }) {
   const { catalog } = useGymBook();
   const [editWeek, setEditWeek] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
@@ -92,7 +93,12 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const restDay = !noPlan && (!plan || plan === 'Rest');
   return (
+    <div className="tab-page">
+    <TabHero tab="gym" shownUp={shownUp} happy={todaySets.length > 0}
+      title={todaySets.length ? 'Strong work!' : restDay ? 'Rest up.' : 'Let’s lift!'}
+      sub={todaySets.length ? `${todaySets.length} ${todaySets.length === 1 ? 'exercise' : 'exercises'} logged today.` : restDay ? 'Muscles grow while you rest.' : 'Log a set and light up your muscles.'} />
     <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
       <div>
         {/* 1. Today */}
@@ -118,12 +124,12 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
           <div className="flex gap-3 mb-3">
           <div><BodyMap work={work} /></div>
           <div className="flex-1 min-w-0 flex flex-col gap-2">
-            <Stat value={stats.thisWeek} label="workouts this week" />
-            <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row with a workout" />
-            <Stat value={records.length} label="personal bests" />
+            <Stat value={stats.thisWeek} label="workouts this week" color="#8fd3f2" />
+            <Stat value={stats.weekStreak ? `🔥 ${stats.weekStreak}` : 0} label="weeks in a row with a workout" color="#ffb98a" />
+            <Stat value={records.length} label="personal bests" color="#c9b6fc" />
           </div>
           </div>
-          <p className="text-xs mb-3" style={dimText}>{Object.keys(work).length ? 'The muscles you worked in the last 7 days. Brighter means more sets.' : 'Log a lift and the muscles you worked light up.'}</p>
+          <p className="text-xs mb-3" style={dimText}>{Object.keys(work).length ? 'The muscles you worked in the last 7 days. A stronger colour means more sets.' : 'Log a lift and the muscles you worked light up.'}</p>
           {todaySets.length ? (
             <div className="space-y-1" data-testid="today-sets">
               {todaySets.map(w => (
@@ -347,6 +353,7 @@ export default function GymTab({ toggleFavorite, logFromBook, repeatLastWorkout,
           )}
         </Panel>
       </div>
+    </div>
     </div>
   );
 }

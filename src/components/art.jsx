@@ -108,9 +108,9 @@ export function Climb({ percent, stage, gold }) {
   return (
     <div className="climb" role="img" aria-label={`${percent}% of the way up`}>
       <svg viewBox="0 0 390 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <circle cx="322" cy="54" r="26" fill="#ffe08a" opacity=".9" />
-        <path d="M150 240L300 96l110 144Z" fill="#1d5c57" /><path d="M-40 240L196 36l214 204Z" fill="#23756a" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#f3fbf4" />
-        <path d={d} fill="none" stroke="#0f3d3a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffd35c" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
+        <circle cx="322" cy="62" r="48" fill="#ffe27a" opacity=".3" /><circle cx="322" cy="62" r="30" fill="#ffe27a" />
+        <path d="M150 240L300 96l110 144Z" fill="#2c9a70" /><path d="M-40 240L196 36l214 204Z" fill="#3dbb86" /><path d="M196 36l-40 35 18 6 14-10 14 14 16-12 16 4Z" fill="#ffffff" />
+        <path d={d} fill="none" stroke="#1b6e4f" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d={d} pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap={percent ? 'round' : 'butt'} strokeLinejoin="round" />
         <path d="M196 44V12l26 9-26 9" fill="#ff6b4a" stroke="#ff6b4a" strokeWidth="3" strokeLinejoin="round" />
         <svg x={x - 25} y={y - 45} width="50" height="50"><Mended stage={stage} gold={gold} mood={percent >= 100 ? 'happy' : 'awake'} /></svg>
       </svg>

@@ -173,8 +173,8 @@ try {
     check(`${name}: Skip / How often / Time / Past days fit on one line at 360px`, lines === 1);
     // Delete now sits at the end of the top line (next to the name) so "Past days" has room to be a word.
     check(`${name}: Past days and Delete are still 44px tap targets`, await row(page, name).evaluate(el =>
-      [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].length === 2
-      && [...el.querySelectorAll('button[aria-label^="History"], button[aria-label^="Delete"]')].every(b => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)));
+      [...el.querySelectorAll('button[aria-label^="Past days"], button[aria-label^="Delete"]')].length === 2
+      && [...el.querySelectorAll('button[aria-label^="Past days"], button[aria-label^="Delete"]')].every(b => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)));
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check('nothing sticks out sideways', !overflow);

@@ -4,15 +4,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Share2 } from 'lucide-react';
 
-const TIER_COLORS = ['#6b7280', '#cd7f32', '#c0c7d1', '#e8c547', '#E2C27A'];
+const TIER_COLORS = ['#566079', '#9a4b12', '#56617c', '#8a5a00', '#6336bd'];
 
 // Rating colour and label, like grades on a player card.
 export function grade(v) {
-  if (v >= 90) return { color: '#E2C27A', label: 'Elite' };
-  if (v >= 80) return { color: '#4ade80', label: 'Great' };
-  if (v >= 70) return { color: '#facc15', label: 'Good' };
-  if (v >= 60) return { color: '#fb923c', label: 'Okay' };
-  return { color: '#a1a1aa', label: 'Building' };
+  if (v >= 90) return { color: '#6336bd', label: 'Elite' };
+  if (v >= 80) return { color: '#1c7a45', label: 'Great' };
+  if (v >= 70) return { color: '#1a68b8', label: 'Good' };
+  if (v >= 60) return { color: '#b5441a', label: 'Okay' };
+  return { color: '#566079', label: 'Building' };
 }
 
 // Six-sided chart: how far each point reaches = that stat (0–99).
@@ -27,10 +27,10 @@ function Radar({ stats, size = 220 }) {
   return (
     <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size, display: 'block', margin: '0 auto' }}
       role="img" aria-label={stats.map(st => `${st.name} ${st.value}`).join(', ')}>
-      {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={poly(R * f)} fill="none" stroke="#27272a" strokeWidth="1" />)}
-      {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#27272a" strokeWidth="1" />; })}
-      <polygon points={shape} fill="rgba(226,194,122,.18)" stroke="#E2C27A" strokeWidth="2" strokeLinejoin="round" />
-      {stats.map((st, i) => { const [x, y] = pt(i, (R * st.value) / 99); return <circle key={st.code} cx={x} cy={y} r="3" fill="#E2C27A" />; })}
+      {[0.25, 0.5, 0.75, 1].map(f => <polygon key={f} points={poly(R * f)} fill="none" stroke="var(--border)" strokeWidth="1" />)}
+      {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="var(--border)" strokeWidth="1" />; })}
+      <polygon points={shape} fill="rgba(255,138,76,.3)" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+      {stats.map((st, i) => { const [x, y] = pt(i, (R * st.value) / 99); return <circle key={st.code} cx={x} cy={y} r="3" fill="var(--accent)" />; })}
       {stats.map((st, i) => {
         const [x, y] = pt(i, R + 16);
         return (
@@ -48,12 +48,12 @@ function StatTile({ st, open, onTap }) {
     <button onClick={onTap} data-testid={`stat-${st.code}`} aria-expanded={open}
       aria-label={`${st.name} ${st.value}, ${g.label}. Tap for how to raise it`}
       className="text-left p-3 w-full"
-      style={{ background: open ? '#1f1f23' : '#0f0f11', border: `1px solid ${open ? g.color : '#27272a'}`, borderRadius: 14 }}>
-      <span className="block text-xs font-bold" data-testid="stat-name" style={{ color: '#e4e4e7' }}>{st.name}</span>
+      style={{ background: open ? 'var(--accent-soft)' : 'var(--field)', border: `1px solid ${open ? g.color : 'var(--border)'}`, borderRadius: 14 }}>
+      <span className="block text-xs font-bold" data-testid="stat-name" style={{ color: 'var(--text)' }}>{st.name}</span>
       <div className="flex items-end justify-between gap-1 mt-1">
         <p className="text-3xl font-black leading-none" style={{ color: g.color }} data-testid={`stat-value-${st.code}`}>{st.value}</p>
         {st.change !== 0 && st.change != null && (
-          <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? '#E2C27A' : '#f87171' }}>
+          <span className="text-[12px] font-semibold" style={{ color: st.change > 0 ? 'var(--accent)' : 'var(--danger)' }}>
             {st.change > 0 ? `▲${st.change}` : `▼${-st.change}`}
           </span>
         )}
@@ -61,7 +61,7 @@ function StatTile({ st, open, onTap }) {
       {/* 10-segment meter */}
       <div className="flex gap-[2px] mt-2" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
-          <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: st.value >= (i + 1) * 10 - 5 ? g.color : '#27272a' }} />
+          <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: st.value >= (i + 1) * 10 - 5 ? g.color : 'var(--border)' }} />
         ))}
       </div>
     </button>
@@ -76,18 +76,18 @@ function Attributes({ stats }) {
   const best = [...stats].sort((a, b) => b.value - a.value)[0];
   const weakest = [...stats].sort((a, b) => a.value - b.value)[0];
   return (
-    <section className="p-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
+    <section className="p-4" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 20 }}>
       <div className="flex items-baseline justify-between">
         <p className="font-semibold">Attributes</p>
-        <p className="text-[12px]" style={{ color: '#71717a' }}>last 2–4 weeks</p>
+        <p className="text-[12px]" style={{ color: 'var(--dim)' }}>last 2–4 weeks</p>
       </div>
       <Radar stats={stats} />
       {differ && <div className="flex gap-2 text-xs mb-3" data-testid="best-worst">
-        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
+        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: 'var(--field)', borderRadius: 10, color: 'var(--dim)' }}>
           Best: <b style={{ color: grade(best.value).color }}>{best.name}</b>
         </span>
-        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: '#0f0f11', borderRadius: 10, color: '#a1a1aa' }}>
-          Work on: <b style={{ color: '#f4f4f5' }}>{weakest.name}</b>
+        <span className="flex-1 px-2 py-1.5 text-center" style={{ background: 'var(--field)', borderRadius: 10, color: 'var(--dim)' }}>
+          Work on: <b style={{ color: 'var(--text)' }}>{weakest.name}</b>
         </span>
       </div>}
       <div className="grid grid-cols-3 gap-2">
@@ -97,12 +97,12 @@ function Attributes({ stats }) {
         ))}
       </div>
       {open ? (
-        <div className="mt-3 p-3 text-sm" data-testid="stat-how" style={{ background: '#0f0f11', borderRadius: 12, borderLeft: `3px solid ${grade(open.value).color}` }}>
+        <div className="mt-3 p-3 text-sm" data-testid="stat-how" style={{ background: 'var(--field)', borderRadius: 12, borderLeft: `3px solid ${grade(open.value).color}` }}>
           <b>{open.name} · {grade(open.value).label}</b>
-          <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>To raise it: {open.how}</p>
+          <p className="text-xs mt-1" style={{ color: 'var(--dim)' }}>To raise it: {open.how}</p>
         </div>
       ) : (
-        <p className="text-xs mt-3 text-center" style={{ color: '#71717a' }}>Tap a stat to see how to raise it. Slack off and stats slowly drop.</p>
+        <p className="text-xs mt-3 text-center" style={{ color: 'var(--dim)' }}>Tap a stat to see how to raise it. Slack off and stats slowly drop.</p>
       )}
     </section>
   );
@@ -122,40 +122,40 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Your build" data-testid="build-screen"
       className="fixed inset-0 z-40 flex flex-col"
-      style={{ background: '#0b0b0d', color: '#f4f4f5', animation: 'buildIn .22s ease-out' }}>
+      style={{ background: 'var(--bg)', color: 'var(--text)', animation: 'buildIn .22s ease-out' }}>
       <style>{`@keyframes buildIn { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
       <div className="flex-shrink-0 px-4 pb-2 flex items-center gap-2"
-        style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid #27272a' }}>
-        <button onClick={onClose} aria-label="Close my build" className="p-2 -ml-2" style={{ color: '#f4f4f5', background: 'transparent' }}>
+        style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))', borderBottom: '1px solid var(--border)' }}>
+        <button onClick={onClose} aria-label="Close my build" className="p-2 -ml-2" style={{ color: 'var(--text)', background: 'transparent' }}>
           <ArrowLeft size={20} />
         </button>
-        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: '#E2C27A' }}>MY SCORE</span>
+        <span className="text-sm font-bold" style={{ letterSpacing: 3, color: 'var(--accent)' }}>MY SCORE</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="max-w-md mx-auto px-4 py-4 space-y-4">
           {/* Player card */}
-          <section className="p-4" style={{ background: 'linear-gradient(160deg, #18181b, #0f0f11)', border: '1px solid #27272a', borderRadius: 20 }}>
+          <section className="p-4" style={{ background: 'linear-gradient(160deg, #ffd9c2, #ffe9b8)', border: '1px solid var(--border)', borderRadius: 20 }}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-2xl font-bold truncate">{profile}</p>
-                <p className="text-sm" style={{ color: '#E2C27A' }} data-testid="build-archetype">{archetype}</p>
-                <p className="text-xs mt-2" style={{ color: '#a1a1aa' }}>Level {level} · {xp.toLocaleString()} XP</p>
+                <p className="text-sm" style={{ color: 'var(--accent)' }} data-testid="build-archetype">{archetype}</p>
+                <p className="text-xs mt-2" style={{ color: 'var(--dim)' }}>Level {level} · {xp.toLocaleString()} XP</p>
               </div>
-              <div className="text-center px-3 py-2" style={{ background: '#E2C27A', color: '#0b0b0d', borderRadius: 14, minWidth: 76 }}>
+              <div className="text-center px-3 py-2" style={{ background: '#1d2233', color: '#ffffff', borderRadius: 14, minWidth: 76 }}>
                 <p className="text-3xl font-black leading-none" data-testid="build-ovr">{ovr}</p>
                 <p className="text-[12px] font-bold" style={{ letterSpacing: 2 }}>SCORE</p>
               </div>
             </div>
             <p className="text-xs mt-2" data-testid="build-change"
-              style={{ color: change > 0 ? '#E2C27A' : change < 0 ? '#f87171' : '#a1a1aa' }}>
+              style={{ color: change > 0 ? 'var(--accent)' : change < 0 ? 'var(--danger)' : 'var(--dim)' }}>
               {change > 0 ? `▲ +${change} this week` : change < 0 ? `▼ ${change} this week. Slacking lowers your stats, so get back in.` : 'Everyone starts at 40. It goes up when you tick habits, train, save and write notes. It drops slowly if you stop.'}
             </p>
             <div className="mt-3">
-              <div style={{ height: 8, background: '#27272a', borderRadius: 999, overflow: 'hidden' }}>
-                <div style={{ width: `${levelPct}%`, height: '100%', background: '#E2C27A' }} />
+              <div style={{ height: 8, background: 'var(--border)', borderRadius: 999, overflow: 'hidden' }}>
+                <div style={{ width: `${levelPct}%`, height: '100%', background: 'var(--accent)' }} />
               </div>
-              <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>{toNext.toLocaleString()} XP to level {level + 1}</p>
+              <p className="text-xs mt-1" style={{ color: 'var(--dim)' }}>{toNext.toLocaleString()} XP to level {level + 1}</p>
             </div>
             {onShare && (
               <button type="button" onClick={onShare} data-testid="build-share" className="w-full mt-4 font-bold inline-flex items-center justify-center gap-2"
@@ -170,15 +170,15 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
           <Attributes stats={stats} />
 
           {/* Badges */}
-          <section className="p-4" style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 20 }}>
-            <p className="font-semibold">Badges <span className="text-xs font-normal" style={{ color: '#a1a1aa' }}>{earned} of {badges.length} earned</span></p>
+          <section className="p-4" style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 20 }}>
+            <p className="font-semibold">Badges <span className="text-xs font-normal" style={{ color: 'var(--dim)' }}>{earned} of {badges.length} earned</span></p>
             <div className="grid grid-cols-2 gap-2 mt-3">
               {badges.map(b => (
                 <div key={b.id} data-testid={`badge-${b.id}`} className="p-3"
-                  style={{ background: '#0f0f11', border: `1px solid ${b.tier ? TIER_COLORS[b.tier] : '#27272a'}`, borderRadius: 14, opacity: b.tier ? 1 : 0.7 }}>
+                  style={{ background: 'var(--field)', border: `1px solid ${b.tier ? TIER_COLORS[b.tier] : 'var(--border)'}`, borderRadius: 14 }}>
                   <p className="text-[12px] font-bold" style={{ color: TIER_COLORS[b.tier], letterSpacing: 1.5 }}>{b.tierName.toUpperCase()}</p>
                   <p className="text-sm font-semibold">{b.name}</p>
-                  <p className="text-xs mt-1" style={{ color: '#a1a1aa' }}>
+                  <p className="text-xs mt-1" style={{ color: 'var(--dim)' }}>
                     {b.next
                       ? `${Math.floor(b.value).toLocaleString()} / ${b.next.toLocaleString()} ${b.what}. Next: ${b.nextName}`
                       : `Maxed: ${Math.floor(b.value).toLocaleString()} ${b.what}`}
@@ -188,7 +188,7 @@ export default function BuildScreen({ build, profile, onClose, onShare }) {
             </div>
           </section>
 
-          <p className="text-xs text-center pb-4" style={{ color: '#71717a' }}>
+          <p className="text-xs text-center pb-4" style={{ color: 'var(--dim)' }}>
             XP: habit 10 · logged lift 15 · personal record 50 · every $10 saved 1 · note 5 · mood 2
           </p>
         </div>

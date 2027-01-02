@@ -3,52 +3,44 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   "Black & Gold": always dark, silver text, gold highlights — the colors of
-   the logo. Same look in the phone's Light and Dark Mode.
+   Bright and cheerful: white cards, dark ink, one candy colour per screen.
+   These are the plain colours (Home, sign-in, Me, Score, pop-ups). Each tab
+   changes only the accent, further down (html[data-look="gym"] and friends).
 
-   Every component reads these variables; no component picks its own colors.
+   Every component reads these variables; no component picks its own greys.
    Plain CSS variables and hex colors only (no color-mix(), no backdrop blur),
    so it draws the same on older iPhones and Androids.
    ========================================================================== */
 :root {
-  color-scheme: dark;                  /* native pickers, selects, scrollbars match */
+  color-scheme: light;                 /* native pickers, selects, scrollbars match */
 
-  /* ---- surfaces -------------------------------------------------------
-     Three steps of near-black instead of one flat grey, so cards lift off
-     the page and rows sit inside the cards. Slightly warm, to sit well
-     next to gold. */
-  --bg: #0A0A0C;                       /* the page behind everything */
-  --panel: #151517;                    /* cards */
-  --panel-top: #1B1B1F;                /* the lighter top of a card's gradient */
-  --field: #212125;                    /* inputs and rows inside a card */
-  --border: #2B2B31;
-  --hairline: rgba(255, 255, 255, 0.055); /* the thin light line along a card's top edge */
-  --text: #F2F2F5;                     /* bright silver */
-  --dim: #A6A8B0;                      /* silver */
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -14px rgba(0, 0, 0, 0.75);
-  --danger: #E08A8F;
-  --good: #8CC5A2;                     /* "going up" arrows, weekly target Done / On track */
-  --warn: #E8A35E;                     /* weekly target "Needs today": soft amber, not gold */
+  --bg: #ffffff;                       /* the page behind everything */
+  --panel: #ffffff;                    /* cards */
+  --panel-top: #ffffff;
+  --field: #f0f2f7;                    /* inputs and rows inside a card */
+  --border: #dce0ea;
+  --hairline: transparent;
+  --text: #1d2233;
+  --dim: #566079;
+  --shadow: 0 8px 22px -14px rgba(29, 34, 51, .35);
+  --danger: #b3261e;
+  --good: #1c7a45;                     /* "going up" arrows, weekly target Done / On track */
+  --warn: #8a5300;                     /* weekly target "Needs today" */
 
-  --gold: #E0B45C;                     /* a touch brighter than before: it has to read at 12px */
-  --gold-soft: #2C2518;
-  --on-accent: #121214;                /* dark text on gold buttons */
+  /* The accent. Older code calls it gold; it is coral now. */
+  --gold: #b5341a;
+  --gold-soft: #ffeae1;
+  --gold-light: #ff8a4c;               /* the bright and deep ends of bars */
+  --gold-deep: #e2552f;
+  --on-accent: #ffffff;
 
-  /* Brand: the black, silver and gold of the logo. */
-  --brand-1: #0B0B0D;
-  --brand-2: #A9ABB3;
-  --brand-3: #D4A84B;
-  --brand-gradient: linear-gradient(135deg, #F6DD92 0%, #D4A84B 50%, #9C7428 100%);
-  --brand-ink: #E2C27A;
-  --brand-metal: linear-gradient(90deg, #F2F3F6 0%, #B9BBC3 45%, #E7C873 70%, #C9A04A 100%);
+  --brand-gradient: linear-gradient(135deg, #e2552f 0%, #b5341a 100%);
+  --brand-ink: #b5341a;
+  --brand-metal: linear-gradient(90deg, #1d2233, #1d2233);
 
-  /* Gold glow: for the "this is a win" moments only (milestones, the streak
-     flame, big weekly numbers). Use as `box-shadow: 0 0 12px var(--glow)`. */
-  --glow: rgba(224, 180, 92, 0.40);
-  --glow-soft: rgba(224, 180, 92, 0.16);
-  --glow-strong: rgba(224, 180, 92, 0.55);
-  --gold-light: #F6DD92;               /* the bright and dark ends of the gold metal */
-  --gold-deep: #9C7428;
+  --glow: rgba(226, 85, 47, .22);      /* "this is a win" moments only */
+  --glow-soft: rgba(226, 85, 47, .12);
+  --glow-strong: rgba(255, 190, 120, .75);
 
   --c-home: var(--gold);    --c-home-soft: var(--gold-soft);
   --c-gym: var(--gold);     --c-gym-soft: var(--gold-soft);
@@ -76,13 +68,12 @@ html, body {
   font-variant-numeric: tabular-nums;  /* numbers line up in lists */
 }
 
-/* A small rounded square behind a section's icon — the one spot of gold in
+/* A small rounded square behind a section's icon — the one spot of colour in
    a card's title row. */
 .chip-icon {
   width: 26px; height: 26px; border-radius: 9px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent-soft); color: var(--accent);
-  border: 1px solid rgba(224, 180, 92, 0.18);
 }
 
 /* The bottom menu's selected pill grows into place. */
@@ -98,8 +89,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 h1.font-bold { font-weight: 800; }
 h2.text-lg { font-size: 1.25rem; line-height: 1.6rem; }
 
-/* The Trackrise wordmark: silver flowing into gold. Brighter metals at night,
-   deeper ones by day so it stays readable on the light background. */
+/* The Trackrise wordmark. */
 .brand-text {
   color: var(--brand-ink);               /* fallback if gradients on text aren't supported */
   background: var(--brand-metal);
@@ -124,7 +114,7 @@ button, summary, [role="button"], [role="switch"] { -webkit-user-select: none; u
 /* Content slides in softly when you switch tabs. */
 @keyframes tabIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 .tab-in { animation: tabIn .22s ease-out; }
-html[data-look] .tab-in { animation: none; }   /* Home touches the top bar: a slide would show a gap between them */
+html[data-look] .tab-in { animation: none; }   /* every screen touches the top bar: a slide would show a gap between them */
 
 input, select, textarea, button { border-radius: 12px; font-family: inherit; }
 input, select, textarea { color: var(--text); }
@@ -298,24 +288,36 @@ html:has(.app-shell), html:has(.app-shell) body {
 
 /* ---- Home's four looks (HomeLooks.jsx). Colours first: each look re-colours the same variables
    every card already reads, plus the top bar and the menu while Home is open. ---- */
-.look-balloons, .look-buddies, html[data-look="balloons"] .bottom-nav, html[data-look="buddies"] .bottom-nav {
-  --bg: #fff; --panel: #fff; --panel-top: #fff; --field: #f0f2f7; --border: #dce0ea; --hairline: transparent; --shadow: 0 6px 18px -12px rgba(29, 34, 51, .3);
-  --text: #1d2233; --dim: #566079; --accent: #b5341a; --accent-soft: #ffeae1; --on-accent: #fff; --good: #1c7a45; --danger: #b3261e; --warn: #8a5300;
-  --gold: #c9482a; --gold-soft: #ffeae1; --gold-light: #e0673f; --gold-deep: #a82f16; --brand-ink: #b5341a; --brand-gradient: linear-gradient(135deg, #c9482a, #a82f16); --glow: rgba(201, 72, 42, .18); --glow-soft: rgba(201, 72, 42, .12); --glow-strong: rgba(201, 72, 42, .3);
-  color: var(--text);
-}
 html[data-look="buddies"] .bottom-nav { --accent: #1d2233; }
-.look-gems, html[data-look="gems"] .bottom-nav { --bg: #0f6e72; --panel: #06383d; --panel-top: #06383d; --field: #0a5055; --border: #1b6468; --hairline: transparent; --text: #fff; --dim: #c8e9e5; --accent: #ffe27a; --accent-soft: #14504f; }
-.look-records, html[data-look="records"] .bottom-nav { --bg: #141216; --panel: #1f1c23; --panel-top: #1f1c23; --field: #2a2630; --border: #35303c; --dim: #bdb6c4; }
+.look-gems, html[data-look="gems"] .bottom-nav { --bg: #0f6e72; --panel: #06383d; --panel-top: #06383d; --field: #0a5055; --border: #1b6468; --hairline: transparent; --text: #fff; --dim: #c8e9e5; --accent: #ffe27a; --accent-soft: #14504f; --on-accent: #1d2233; --good: #9be7bd; --danger: #ffb4ae; --warn: #ffd08a; --gold: #ffe27a; --gold-soft: #14504f; --gold-light: #ffe27a; --gold-deep: #56c98d; --brand-ink: #ffe27a; --brand-gradient: linear-gradient(135deg, #ffe27a, #56c98d); --glow: transparent; --glow-soft: transparent; color: var(--text); color-scheme: dark; }
+.look-records, html[data-look="records"] .bottom-nav { --bg: #141216; --panel: #1f1c23; --panel-top: #1f1c23; --field: #2a2630; --border: #35303c; --hairline: transparent; --text: #fff; --dim: #bdb6c4; --accent: #ffa679; --accent-soft: #3a2a26; --on-accent: #17131c; --good: #9be7bd; --danger: #ffb4ae; --warn: #ffd08a; --gold: #ffa679; --gold-soft: #3a2a26; --gold-light: #ffa679; --gold-deep: #f472a6; --brand-ink: #ffa679; --brand-gradient: linear-gradient(135deg, #ffa679, #f472a6); --glow: transparent; --glow-soft: transparent; color: var(--text); color-scheme: dark; }
 html[data-look="records"] .bottom-nav { --panel: #141216; --accent: #fff; }
 html[data-look="balloons"] .app-scroll { background: #fff; } html[data-look="records"] .app-scroll { background: #141216; }
 html[data-look="gems"] .app-scroll { background: #0f6e72; } html[data-look="buddies"] .app-scroll { background: linear-gradient(#ffd9c2, #ffe9b8 38%, #c9f0e2 75%, #bfe3fb); }
-html[data-look] .app-header { --text: #fff; --dim: #fff; --field: rgba(0, 0, 0, .3); --accent-soft: rgba(0, 0, 0, .3); --accent: #fff; --good: #b9f6d0; --danger: #ffd0cc; --c-home: #fff; --c-home-soft: rgba(0, 0, 0, .3); background: var(--look-top) !important; border-bottom-color: transparent !important; transition: background-color .5s; }
-html[data-look="records"] .app-header, html[data-look="buddies"] .app-header { --text: #1d2233; --dim: #1d2233; --accent: #1d2233; --accent-soft: rgba(29, 34, 51, .14); --c-home: #1d2233; --c-home-soft: rgba(29, 34, 51, .14); }
-html[data-look="records"] .app-header [data-testid="ovr-pill"], html[data-look="buddies"] .app-header [data-testid="ovr-pill"] { --field: #1d2233; --text: #fff; --dim: #fff; }
+html[data-look] .app-header { --text: #fff; --dim: #fff; --field: rgba(0, 0, 0, .3); --accent-soft: rgba(0, 0, 0, .3); --accent: #fff; --good: #b9f6d0; --danger: #ffd0cc; --c-home: #fff; --c-home-soft: rgba(0, 0, 0, .3); --c-gym: #fff; --c-gym-soft: rgba(0, 0, 0, .3); --c-routine: #fff; --c-routine-soft: rgba(0, 0, 0, .3); --c-budget: #fff; --c-budget-soft: rgba(0, 0, 0, .3); --c-notes: #fff; --c-notes-soft: rgba(0, 0, 0, .3); background: var(--look-top) !important; border-bottom-color: transparent !important; transition: background-color .5s; }
+html[data-look="records"] .app-header, html[data-look="buddies"] .app-header, html[data-look="gym"] .app-header, html[data-look="notes"] .app-header { --text: #1d2233; --dim: #1d2233; --accent: #1d2233; --accent-soft: rgba(29, 34, 51, .14); --c-home: #1d2233; --c-home-soft: rgba(29, 34, 51, .14); --c-gym: #1d2233; --c-gym-soft: rgba(29, 34, 51, .14); --c-notes: #1d2233; --c-notes-soft: rgba(29, 34, 51, .14); }
+html[data-look="records"] .app-header [data-testid="ovr-pill"], html[data-look="buddies"] .app-header [data-testid="ovr-pill"], html[data-look="gym"] .app-header [data-testid="ovr-pill"], html[data-look="notes"] .app-header [data-testid="ovr-pill"] { --field: #1d2233; --text: #fff; --dim: #fff; }
 html[data-look] .app-header .brand-text { background: none; color: var(--text); -webkit-text-fill-color: currentColor; }
 html[data-look] .app-header span[aria-label="Trackrise"] svg { background: #0d0d10; border-radius: 9px; padding: 3px; }
 html[data-look] .bottom-nav { border-top-color: transparent !important; } html[data-look] .nav-pill { background: none !important; box-shadow: none !important; color: inherit !important; }
+
+/* ---- The other tabs: one candy colour each. ---- */
+html[data-look="gym"] { --tint: #fff3ea; }
+html[data-look="routine"] { --tint: #f5f0ff; --gold: #6336bd; --gold-soft: #ece4ff; --gold-light: #b79bff; --gold-deep: #7446cf; --brand-ink: #6336bd; --brand-gradient: linear-gradient(135deg, #7446cf, #6336bd); --glow: rgba(116, 70, 207, .2); --glow-soft: rgba(116, 70, 207, .12); }
+html[data-look="budget"] { --tint: #ecf9f1; --gold: #14693f; --gold-soft: #d9f4e5; --gold-light: #7fe0ad; --gold-deep: #2fa56c; --brand-ink: #14693f; --brand-gradient: linear-gradient(135deg, #2fa56c, #14693f); --glow: rgba(47, 165, 108, .2); --glow-soft: rgba(47, 165, 108, .12); }
+html[data-look="notes"] { --tint: #fff1f7; --gold: #a32460; --gold-soft: #ffe0ed; --gold-light: #ff9cc4; --gold-deep: #e0558f; --brand-ink: #a32460; --brand-gradient: linear-gradient(135deg, #e0558f, #a32460); --glow: rgba(224, 85, 143, .2); --glow-soft: rgba(224, 85, 143, .12); }
+html[data-look="gym"] .app-scroll, html[data-look="routine"] .app-scroll, html[data-look="budget"] .app-scroll, html[data-look="notes"] .app-scroll { background: var(--tint); }
+.app-shell:not([data-tab="home"]) section[style*="--panel-top"] { border-color: transparent !important; }
+
+.hero { margin: -12px -16px 16px; border-radius: 0 0 34px 34px; overflow: hidden; color: #fff; } .look-tip + .tab-page > .hero, .look-tip + * .hero { margin-top: 0; }
+.hero.split { min-height: 168px; padding-bottom: 20px; } .hero.split .look-head { padding-right: 150px; } .hero.split .cobble { right: 14px; bottom: 6px; width: 124px; } .hero .mascot { display: block; width: 100%; margin: 0; }
+.hero-gym { background: linear-gradient(#ff8a4c, #ffb978); color: #1d2233; } .hero-routine { background: linear-gradient(#7446cf, #9a6bea); } .hero-notes { background: linear-gradient(#f58bb6, #ffb9a3); color: #1d2233; }
+.barbell { position: absolute; z-index: 2; left: -12%; top: -14px; width: 124%; } .cheer .barbell { animation: press 1.1s ease-in-out infinite; } @keyframes press { 50% { transform: translateY(-9px); } }
+.resting .barbell { top: auto; bottom: -4px; animation: none; }   /* nobody lifts on day 0 */
+.pencil { position: absolute; z-index: 2; left: -14px; bottom: 4px; width: 25px; transform: rotate(16deg); }
+.hero-budget { background: linear-gradient(#1a68b8, #62c0f2 48%, #ffe7a8); } .hero-budget .look-head { text-shadow: 0 1px 10px rgba(10, 40, 80, .45); } .hero-budget .climb { margin-top: -14px; }
+.tour-sky { position: relative; height: 176px; border-radius: 16px; overflow: hidden; background: linear-gradient(#2f9be0, #9fdcff); } .tour-sky > .mascot, .tour-sky > svg:last-child { position: absolute; left: 50%; bottom: 8px; width: 92px; margin-left: -46px; }
+.beads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .beads i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); display: grid; place-items: center; color: #1d2233; } .beads i[data-on] { border-color: #fff; }
 
 /* The first screen runs edge to edge and fills the phone from the top bar to the menu. */
 .first { display: flex; flex-direction: column; min-height: var(--view, 560px); margin: 0 -16px 12px; } .look:first-child .first, .look:first-child > .scene.small { margin-top: -12px; }
@@ -390,14 +392,16 @@ html[data-look] .bottom-nav { border-top-color: transparent !important; } html[d
 
 .body-map { display: flex; gap: 6px; } .body-map figure { margin: 0; } .body-map svg { display: block; height: clamp(136px, 44vw, 184px); }
 .body-map figcaption { text-align: center; font-size: 12px; color: var(--dim); }
-.muscle { fill: #5a5470; transition: fill .4s; } .m1 { fill: #c9573f; } .m2 { fill: #ff7a59; } .m3 { fill: #ffc061; }
+.muscle { fill: #d9dcea; transition: fill .4s; } .m1 { fill: #ffb48a; } .m2 { fill: #ff7a3d; } .m3 { fill: #d92f12; }
 .chart { margin: 0; } .chart svg { display: block; width: 100%; overflow: visible; } .chart figcaption { margin-top: 6px; }
-.climb { background: linear-gradient(#14304a, #2f7f86); margin: -16px -16px 14px; border-radius: 19px 19px 0 0; overflow: hidden; } .climb > svg { display: block; width: 100%; height: auto; max-height: 240px; }
+.climb > svg { display: block; width: 100%; max-width: 488px; height: auto; margin: 0 auto; overflow: visible; }
 
 /* A very long word (or a name without spaces) breaks instead of pushing the page wider than the phone. */
 .long-name { min-width: 0; overflow-wrap: anywhere; }
 
-.paper-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; align-items: start; }
-.paper { --text: #24190a; --dim: #55452a; --accent: #6b3d00; --field: rgba(255, 255, 255, .5); color: var(--text); border-radius: 16px; padding: 14px 12px 10px; min-width: 0; }
+.paper-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 18px 12px; padding-top: 8px; align-items: start; }
+.paper { --text: #24190a; --dim: #55452a; --accent: #6b3d00; --field: rgba(255, 255, 255, .5); color: var(--text); position: relative; border-radius: 6px 18px 18px 18px; padding: 20px 12px 10px; min-width: 0; box-shadow: 0 8px 16px -10px rgba(60, 20, 40, .45); }
+.paper::before { content: ''; position: absolute; top: -7px; left: 50%; width: 58px; height: 18px; margin-left: -29px; background: rgba(255, 255, 255, .75); box-shadow: 0 1px 3px rgba(60, 20, 40, .18); transform: rotate(-3deg); border-radius: 3px; }
+.paper:nth-child(odd) { transform: rotate(-.8deg); } .paper:nth-child(even) { transform: rotate(.8deg); }
 .forms { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; } .forms svg { display: block; width: 100%; }
-.forms .locked svg { filter: brightness(0) opacity(.5); } .forms .locked svg * { animation: none; }
+.forms .locked svg { filter: brightness(0) opacity(.5); } .forms .locked svg * { animation: none; } .forms .locked .glow { display: none; }

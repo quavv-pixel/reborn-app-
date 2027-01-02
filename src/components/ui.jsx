@@ -26,8 +26,8 @@ export function glassCard(radius = 18) {
   };
 }
 
-// The gold bar/ring fill: real metal, not flat paint.
-export const GOLD_FILL = 'linear-gradient(90deg, var(--gold-deep) 0%, var(--gold) 55%, var(--gold-light) 100%)';
+// The fill of every progress bar, in the screen's own colour.
+export const GOLD_FILL = 'linear-gradient(90deg, var(--gold-deep), var(--gold-light))';
 
 export function Panel({ title, children, right, hint, icon: Icon }) {
   return (
@@ -102,7 +102,7 @@ export function NavCard({ icon: Icon, title, subtitle, onClick, divider }) {
 export function ProgressBar({ value, max }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
-    <div style={{ height: 8, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.45)' }}
+    <div style={{ height: 8, background: 'var(--field)', borderRadius: 999, overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(29,34,51,.12)' }}
       role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div style={{ width: `${pct}%`, height: '100%', background: GOLD_FILL, borderRadius: 999, transition: 'width 400ms cubic-bezier(.2,.9,.3,1.2)', boxShadow: pct > 0 ? '0 0 10px var(--glow-soft)' : 'none' }} />
     </div>
@@ -118,7 +118,7 @@ export function CheckCircle({ on, onClick, label, decorative, size = 26 }) {
   const style = {
     width: size, height: size, borderRadius: 999,
     background: on ? 'var(--accent)' : 'transparent',
-    border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
+    border: `2px solid ${on ? 'var(--accent)' : '#9aa3b8'}`,
     color: 'var(--on-accent)', fontSize: size >= 26 ? 14 : 12, fontWeight: 800, lineHeight: 1,
   };
   // The pop comes from Motion; if it isn't available, the old CSS pop is the fallback.

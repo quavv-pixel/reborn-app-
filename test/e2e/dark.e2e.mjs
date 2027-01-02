@@ -1,4 +1,4 @@
-// Dark mode: the switch in Me, that the choice sticks, that "Match my phone" follows the phone,
+// Dark mode: the switch in Settings, that the choice sticks, that "Match my phone" follows the phone,
 // and that every screen is readable in the dark (the same rules as a11y.e2e.mjs).
 // SHOTS=<folder> also saves a picture of each screen.
 import { chromium } from 'playwright';
@@ -44,14 +44,14 @@ async function readable(page, name) {
 async function theSwitch() {
   const { ctx, page, errors } = await open({ scheme: 'dark' });
   check('the app starts bright, even on a phone in Dark Mode', !(await isDark(page)));
-  await page.getByTitle('Switch profile').click();
+  await page.getByTitle('Switch profile').click(); await page.getByTestId('me-settings').click();
   await page.getByTestId('mode-picker').getByText('Dark', { exact: true }).click();
-  check('tapping Dark in Me turns the app dark at once', await isDark(page));
+  check('tapping Dark in Settings turns the app dark at once', await isDark(page));
   await page.reload(); await page.getByTestId('home-hero').waitFor();
   check('it is still dark after closing and opening the app', await isDark(page));
   await go(page, 'Gym');
   check('the phone’s top bar wears the night colour', await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content === '#7e2f3f'));
-  await page.getByTitle('Switch profile').click();
+  await page.getByTitle('Switch profile').click(); await page.getByTestId('me-settings').click();
   await page.getByText('Match my phone').click();
   check('"Match my phone" is dark when the phone is dark', await isDark(page));
   await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(150);
@@ -79,7 +79,7 @@ async function looks() {
 }
 async function screens() {
   const { ctx, page } = await open({ mode: 'dark' });
-  await page.getByTitle('Switch profile').click(); await page.getByTestId('me-screen').waitFor(); await readable(page, 'Me'); await page.keyboard.press('Escape');
+  await page.getByTitle('Switch profile').click(); await page.getByTestId('me-screen').waitFor(); await readable(page, 'Me'); await page.getByTestId('me-settings').click(); await page.getByTestId('settings-screen').waitFor(); await readable(page, 'Settings'); await page.keyboard.press('Escape'); await page.getByTestId('me-screen').waitFor(); await page.keyboard.press('Escape');
   await page.getByTestId('guide-button').click(); await readable(page, 'Guide'); await page.keyboard.press('Escape');
   await page.getByTestId('ovr-pill').click(); await page.getByTestId('build-share').waitFor(); await readable(page, 'Score'); await page.keyboard.press('Escape');
   await go(page, 'Routine'); await page.getByRole('button', { name: /^Past days:/ }).first().click(); await readable(page, 'Past days'); await page.keyboard.press('Escape');

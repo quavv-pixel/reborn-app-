@@ -10,12 +10,6 @@ import { balloonSpots, mixHex, trayColumns } from '../lib/life.js';
 import { useDark } from '../lib/mode.js';
 import { getAnimate, usePopWhenOn } from '../lib/motion.js';
 
-export const LOOKS = [
-  { id: 'balloons', name: 'Balloons', dots: ['#7a3b8f', '#ff8a4c', '#4fb8e8'] },
-  { id: 'records', name: 'Records', dots: ['#ffc09c', '#ff8a4c', '#141216'] },
-  { id: 'gems', name: 'Gems', dots: ['#0f6e72', '#a78bfa', '#56c98d'] },
-  { id: 'buddies', name: 'Buddies', dots: ['#ffd9c2', '#f472a6', '#56c98d'] },
-];
 const INK = '#1d2233';
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const state = it => (it.on ? 'Done' : it.skip ? 'Skipped today' : it.when);
@@ -184,20 +178,6 @@ function BuddiesLook({ items, done, total, title, sub, cobble, onTap, children }
 
 const VIEW = { balloons: BalloonsLook, records: RecordsLook, gems: GemsLook, buddies: BuddiesLook };
 export function HomeLook({ look, ...props }) { const View = VIEW[look]; return <FirstScreen><View {...props} /></FirstScreen>; }
-
-// Pick a look (inside "Edit Home").
-export function LookPicker({ look, setLook }) {
-  return (
-    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Home look" data-testid="home-looks">
-      {LOOKS.map(l => (
-        <button key={l.id} type="button" onClick={() => setLook(l.id)} aria-pressed={look === l.id} className="flex items-center gap-2.5 px-3 text-sm font-semibold text-left"
-          style={{ minHeight: 48, borderRadius: 14, background: look === l.id ? 'var(--accent-soft)' : 'var(--field)', border: `2px solid ${look === l.id ? 'var(--accent)' : 'transparent'}`, color: 'var(--text)' }}>
-          <span aria-hidden="true" className="flex">{l.dots.map((c, i) => <i key={c} style={{ width: 20, height: 20, borderRadius: 999, background: c, marginLeft: i ? -7 : 0, border: '2px solid var(--panel)' }} />)}</span>{l.name}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function useRecord(items) {
   const [id, setId] = useState(() => (items.find(i => !i.on && !i.skip) || items[0] || {}).id);

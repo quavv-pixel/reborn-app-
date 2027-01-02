@@ -11,7 +11,7 @@ export default function BackupSheet({ onSave, onClose }) {
   const box = useRef(null);
   useEffect(() => {
     const onKey = e => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
       if (e.key === 'Tab' && box.current) {
         const f = [...box.current.querySelectorAll('input, button')].filter(x => !x.disabled);
         if (!f.length) return;

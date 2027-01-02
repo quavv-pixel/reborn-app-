@@ -4,6 +4,7 @@
 // The time is worked out from a fixed end time, not by counting ticks, so it
 // stays right even if the phone locks or the browser slows the page down.
 import { useEffect, useState } from 'react';
+import { getPref } from '../lib/prefs.js';
 
 export const REST_CHOICES = [60, 90, 120, 180];
 const PREF_KEY = 'reborn:rest-seconds';
@@ -38,7 +39,7 @@ export function unlockSound() {
 }
 function beep() {
   try {
-    if (!audio) return;
+    if (!audio || !getPref('restSound')) return;
     const t0 = audio.currentTime;
     [0, 0.25].forEach(offset => {
       const osc = audio.createOscillator();
@@ -52,8 +53,11 @@ function beep() {
       osc.stop(t0 + offset + 0.2);
     });
   } catch { /* ignore */ }
-  try { navigator.vibrate?.([200, 100, 200]); } catch { /* ignore */ }
+  if (getPref('restBuzz')) testBuzz();
 }
+// Settings plays these when you switch them on, so you know what to expect.
+export const testBeep = () => { unlockSound(); beep(); };
+export const testBuzz = () => { try { navigator.vibrate?.([200, 100, 200]); } catch { /* ignore */ } };
 
 // end: when the rest finishes (ms). length: the full rest, in seconds.
 // inline: drawn inside the Gym "Log a set" card (so it never covers the Add

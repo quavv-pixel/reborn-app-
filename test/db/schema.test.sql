@@ -63,16 +63,16 @@ select pg_temp.ok((select value from kv where key = 'p:Me:gym-data' and user_id 
 select count(*) as rows_before from kv \gset
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.refused($$insert into kv (key, value, updated_at_ms) values ('sneaky', 'x', 1)$$, 'direct insert into kv');
-update kv set value = 'hacked' where true;
-select pg_temp.ok((select count(*) from kv where value = 'hacked') = 0, 'direct update of kv changes nothing');
-delete from kv where true;
+select pg_temp.refused($$update kv set value = 'hacked' where true$$, 'direct update of kv is refused');
+select pg_temp.refused($$delete from kv where true$$, 'direct delete of kv is refused');
 select pg_temp.reset();
-select pg_temp.ok((select count(*) from kv) = :rows_before, 'direct delete of kv removes nothing');
+select pg_temp.ok((select count(*) from kv where value = 'hacked') = 0, '...and nothing was changed');
+select pg_temp.ok((select count(*) from kv) = :rows_before, '...and nothing was removed');
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.refused($$insert into entitlements (user_id, active) values ('aaaaaaaa-0000-0000-0000-000000000001', true)$$, 'a user cannot mark themselves as paid');
 select pg_temp.as_anon();
 select pg_temp.refused($$select push_kv('[{"key":"k","value":"v","t":1}]')$$, 'a visitor who is not signed in cannot upload');
-select pg_temp.ok((select count(*) from kv) = 0, 'a visitor who is not signed in sees nothing');
+select pg_temp.refused($$select count(*) from kv$$, 'a visitor who is not signed in cannot even read kv');
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.refused($$select push_kv('"not an array"')$$, 'malformed upload is rejected');
 select pg_temp.refused($$select push_kv(('[' || repeat('{"key":"k","value":"v","t":1},', 500) || '{"key":"k","value":"v","t":1}]')::jsonb)$$, 'more than 500 rows at once is rejected');
@@ -84,9 +84,9 @@ select pg_temp.reset();
 update app_config set require_payment = true;
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.refused($$select push_kv('[{"key":"k","value":"v","t":1}]')$$, 'with payment required, an unpaid user cannot upload');
-update app_config set require_payment = false where true;
+select pg_temp.refused($$update app_config set require_payment = false where true$$, 'a user cannot switch the payment requirement off');
 select pg_temp.reset();
-select pg_temp.ok((select require_payment from app_config), 'a user cannot switch the payment requirement off');
+select pg_temp.ok((select require_payment from app_config), '...and it is still on');
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.ok((select count(*) from kv) > 0, '...but can still download their existing data');
 select pg_temp.reset();
@@ -99,7 +99,7 @@ select pg_temp.ok(push_kv('[{"key":"k","value":"v","t":1}]') = 1, 'once paid, up
 select pg_temp.ok((select active from entitlements) = true, 'a user can read their own plan');
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select pg_temp.ok((select count(*) from entitlements) = 0, 'user B cannot see user A''s plan');
-update entitlements set active = true where true;
+select pg_temp.refused($$update entitlements set active = true where true$$, 'user B cannot edit a plan, even one they can see');
 select pg_temp.refused($$insert into entitlements (user_id, active) values ('bbbbbbbb-0000-0000-0000-000000000002', true)$$, 'user B cannot add a paid plan for themselves');
 select pg_temp.refused($$select push_kv('[{"key":"k","value":"v","t":1}]')$$, 'user B is still unpaid after trying to edit plans');
 select pg_temp.reset();
@@ -140,5 +140,24 @@ select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
 select pg_temp.ok((select sum(push_kv((select jsonb_agg(jsonb_build_object('key', 'k' || b || '-' || i, 'value', 'v', 't', 1)) from generate_series(1, 500) i))) from generate_series(1, 4) b) = 2000, '2,000 saved items fit');
 select pg_temp.refused($$select push_kv('[{"key":"one-more","value":"v","t":1}]')$$, 'item 2,001 is refused');
 select pg_temp.reset();
+
+\qecho '--- the public roles cannot wipe or rewrite the tables ---'
+\set QUIET on
+-- TRUNCATE ignores row-level security, so these must be refused by PERMISSION
+-- (the role may not run it at all), not left to RLS to filter out.
+select pg_temp.ok((select count(*) from kv) > 0, 'there is data to protect');
+select pg_temp.as_anon();
+select pg_temp.refused($$truncate kv$$, 'a visitor with only the public key cannot TRUNCATE kv');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.refused($$truncate kv$$, 'a signed-in user cannot TRUNCATE kv');
+select pg_temp.refused($$truncate entitlements$$, 'a signed-in user cannot TRUNCATE entitlements');
+select pg_temp.refused($$truncate app_config$$, 'a signed-in user cannot TRUNCATE app_config');
+select pg_temp.refused($$delete from kv$$, 'a signed-in user has no direct DELETE, even on their own rows');
+select pg_temp.refused($$update kv set value = 'x'$$, 'a signed-in user has no direct UPDATE');
+select pg_temp.as_anon();
+select pg_temp.refused($$select count(*) from kv$$, 'a visitor has no read access to kv at all');
+select pg_temp.reset();
+select pg_temp.ok((select count(*) from kv) > 0, '...and every user''s data is still there');
+select pg_temp.ok((select count(*) from auth.users) > 0, '...and the accounts are still there');
 
 \qecho 'all database checks passed'

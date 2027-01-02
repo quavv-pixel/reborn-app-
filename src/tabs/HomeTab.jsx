@@ -11,7 +11,7 @@ import { MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
 import { CRACK_DAYS, PAL_NAME, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
 import { Face, HabitIcon, Sunrise } from '../components/art.jsx';
-import { Mended } from '../components/Mended.jsx';
+import Cobble3D from '../components/Cobble3D.jsx';
 import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
@@ -169,8 +169,8 @@ function Starters({ routine, addHabit, removeHabit, setTab }) {
               aria-label={on ? `Added: ${p.name}` : `Add habit: ${p.name}`}
               onClick={() => (on ? removeHabit(p.habit.id) : addHabit(p.name, p.category))}
               className="text-sm font-semibold px-3 py-2 flex items-center gap-2.5 text-left leading-tight"
-              style={{ minHeight: 60, borderRadius: 16, background: on ? look.color : `${look.color}2b`, color: on ? '#14110a' : 'var(--text)' }}>
-              <span className="flex-shrink-0" style={{ color: on ? '#14110a' : look.color }}><HabitIcon name={look.icon} size={22} /></span>
+              style={{ minHeight: 60, borderRadius: 16, background: on ? 'linear-gradient(135deg, var(--gold-light), var(--gold-deep))' : 'rgba(255,255,255,.05)', border: `1px solid ${on ? 'transparent' : 'rgba(230,179,74,.35)'}`, color: on ? '#14110a' : 'var(--text)' }}>
+              <span className="flex-shrink-0" style={{ color: on ? '#14110a' : 'var(--gold)' }}><HabitIcon name={look.icon} size={22} /></span>
               {on ? <span>Added: {p.name}</span> : p.name}
             </button>
           );
@@ -255,7 +255,7 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
+export default function HomeTab({ openMe, shareCard, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
   const restDay = (routine.restDays || []).includes(today);
@@ -314,6 +314,32 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
   const light = restDay ? 0.5 : counted.length ? doneCount / counted.length : habits.length ? 1 : 0;
   const stage = stageFor(shownUp), gold = healedCracks(shownUp), crack = nextCrack(shownUp), since = CRACK_DAYS[gold - 1] || 0;
   const pal = routine.friend || PAL_NAME;
+  // Cobble on Home: hold him to finish the next habit; he cheers and talks about what you just did.
+  const nextDue = counted.find(h => !habitsToday.includes(h.id));
+  const [burst, setBurst] = useState(0);
+  const [cheer, setCheer] = useState(null);       // the habit just finished, for his line and his cheer
+  const [nudge, setNudge] = useState(false);      // let go too early
+  useEffect(() => { if (!nudge) return undefined; const t = setTimeout(() => setNudge(false), 2200); return () => clearTimeout(t); }, [nudge]);
+  const prevDone = useRef(doneCount);
+  const cheerSeen = useRef(new Set(habitsToday));
+  useEffect(() => {
+    const grew = doneCount > prevDone.current;
+    const name = grew ? counted.find(h => habitsToday.includes(h.id) && !cheerSeen.current.has(h.id))?.name : null;
+    prevDone.current = doneCount; cheerSeen.current = new Set(habitsToday);
+    if (!grew) return undefined;
+    setBurst(b => b + 1); setCheer(name || 'That one');
+    const timer = setTimeout(() => setCheer(null), 2600);
+    return () => clearTimeout(timer);
+  }, [doneCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  const crackToday = doneCount > 0 && CRACK_DAYS.includes(shownUp);
+  const say = restDay ? 'Rest day. I’m taking a nap 😴'
+    : habits.length === 0 ? 'Add a habit and I’ll start mending.'
+    : finished ? (crackToday ? 'All done, and a crack just turned gold ✦' : 'All done today. See you tomorrow, legend ✦')
+    : nudge ? 'Hold me a bit longer… until the gold ring closes.'
+    : cheer ? `${cheer}: done! ${['I feel lighter.', 'Gold looks good on us.', 'We’re climbing.', 'Keep it going.'][doneCount % 4]}`
+    : doneCount === 0 && nextDue ? `Hold me to finish “${nextDue.name}”.`
+    : nextDue ? `${doneCount} down, ${counted.length - doneCount} to go. Hold me for the next one.`
+    : 'Tap me to see how far we’ve come.';
 
   return (
     <div>
@@ -331,10 +357,16 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
             </div>
             <Ring pct={pct} size={72} />
           </div>
-          <button type="button" onClick={openMe} data-testid="open-me" className="block w-full" style={{ background: 'transparent' }}>
-          <Mended key={`${stage.id}-${doneCount}`} stage={stage.id} gold={gold} mood={restDay ? 'asleep' : finished ? 'happy' : 'awake'}
-            className={doneCount ? 'hop' : ''} label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed`} />
-          </button>
+          <div className="cobble-stage">
+            <Cobble3D stage={stage.id} gold={gold} mood={restDay ? 'asleep' : (finished || cheer) ? 'happy' : 'awake'}
+              label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed. Tap to open Me${nextDue && !restDay ? `, or hold to finish ${nextDue.name}` : ''}`}
+              canHold={!!nextDue && !restDay} onHold={() => nextDue && toggleHabit(nextDue.id, today)} onTap={openMe} onShortHold={() => setNudge(true)}
+              glow={light} burstKey={burst} compact={habits.length === 0 || showStarters} />
+            <p className="cobble-say" key={say} data-testid="cobble-say" aria-live="polite">{say}</p>
+          </div>
+          {finished && !restDay && shareCard && (
+            <button type="button" className="share-today" data-testid="share-today" onClick={() => shareCard('All done today')}>✦ Share today</button>
+          )}
         </div>
       </section>
       <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />

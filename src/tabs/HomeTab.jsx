@@ -1,18 +1,19 @@
 // The Home tab: a "today" screen you can act on, not a list of numbers.
-//   1. The sky: every habit done ties on a balloon that lifts Cobble, from night up to a blue day
-//   2. Today: one balloon to tap per habit, then the plan, gym and savings rows
+//   1. The first screen: today's habits with Cobble, in one of four looks (HomeLooks.jsx)
+//   2. The plan, gym and savings rows
 //   3. Gold cracks, streak and days shown up, then a one-tap mood check-in
 //   4. Challenge and 90-day runs, then "Your week" (with Share)
 //   5. Pinned notes, and the thought of the day
 // Pure view: every value and handler arrives as a prop from LifeTracker.jsx.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CheckCircle, Panel, SecretInput, dimText, glassCard, inputStyle } from '../components/ui.jsx';
 import { MOOD_LABELS, noteTagColor, workoutLine } from '../lib/constants.js';
 import { addDays, fmtTime, fmtMoney, greeting } from '../lib/utils.js';
 import { CRACK_DAYS, PAL_NAME, healedCracks, homeHeadline, lookFor, nextCrack, stageFor } from '../lib/life.js';
-import { Balloons, Face, HabitIcon, Sunrise } from '../components/art.jsx';
+import { Face, HabitIcon, Sunrise } from '../components/art.jsx';
 import { Mended } from '../components/Mended.jsx';
-import { Check, ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
+import { BalloonTray, HomeLook, LOOKS, LookPicker, lookTop, useRecord } from '../components/HomeLooks.jsx';
+import { ChevronRight, ClipboardList, Dumbbell, Pin, Wallet } from 'lucide-react';
 import { hasPlan, planForDate, targetsDoneOn } from '../lib/plan.js';
 import { isWeekly, weeklyProgress } from '../lib/progress.js';
 import ChallengeCard from '../components/ChallengeCard.jsx';
@@ -21,7 +22,7 @@ import InstallPrompt from '../components/InstallPrompt.jsx';
 import { useCloudState } from '../components/AccountPanel.jsx';
 import { backupAgo, backupDue, loadBackupState, snoozeBackup } from '../lib/backup.js';
 import { ShieldCheck } from 'lucide-react';
-import { getAnimate, reducedMotion, riseIn, usePopWhenOn, useRingMotion } from '../lib/motion.js';
+import { reducedMotion, riseIn } from '../lib/motion.js';
 import { bestStreak, daysShownUp, topStreak } from '../lib/progress.js';
 import StreakFlame from '../components/StreakFlame.jsx';
 import ShownUpBadge from '../components/ShownUpBadge.jsx';
@@ -83,53 +84,6 @@ function BackupReminder({ profile, hasData, backupNow }) {
         </div>
       </div>
     </section>
-  );
-}
-
-// Every habit fits without tiny print: 3 across, or 4 when that fills the rows evenly.
-const trayColumns = n => (n <= 2 ? 2 : n === 4 || n === 7 || n === 8 ? 4 : 3);
-
-// One habit as a balloon to tap. Outlined until it's done, then filled with its colour.
-function BalloonButton({ habit, look, on, skip, week, onTap }) {
-  const ball = useRef(null);
-  usePopWhenOn(ball, on);
-  return (
-    <li>
-      <button type="button" onClick={onTap} aria-pressed={on} aria-label={`Done today: ${habit.name}`} className="balloon-btn" style={{ opacity: skip && !on ? 0.6 : 1 }}>
-        <span ref={ball} className={`ball${on ? ' full' : ''}${on && !getAnimate() ? ' tick-pop' : ''}`} style={{ background: on ? look.color : `${look.color}30`, borderColor: look.color }}>
-          {on ? <Check size={26} strokeWidth={3.2} aria-hidden="true" /> : <HabitIcon name={look.icon} size={24} />}
-        </span>
-        <span className="name line-clamp-2">{habit.name}</span>
-        {(skip || habit.time) && <span className="when">{skip ? 'Skipped today' : fmtTime(habit.time)}</span>}
-        <span className="week-dots">{week.map((hit, i) => <i key={i} style={{ background: hit ? look.color : '#dfe3ec' }} />)}</span>
-      </button>
-    </li>
-  );
-}
-
-// Today's progress ring in the Home color. It fills and counts up with Motion
-// (nothing moves for people who chose "Reduce motion"; it just shows the number).
-function Ring({ pct, size = 86 }) {
-  const stroke = 9;
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const { circle, label } = useRingMotion(pct, c);
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${pct}% of today done`} className="flex-shrink-0"
-      style={{ filter: pct > 0 ? 'drop-shadow(0 0 10px var(--glow-soft))' : undefined }}>
-      <defs>
-        {/* The ring is drawn in gold metal: dark at the start, bright at the end. */}
-        <linearGradient id="ringGold" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="var(--gold-deep)" />
-          <stop offset="55%" stopColor="var(--gold)" />
-          <stop offset="100%" stopColor="var(--gold-light)" />
-        </linearGradient>
-      </defs>
-      <circle cx={size / 2} cy={size / 2} r={size / 2} fill="rgba(16,10,26,.78)" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth={stroke} />
-      <circle ref={circle} cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#ringGold)" strokeWidth={stroke} strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text ref={label} x="50%" y="50%" textAnchor="middle" dominantBaseline="central" style={{ fontSize: 19, fontWeight: 800, fill: 'var(--text)', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }} />
-    </svg>
   );
 }
 
@@ -211,7 +165,7 @@ function FirstTickToast({ onClose }) {
     <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 'calc(76px + var(--rest-bar, 0px) + env(safe-area-inset-bottom, 0px))' }}>
       <div ref={bar} role="status" data-testid="first-tick-toast" className="flex items-center gap-3 pl-4 pr-2 py-2 text-sm"
         style={{ background: 'var(--text)', color: 'var(--bg)', borderRadius: 999, boxShadow: '0 6px 24px rgba(0,0,0,.25)', maxWidth: '100%' }}>
-        <span>First one done. Your ring just moved.</span>
+        <span>First one done. Nice start!</span>
         <button type="button" onClick={onClose} aria-label="Dismiss" className="text-sm font-semibold px-3 flex-shrink-0" style={{ minHeight: 44, background: 'transparent', color: 'inherit' }}>✕</button>
       </div>
     </div>
@@ -274,6 +228,21 @@ function loadHidden(profile) {
   try { const v = JSON.parse(localStorage.getItem(hiddenKey(profile)) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
+// Which of the four looks this person picked. Saved per profile, on this phone.
+const lookKey = profile => `reborn:home-look:${profile}`;
+function loadLook(profile) {
+  try { const v = localStorage.getItem(lookKey(profile)); return LOOKS.some(l => l.id === v) ? v : 'balloons'; } catch { return 'balloons'; }
+}
+// The top bar, the menu and the phone's own status bar wear the look's colours while Home is open.
+function useHomeColours(look, top) {
+  useLayoutEffect(() => {
+    const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]'), before = '#0A0A0C';
+    root.dataset.look = look; root.style.setProperty('--look-top', top);
+    if (meta) meta.content = top;
+    return () => { delete root.dataset.look; root.style.removeProperty('--look-top'); if (meta) meta.content = before; };
+  }, [look, top]);
+}
+
 export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs, challenge, week, shareProgress, goal, gym, habitsToday, profile, quote, routine, setTab, today, todayIdx, toggleHabit, setMood, notes, weekPlan, openPlan }) {
   const habits = [...routine.habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const skipped = new Set((routine.skips || {})[today] || []);
@@ -314,6 +283,8 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
   }, [everTicked, profile]);
   const [hidden, setHidden] = useState(() => loadHidden(profile));
   const [editing, setEditing] = useState(false);
+  const [look, setLookState] = useState(() => loadLook(profile));
+  function setLook(id) { setLookState(id); try { localStorage.setItem(lookKey(profile), id); } catch { /* not important */ } }
   const shows = part => !hidden.includes(part);
   function togglePart(part) {
     const next = hidden.includes(part) ? hidden.filter(p => p !== part) : [...hidden, part];
@@ -328,42 +299,42 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
   ];
   const showStart = steps.some(s => !s.done);
 
-  const headline = homeHeadline({ habits: habits.length, due: counted.length, done: doneCount, rest: restDay });
+  const headline = homeHeadline({ habits: habits.length, due: counted.length, done: doneCount, rest: restDay, name: firstName });
   const finished = counted.length > 0 && doneCount === counted.length;
   const light = restDay ? 0.5 : counted.length ? doneCount / counted.length : habits.length ? 1 : 0;
   const stage = stageFor(shownUp), gold = healedCracks(shownUp), crack = nextCrack(shownUp), since = CRACK_DAYS[gold - 1] || 0;
   const pal = routine.friend || PAL_NAME;
-  // Balloons lift only for habits really done, so an empty or rest day stays on the ground.
-  const lift = counted.length ? doneCount / counted.length : 0;
-  // While someone is still choosing their first habits the scene stays small, so the picker doesn't jump.
-  const flying = counted.length > 0 && !showStarters;
-  const balloons = counted.map(h => ({ id: h.id, color: lookFor(h.name, routine.habits.indexOf(h)).color, on: habitsToday.includes(h.id) }));
+  // Habits exist and the starter picker is closed: show the full first screen.
+  const ready = habits.length > 0 && !showStarters;
+  const items = habits.map(h => { const l = lookFor(h.name, routine.habits.indexOf(h)); return { id: h.id, name: h.name, color: l.color, icon: l.icon, on: habitsToday.includes(h.id), skip: skipped.has(h.id), when: h.time ? fmtTime(h.time) : '', counted: counted.includes(h) }; });
+  const [cur, setCur] = useRecord(items);
+  const shown = ready ? look : 'balloons', top = lookTop(shown, { light, color: (items[cur] || {}).color || '#ff8a4c' });
+  useHomeColours(shown, top);
+  const week7 = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((name, i) => ({ name, today: i === todayIdx, ids: routine.logs[addDays(today, i - todayIdx)] || [] }));
+  const cobble = () => (
+    <button type="button" onClick={openMe} data-testid="open-me" className="cobble">
+      <Mended key={`${stage.id}-${doneCount}`} stage={stage.id} gold={gold} mood={restDay ? 'asleep' : finished ? 'happy' : 'awake'}
+        className={doneCount ? 'hop' : ''} label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed`} />
+    </button>
+  );
+  // Days with nothing to count down say why instead.
+  const quiet = restDay ? 'Your streaks are safe today.' : !counted.length ? 'Anything you tick now is a bonus.' : '';
+  const hint = !everTicked && <p className="hint" data-testid="first-habit-hint">Nice. Tap a habit when you’ve done it and watch {pal}.</p>;
 
   return (
-    <div>
+    <div className={`look look-${shown}`}>
+      {/* 1. The first screen: today's habits and Cobble, in the look this person picked. */}
+      {ready ? (
+        <HomeLook look={shown} items={items} done={doneCount} total={counted.length} light={light} title={headline} sub={quiet} pal={pal} cobble={cobble} onTap={id => toggleHabit(id, today)} week={week7} cur={cur} setCur={setCur}>{hint}</HomeLook>
+      ) : (
+        // Still choosing the first habits: a small scene, so the picker stays on the screen and doesn't jump.
+        <section className="scene small" data-testid="home-hero">
+          <Sunrise light={light} />
+          <div className="look-head"><h1 data-testid="home-headline">{habits.length ? `Let’s go, ${firstName}.` : headline}</h1><p>{greeting()}, {firstName}.{shownUp > 0 ? '' : ' One small thing gets it back up.'}</p></div>
+          {cobble()}
+        </section>
+      )}
       <InstallPrompt />
-
-      {/* 1. The scene. Each habit done adds a balloon and lifts Cobble; Cobble heals as days add up. */}
-      <section className={`scene mb-3 ${flying ? 'flight' : ''}`} data-testid="home-hero">
-        <Sunrise light={light} lift={lift} />
-        <div className="scene-in">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold">{new Date(today + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-              <h1 className="font-display font-extrabold leading-[1.12] mt-0.5" data-testid="home-headline" style={{ fontSize: '1.65rem', letterSpacing: '-0.025em' }}>{headline}</h1>
-              <p className="text-sm mt-1" style={{ overflowWrap: 'anywhere' }}>{finished && !restDay ? `${pal} made it to the sunshine!` : `${greeting()}, ${firstName}.${shownUp > 0 ? '' : ' One small thing gets it back up.'}`}</p>
-            </div>
-            <Ring pct={pct} size={72} />
-          </div>
-          <div className="rig" data-lift={lift.toFixed(2)} style={{ transform: `translateY(${flying ? -lift * 22 : 0}px)` }}>
-          {flying && <Balloons items={balloons} />}
-          <button type="button" onClick={openMe} data-testid="open-me" className="block w-full" style={{ background: 'transparent' }}>
-          <Mended key={`${stage.id}-${doneCount}`} stage={stage.id} gold={gold} mood={restDay ? 'asleep' : finished ? 'happy' : 'awake'}
-            className={doneCount ? 'hop' : ''} label={`${pal}: ${stage.name.toLowerCase()}, ${gold} of 10 cracks healed`} />
-          </button>
-          </div>
-        </div>
-      </section>
       <WelcomeBack profile={profile} firstName={firstName} routine={routine} today={today} workoutDays={gym.workouts.map(w => w.date)} />
       {showStarters && <Starters routine={routine} addHabit={addHabit} removeHabit={removeHabit} setTab={setTab} />}
       {firstToast && <FirstTickToast onClose={closeToast} />}
@@ -372,29 +343,18 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
           hasData={routine.habits.length > 0 || gym.workouts.length > 0 || (notes || []).length > 0 || saved > 0} />
       )}
 
-      {/* 2. Today: right under the scene, because ticking is what people come for. */}
-      <section className={`tray mb-3${flying ? ' joined' : ''}`} data-testid="home-today">
-        <div className="flex items-baseline justify-between mb-1">
-          <h2 className="text-lg font-bold">Today</h2>
-          <p className="text-xs" style={dimText}>{doneCount}/{counted.length} habits done today</p>
-        </div>
-        {restDay && <p className="text-xs mb-1" style={{ color: 'var(--accent)' }}>😌 Rest day: your streaks are safe.</p>}
-        {!showStarters && routine.habits.length > 0 && !everTicked && (
-          <p className="text-xs mb-1" style={dimText} data-testid="first-habit-hint">Nice. Tap a balloon when you’ve done it and watch {pal} fly.</p>
-        )}
-        {habits.length === 0 && showStart ? (
-          <p className="text-sm py-2" style={dimText}>Your habits show up here, ready to tick.</p>
-        ) : habits.length === 0 ? (
-          <button onClick={() => setTab('routine')} className="w-full text-sm py-3 my-1" style={{ border: '1.5px dashed var(--border)', color: 'var(--dim)', background: 'transparent', borderRadius: 12 }}>
-            + Add your first habit
-          </button>
-        ) : (
-          <ul className="tray-grid" data-cols={trayColumns(habits.length)} data-many={habits.length > 6 || undefined}>
-            {habits.map(h => <BalloonButton key={h.id} habit={h} look={lookFor(h.name, routine.habits.indexOf(h))} on={habitsToday.includes(h.id)} skip={skipped.has(h.id)}
-              week={Array.from({ length: 7 }, (_, i) => (routine.logs[addDays(today, i - 6)] || []).includes(h.id))} onTap={() => toggleHabit(h.id, today)} />)}
-          </ul>
-        )}
-      </section>
+      {/* 2. Before the first screen takes over, the habits picked so far (or how to add one). */}
+      {!ready && (
+        habits.length ? <BalloonTray items={items} done={doneCount} total={counted.length} onTap={id => toggleHabit(id, today)}>{null}</BalloonTray> : (
+          <section className="tray" data-testid="home-today">
+            {showStart ? <p className="text-sm py-2" style={dimText}>Your habits show up here, ready to tick.</p> : (
+              <button onClick={() => setTab('routine')} className="w-full text-sm py-3 my-1" style={{ border: '1.5px dashed var(--border)', color: 'var(--dim)', background: 'transparent', borderRadius: 12 }}>
+                + Add your first habit
+              </button>
+            )}
+          </section>
+        )
+      )}
 
       {['plan', 'gym', 'money'].some(shows) && <section className="mb-3 px-4 py-1.5 link-rows" style={glassCard(20)}>
         {shows('plan') && weekPlan && hasPlan(weekPlan) && (() => {
@@ -481,7 +441,9 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
       {editing ? (
         <section className="mb-3 p-4" style={glassCard(20)} data-testid="edit-home">
           <p className="text-sm font-semibold mb-1">Show on Home</p>
-          <p className="text-xs mb-3" style={dimText}>Turn off what you don't use. Your greeting and habits always stay.</p>
+          <p className="text-sm font-semibold mb-2">Your look</p>
+          <LookPicker look={look} setLook={setLook} />
+          <p className="text-xs mt-4 mb-3" style={dimText}>Turn off what you don't use. Your greeting and habits always stay.</p>
           <div className="flex flex-wrap gap-2">
             {HOME_PARTS.map(([part, label]) => (
               <button key={part} type="button" onClick={() => togglePart(part)} aria-pressed={shows(part)}
@@ -497,7 +459,7 @@ export default function HomeTab({ openMe, addHabit, removeHabit, backupNow, runs
       ) : (
         <div className="text-center mb-2">
           <button type="button" onClick={() => setEditing(true)} className="text-xs px-3 py-2" style={{ color: 'var(--dim)', background: 'transparent' }}>
-            ✏️ Edit Home
+            ✏️ Edit Home and change the look
           </button>
         </div>
       )}

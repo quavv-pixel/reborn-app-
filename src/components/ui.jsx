@@ -244,7 +244,7 @@ export function Header({ tab, setTab, profile, onOpenMe, notifsEnabled, onToggle
 
 export function BottomNav({ tab, setTab }) {
   return (
-    <nav className="md:hidden flex-shrink-0 z-10"
+    <nav className="bottom-nav md:hidden flex-shrink-0 z-10"
       style={{ background: 'var(--panel)', borderTop: '1px solid var(--border)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="grid grid-cols-5 max-w-md mx-auto">
         {NAV_ITEMS.map(({ id, label, Icon }) => (

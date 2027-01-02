@@ -1,6 +1,5 @@
 // Every drawing in the app except the character (see Mended.jsx). Plain SVG, drawn for Trackrise, so it stays sharp, small and works offline.
 import { BedDouble, BookOpen, Dumbbell, Footprints, GlassWater, HeartHandshake, Leaf, PencilLine, PersonStanding, PiggyBank, Salad, Smartphone, Sparkles, SprayCan } from 'lucide-react';
-import { balloonSpots } from '../lib/life.js';
 import { Mended } from './Mended.jsx';
 
 const ICON = { water: GlassWater, walk: Footprints, book: BookOpen, gym: Dumbbell, stretch: PersonStanding, phone: Smartphone, bed: BedDouble, calm: Leaf, food: Salad, write: PencilLine, money: PiggyBank, people: HeartHandshake, clean: SprayCan, spark: Sparkles };
@@ -9,21 +8,26 @@ export const HabitIcon = ({ name, size = 24 }) => { const I = ICON[name]; return
 
 // The sky behind Cobble. `light` runs from 0 (night) to 1 (the day is done: a bright blue day).
 // `lift` also runs from 0 to 1: the mountains sink away as the balloons carry Cobble up.
-export function Sunrise({ light, lift = 0 }) {
-  const step = light >= 1 ? 4 : light >= 0.75 ? 3 : light >= 0.5 ? 2 : light > 0 ? 1 : 0;
+// `big` is Home's tall scene: a larger sun that climbs the whole sky.
+// SKY_TOPS are the top colours of .sky0 to .sky4 in index.css: the top bar wears the same one.
+export const SKY_TOPS = ['#241a4d', '#4a2a78', '#7a3b8f', '#a8407a', '#1a68b8'];
+export const skyStep = light => (light >= 1 ? 4 : light >= 0.75 ? 3 : light >= 0.5 ? 2 : light > 0 ? 1 : 0);
+export function Sunrise({ light, lift = 0, big = false }) {
+  const step = skyStep(light);
   return (
     <div className="sunrise" aria-hidden="true" data-light={light.toFixed(2)}>
       {[0, 1, 2, 3, 4].map(i => <div key={i} className={`sky sky${i}`} style={{ opacity: i <= step ? 1 : 0 }} />)}
-      <svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice">
+      {big && <div className="big-sun" style={{ top: `${44 + (1 - light) * 46}%` }} />}
+      <svg viewBox="0 0 390 330">
         <g fill="#fff" style={{ opacity: 1 - light, transition: 'opacity .8s' }}>{[[30, 40], [86, 118], [142, 34], [208, 92], [262, 28], [318, 104], [362, 54], [54, 168], [340, 160]].map(([x, y], i) => <circle key={i} className="star" style={{ animationDelay: `${i * 0.4}s` }} cx={x} cy={y} r={i % 3 ? 1.4 : 2.2} />)}</g>
-        <g style={{ transform: `translateY(${(1 - light) * 92}px)`, transition: 'transform .9s cubic-bezier(.2,.9,.3,1)' }}>
+        {!big && <g style={{ transform: `translateY(${(1 - light) * 92}px)`, transition: 'transform .9s cubic-bezier(.2,.9,.3,1)' }}>
           <circle cx="195" cy="172" r="98" fill="#ffd977" opacity=".16" /><circle cx="195" cy="172" r="74" fill="#ffd977" opacity=".26" /><circle cx="195" cy="172" r="54" fill="#ffe08a" />
-        </g>
+        </g>}
         <g fill="#fff" className="clouds" style={{ opacity: step === 4 ? 0.92 : 0 }}><path d="M-12 214q2-17 20-15 7-19 27-12 15 4 14 17 18-1 18 14 0 11-14 11H0q-14-2-12-15Z" /><path d="M322 236q1-14 17-13 6-16 23-10 12 4 12 15 15-1 15 11 0 10-12 10h-44q-12-1-11-13Z" /></g>
         <g style={{ transform: `translateY(${lift * 86}px)`, transition: 'transform 1s cubic-bezier(.2,.9,.3,1)' }}>
-        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#4b2350" />
-        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#33183f" />
-        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#1d1128" />
+        <path d="M0 238l58-58 40 34 62-76 58 66 44-40 66 62 62-44v148H0Z" fill="#5c2f78" />
+        <path d="M0 262l70-34 60 26 74-42 72 40 58-24 56 26v76H0Z" fill="#3f2160" />
+        <path d="M0 292c70-24 130-30 195-30s125 6 195 30v38H0Z" fill="#2a1547" />
         </g>
       </svg>
     </div>
@@ -31,8 +35,7 @@ export function Sunrise({ light, lift = 0 }) {
 }
 
 // Today's balloons. `items` is [{ id, color, on }]; a ticked one is blown up and tied to Cobble.
-export function Balloons({ items }) {
-  const spots = balloonSpots(items.length);
+export function Balloons({ items, spots }) {
   const drawn = items.slice(0, spots.length).map((it, i) => ({ ...it, ...spots[i] })).sort((a, b) => a.row - b.row);
   return (
     <svg className="balloons drift" viewBox="0 0 320 250" aria-hidden="true">

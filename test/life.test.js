@@ -1,7 +1,7 @@
 /* The Mended One, habit looks, the muscle map, and the promise that "days shown up"
    never goes down. Run with: node test/life.test.js */
 import assert from 'node:assert/strict';
-import { CRACK_DAYS, STAGES, balloonSpots, healedCracks, homeHeadline, lookFor, muscleWork, musclesFor, nextCrack, nextStage, stageFor, strengthLine } from '../src/lib/life.js';
+import { CRACK_DAYS, STAGES, balloonSpots, mixHex, trayColumns, healedCracks, homeHeadline, lookFor, muscleWork, musclesFor, nextCrack, nextStage, stageFor, strengthLine } from '../src/lib/life.js';
 import { daysShownUp } from '../src/lib/progress.js';
 import { dropHabitTicks, putBackHabitTicks } from '../src/lib/habits.js';
 import { EXERCISES_BY_MUSCLE, isTimedCardio } from '../src/lib/constants.js';
@@ -64,6 +64,12 @@ test('balloons never leave the drawing, and no two sit on the same spot', () => 
     assert.ok(s.every((a, i) => s.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) > a.r)), `${n} balloons apart`);
   }
 });
+test('long words get a wider place in the tray', () => {
+  const nine = ['WAKE UP EARLY', 'WORK OUT', 'CARDIO', 'SLEEP EARLY', 'OMAD', 'NO JUNK FOOD', 'Read', 'Water', 'No phone'];
+  assert.equal(trayColumns(nine), 5); assert.equal(trayColumns([...nine.slice(1), 'Accountability']), 3);
+  assert.equal(trayColumns(nine.slice(0, 4)), 4); assert.equal(trayColumns(['a']), 2); assert.equal(trayColumns([]), 2);
+});
+test('colours mix', () => { assert.equal(mixHex('#000000', 50), '#808080'); assert.equal(mixHex('#ff8a4c', 100), '#ff8a4c'); });
 test('every lift Trackrise offers lights up a muscle', () => {
   const dark = Object.entries(EXERCISES_BY_MUSCLE).filter(([g]) => g !== 'Cardio' && g !== 'Full Body')
     .flatMap(([g, list]) => list.filter(n => !musclesFor(n, g).length));
@@ -90,10 +96,13 @@ test('the strength line is the heaviest set of each day, oldest first', () => {
 test('the Home headline says one plain thing', () => {
   const h = o => homeHeadline({ habits: 3, due: 3, done: 0, rest: false, ...o });
   assert.equal(h({ habits: 0, due: 0 }), 'Start with one small thing.');
-  assert.equal(h({ due: 1 }), '1 thing for today.');
-  assert.equal(h({}), '3 things for today.');
-  assert.equal(h({ done: 1 }), '2 left today.');
-  assert.equal(h({ done: 3 }), 'That’s today done.');
+  assert.equal(h({ name: 'Alex' }), 'Let’s go, Alex.');
+  assert.equal(h({}), 'Let’s go.');
+  assert.equal(h({ done: 1 }), 'One down!');
+  assert.equal(h({ done: 2 }), 'One more!');
+  assert.equal(h({ due: 4, done: 2 }), 'Halfway there!');
+  assert.equal(h({ due: 9, done: 4 }), '4 down!');
+  assert.equal(h({ done: 3 }), 'You did it!');
   assert.equal(h({ due: 0 }), 'All clear for today.');
   assert.equal(h({ rest: true }), 'Rest day. Nothing to prove.');
 });

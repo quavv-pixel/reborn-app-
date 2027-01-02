@@ -5,8 +5,8 @@
 // The welcome tour a new profile sees once (it can be replayed from the Guide).
 export const TOUR_STEPS = [
   {
-    id: 'home', tab: 'home', title: 'Tick a habit. Watch the ring fill.',
-    text: 'Pick a few small habits. Tap its balloon when you’ve done one. Home shows how your day is going.',
+    id: 'home', tab: 'home', title: 'Tick a habit. Lift Cobble up.',
+    text: 'Pick a few small habits. Tap one when you’ve done it. Home shows how your day is going.',
     points: ['Skip a habit on a busy day and your streak stays safe.', 'Need a full day off? Take a rest day.'],
   },
   {
@@ -23,7 +23,7 @@ export const TOUR_STEPS = [
 
 // A one-time tip at the top of each tab: three steps to get going.
 export const TAB_TIPS = {
-  home: { title: 'How Home works', steps: ['Tick a habit when it’s done.', 'Watch the ring fill up.', 'Tap Score at the top to see what moves it.'] },
+  home: { title: 'How Home works', steps: ['Tick a habit when it’s done.', 'Every one you finish lifts Cobble.', 'Tap Score at the top to see what moves it.'] },
   routine: { title: 'How Routine works', steps: ['Type a habit and tap +.', 'Tap Time to get a reminder.', 'Tick it each day to build a streak.'] },
   gym: { title: 'How to log a set', steps: ['Tap a muscle, then an exercise.', 'Enter lb, reps and sets.', 'Tap Add. Forgot one? Tap Today ▾ to pick another day.'] },
   budget: { title: 'How Budget works', steps: ['Set your savings goal at the top.', 'Enter your weekly income.', 'Add lines for where money goes, tick them when paid.'] },
@@ -45,7 +45,8 @@ export const GUIDE_SECTIONS = [
   },
   {
     id: 'home', tab: 'home', title: 'Home', items: [
-      { q: 'What does the ring mean?', a: 'How many of today’s habits you’ve done. Skipped habits don’t count against you.' },
+      { q: 'How do I change how Home looks?', a: 'Scroll to the bottom of Home and tap “Edit Home and change the look”. Pick Balloons, Records, Gems or Buddies. Your habits stay the same.' },
+      { q: 'What lifts Cobble?', a: 'Each habit you finish today adds a balloon. Skipped habits don’t count against you.' },
       { q: 'What is a streak, and what is “shown up”?', a: 'A day counts when you tick a habit or log a workout. Your streak is days in a row, and it resets after a miss. “Days shown up” is the total, and it never goes down.' },
       { q: 'Who is the stone figure on Home?', a: 'Cobble. It fell apart, and it gets back up on the first day you show up. It has 10 cracks, and they turn to gold between day 1 and day 100. It gets a scarf on day 7, climbing gear on day 30, and plants its flag on day 100. If you miss a day, nothing breaks again. Tap it on Home, or tap the round letter at the top, to see every form and give it your own name.' },
       { q: 'How do I log my mood?', a: 'Tap one of the five faces on Home (or Routine). You can change it any time today.' },

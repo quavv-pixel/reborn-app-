@@ -58,23 +58,39 @@ export function strengthLine(workouts, exercise) {
   return Object.keys(best).sort().map(date => ({ date, weight: best[date] }));
 }
 
+// `pct` percent of one #rrggbb colour mixed into another (older phones have no CSS color-mix).
+export function mixHex(color, pct, into = '#ffffff') {
+  const part = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map(i => Math.round((part(color, i) * pct + part(into, i) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
+}
+
 // Where each of today's balloons floats above Cobble, in a 320-wide drawing. A habit keeps its
 // place all day. Up to 4 share one arc; more make a bunch two or three rows deep. The first
 // places are the middle ones, so the bunch looks balanced from the first tick.
 export function balloonSpots(count) {
   const n = Math.min(Math.max(0, count), 15), rows = n <= 4 ? [n] : n <= 9 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [Math.ceil(n / 3), Math.ceil((n - 1) / 3), Math.floor(n / 3)];
-  const r = n <= 4 ? 29 : n <= 9 ? 25 : 21;
+  const r = n <= 4 ? 36 : n <= 9 ? 27 : 21;
   return rows.flatMap((len, row) => Array.from({ length: len }, (_, k) => {
     const off = k - (len - 1) / 2;
-    return { x: 160 + off * r * 2.05, y: r * 1.2 + 54 + row * r * 1.5 + Math.abs(off) * (n <= 4 ? 12 : 7), r, off: Math.abs(off) + row * 0.1, row };
+    return { x: 160 + off * r * (n <= 4 ? 1.95 : 2.05), y: r * 1.2 + 4 + row * r * 1.5 + Math.abs(off) * (n <= 4 ? 16 : 7), r, off: Math.abs(off) + row * 0.1, row };
   })).sort((a, b) => a.off - b.off);
 }
 
+// How many balloons sit side by side to tap: one row up to 5, then even rows. A long word needs a wider place.
+export function trayColumns(names) {
+  const n = names.length, long = Math.max(0, ...names.flatMap(x => x.split(/\s+/)).map(w => w.length));
+  if (n <= 4) return Math.max(2, n);
+  if (long > 10 || n === 6) return 3;
+  return n === 7 || n === 8 || long > 8 ? 4 : 5;
+}
+
 // The one line at the top of Home. `due` leaves out skipped habits and weekly ones not needed today.
-export function homeHeadline({ habits, due, done, rest }) {
+export function homeHeadline({ habits, due, done, rest, name }) {
   if (!habits) return 'Start with one small thing.';
   if (rest) return 'Rest day. Nothing to prove.';
   if (!due) return 'All clear for today.';
-  if (done >= due) return 'That’s today done.';
-  return done ? `${due - done} left today.` : `${due} ${due === 1 ? 'thing' : 'things'} for today.`;
+  if (done >= due) return 'You did it!';
+  if (!done) return name ? `Let’s go, ${name}.` : 'Let’s go.';
+  if (due - done === 1) return 'One more!';
+  return done * 2 === due ? 'Halfway there!' : done === 1 ? 'One down!' : `${done} down!`;
 }

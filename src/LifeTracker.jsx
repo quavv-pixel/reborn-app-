@@ -1449,7 +1449,8 @@ export default function LifeTracker() {
         {!guideSeen.tips[tab] && !showGuide && tab !== 'home' ? (  /* Home explains itself: the headline and the habits are the instruction */
           <TabTip tab={tab} onDismiss={() => hideTip(tab)} onMore={() => setShowGuide('help')} />
         ) : ovrTipDue && !guideSeen.ovr && !showGuide ? (
-          <OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} />
+          // On Home the tip sits on the same colour as the top bar, so it doesn't cut the scene in two.
+          <div className={tab === 'home' ? 'look-tip look-balloons' : ''}><OvrTip onDismiss={() => { setOvrTipDue(false); updateGuideSeen({ ...guideSeen, ovr: true }); }} /></div>
         ) : null}
         <Suspense fallback={<p className="text-sm py-8 text-center" style={{ color: 'var(--dim)' }}>Loading…</p>}>
 

@@ -70,7 +70,7 @@ try {
   check('"Add my own instead" goes to Routine', true);
   await nav(page, 'Home');
   check('back on Home the card has gone and the gentle line is there', (await page.getByTestId('starters').count()) === 0
-    && /Nice\. Tap a balloon when you’ve done it and watch Cobble fly\./.test(await page.getByTestId('first-habit-hint').innerText()));
+    && /Nice\. Tap a habit when you’ve done it and watch Cobble\./.test(await page.getByTestId('first-habit-hint').innerText()));
   await page.getByRole('button', { name: 'Done today: Drink a glass of water' }).click();
   await page.getByTestId('first-tick-toast').waitFor({ timeout: 3000 });
   // The big "days shown up" number on Your week must move without a reload
@@ -78,16 +78,14 @@ try {
   await page.waitForTimeout(1500);
   check('Your week: the big number goes to 1 right after the first tick (no reload)',
     (await page.getByTestId('week-days-shown').locator('span').first().innerText()).trim() === '1');
-  check('the first tick shows "First one done. Your ring just moved."', /First one done\. Your ring just moved\./.test(await page.getByTestId('first-tick-toast').innerText()));
-  check('the ring reads 33% after one of three', await page.getByRole('img', { name: '33% of today done' }).isVisible());
+  check('the first tick shows "First one done. Nice start!"', /First one done\. Nice start!/.test(await page.getByTestId('first-tick-toast').innerText()));
+  check('one of three is counted', /^1\/3 habits/.test(await page.getByText(/habits done today$/).innerText()));
   // A brand-new person has no gym plan: never tell them "Rest day on your plan".
   const gymRow = await page.getByTestId('home-gym').innerText();
   check('Home gym row: no "Rest day on your plan" when there is no plan', !/Rest day on your plan/.test(gymRow));
   check('Home gym row: says there is no plan yet', /No gym plan yet/.test(gymRow));
-  // What the eye sees, not just the screen-reader label (the painted % used to stay at 0%).
-  check('the ring SHOWS 33% on screen (painted number, not only the label)',
-    await page.getByRole('img', { name: '33% of today done' }).first()
-      .evaluate(el => /\b33%/.test((el.parentElement || el).textContent)));
+  // What the eye sees, not just the screen-reader count.
+  check('the screen SHOWS it: one balloon up, two to go', (await page.locator('.balloon[data-on="1"]').count()) === 1 && /2 balloons to go/.test(await page.getByTestId('home-sub').innerText()));
   await page.waitForTimeout(4400);
   check('the toast goes away by itself after 4 seconds', (await page.getByTestId('first-tick-toast').count()) === 0);
   await page.getByRole('button', { name: 'Done today: Drink a glass of water' }).click();
